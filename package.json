@@ -6,10 +6,17 @@
     "dev": "bun run --watch src/index.ts"
   },
   "dependencies": {
-    "elysia": "latest"
+    "@supabase/supabase-js": "^2.80.0",
+    "dotenv": "^17.2.3",
+    "drizzle-orm": "^0.44.7",
+    "elysia": "latest",
+    "postgres": "^3.4.7",
+    "supabase": "^2.54.11"
   },
   "devDependencies": {
-    "bun-types": "latest"
+    "bun-types": "latest",
+    "drizzle-kit": "^0.31.6",
+    "tsx": "^4.20.6"
   },
   "module": "src/index.js"
 }
