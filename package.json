@@ -14,6 +14,7 @@
   "devDependencies": {
     "bun-types": "latest",
     "drizzle-kit": "^0.31.6",
+    "supabase": "^2.58.5",
     "tsx": "^4.20.6"
   },
   "module": "src/index.js"
