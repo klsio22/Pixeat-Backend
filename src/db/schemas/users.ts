@@ -18,14 +18,14 @@ export const users = pgTable("USERS", {
   id: uuid().defaultRandom().primaryKey().notNull(),
   clerkUserId: varchar("clerk_user_id").notNull(),
   firstName: varchar("first_name").notNull(),
+  lastName: varchar("last_name").notNull(),
+  email: varchar(),
   avatarUrl: varchar("avatar_url"),
   phone: varchar(),
   metadata: jsonb(),
   createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
     .defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "string" }),
-  lastName: varchar("last_name").notNull(),
-  email: varchar(),
 }, (table) => [
   index("idx_users_clerk_user_id").using(
     "btree",
@@ -34,7 +34,7 @@ export const users = pgTable("USERS", {
   unique("Users_clerk_user_id_key").on(table.clerkUserId),
 ]);
 
-export const usersRelations = relations(users, ({many}) => ({
+export const usersRelations = relations(users, ({ many }) => ({
   restaurants: many(restaurants),
   restaurantMembers: many(restaurantMembers),
   reservations: many(reservations),

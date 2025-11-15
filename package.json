@@ -3,9 +3,11 @@
   "version": "1.0.50",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "bun run --watch src/index.ts"
+    "dev": "bun run --watch src/app.ts"
   },
   "dependencies": {
+    "@clerk/backend": "^2.22.0",
+    "@elysiajs/openapi": "^1.4.11",
     "dotenv": "^17.2.3",
     "drizzle-orm": "^0.44.7",
     "elysia": "latest",
