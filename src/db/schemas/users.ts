@@ -7,7 +7,6 @@ import {
   index,
   unique,
 } from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
 import { relations } from "drizzle-orm/relations";
 import { restaurants } from "./restaurants";
 import { restaurantMembers } from "./restaurantMembers";

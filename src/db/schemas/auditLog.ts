@@ -14,13 +14,7 @@ import { users } from "./users";
 import { restaurants } from "./restaurants";
 
 export const auditLog = pgTable("AUDIT_LOG", {
-  id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity({
-    name: "AUDIT_LOG_id_seq",
-    startWith: 1,
-    increment: 1,
-    minValue: 1,
-    maxValue: 9223372036854775807,
-  }),
+  id: uuid().defaultRandom().primaryKey().notNull(),
   restaurantId: uuid("restaurant_id").notNull(),
   userId: uuid("user_id"),
   action: varchar(),

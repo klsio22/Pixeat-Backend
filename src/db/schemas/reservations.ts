@@ -12,7 +12,6 @@ import {
   index,
   foreignKey,
 } from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
 import { relations } from "drizzle-orm/relations";
 import { users } from "./users";
 import { restaurants } from "./restaurants";
