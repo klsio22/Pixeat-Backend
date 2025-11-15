@@ -10,6 +10,7 @@ import {
   foreignKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm/relations";
 import { restaurants } from "./restaurants";
 import { users } from "./users";
 
@@ -52,3 +53,14 @@ export const restaurantMembers = pgTable("RESTAURANT_MEMBERS", {
     table.clerkMembershipId,
   ),
 ]);
+
+export const restaurantMembersRelations = relations(restaurantMembers, ({one}) => ({
+  restaurant: one(restaurants, {
+    fields: [restaurantMembers.restaurantId],
+    references: [restaurants.id]
+  }),
+  user: one(users, {
+    fields: [restaurantMembers.userId],
+    references: [users.id]
+  }),
+}));

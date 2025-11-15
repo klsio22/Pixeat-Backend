@@ -11,6 +11,7 @@ import {
   foreignKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm/relations";
 import { menuItems } from "./menuItems";
 import { orders } from "./orders";
 import { restaurants } from "./restaurants";
@@ -52,3 +53,18 @@ export const orderItems = pgTable("ORDER_ITEMS", {
     name: "ORDER_ITEMS_restaurant_id_fkey",
   }).onUpdate("cascade").onDelete("cascade"),
 ]);
+
+export const orderItemsRelations = relations(orderItems, ({one}) => ({
+  menuItem: one(menuItems, {
+    fields: [orderItems.menuItemId],
+    references: [menuItems.id]
+  }),
+  order: one(orders, {
+    fields: [orderItems.orderId],
+    references: [orders.id]
+  }),
+  restaurant: one(restaurants, {
+    fields: [orderItems.restaurantId],
+    references: [restaurants.id]
+  }),
+}));

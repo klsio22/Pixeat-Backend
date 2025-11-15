@@ -11,9 +11,11 @@ import {
   foreignKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm/relations";
 import { users } from "./users";
 import { restaurants } from "./restaurants";
 import { tables } from "./tables";
+import { orderItems } from "./orderItems";
 
 export const orders = pgTable("ORDERS", {
   id: uuid().defaultRandom().primaryKey().notNull(),
@@ -76,3 +78,19 @@ export const orders = pgTable("ORDERS", {
   }),
   unique("ORDERS_order_number_key").on(table.orderNumber),
 ]);
+
+export const ordersRelations = relations(orders, ({one, many}) => ({
+  orderItems: many(orderItems),
+  user: one(users, {
+    fields: [orders.customerId],
+    references: [users.id]
+  }),
+  restaurant: one(restaurants, {
+    fields: [orders.restaurantId],
+    references: [restaurants.id]
+  }),
+  table: one(tables, {
+    fields: [orders.tableId],
+    references: [tables.id]
+  }),
+}));

@@ -11,7 +11,11 @@ import {
   foreignKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm/relations";
 import { restaurants } from "./restaurants";
+import { qrCodes } from "./qrCodes";
+import { reservations } from "./reservations";
+import { orders } from "./orders";
 
 export const tables = pgTable("TABLES", {
   id: uuid().defaultRandom().primaryKey().notNull(),
@@ -47,3 +51,13 @@ export const tables = pgTable("TABLES", {
   ),
   unique("TABLES_qr_code_key").on(table.qrCode),
 ]);
+
+export const tablesRelations = relations(tables, ({one, many}) => ({
+  restaurant: one(restaurants, {
+    fields: [tables.restaurantId],
+    references: [restaurants.id]
+  }),
+  qrCodes: many(qrCodes),
+  reservations: many(reservations),
+  orders: many(orders),
+}));

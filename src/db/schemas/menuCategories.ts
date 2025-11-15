@@ -11,7 +11,9 @@ import {
   foreignKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm/relations";
 import { restaurants } from "./restaurants";
+import { menuItems } from "./menuItems";
 
 export const menuCategories = pgTable("MENU_CATEGORIES", {
   id: uuid().defaultRandom().primaryKey().notNull(),
@@ -40,3 +42,11 @@ export const menuCategories = pgTable("MENU_CATEGORIES", {
     table.name,
   ),
 ]);
+
+export const menuCategoriesRelations = relations(menuCategories, ({one, many}) => ({
+  menuItems: many(menuItems),
+  restaurant: one(restaurants, {
+    fields: [menuCategories.restaurantId],
+    references: [restaurants.id]
+  }),
+}));

@@ -10,6 +10,7 @@ import {
   foreignKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm/relations";
 import { restaurants } from "./restaurants";
 import { tables } from "./tables";
 
@@ -41,3 +42,14 @@ export const qrCodes = pgTable("QR_CODES", {
   }).onDelete("cascade"),
   unique("QR_CODES_code_key").on(table.code),
 ]);
+
+export const qrCodesRelations = relations(qrCodes, ({one}) => ({
+  restaurant: one(restaurants, {
+    fields: [qrCodes.restaurantId],
+    references: [restaurants.id]
+  }),
+  table: one(tables, {
+    fields: [qrCodes.tableId],
+    references: [tables.id]
+  }),
+}));

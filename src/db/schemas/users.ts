@@ -8,6 +8,12 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm/relations";
+import { restaurants } from "./restaurants";
+import { restaurantMembers } from "./restaurantMembers";
+import { reservations } from "./reservations";
+import { auditLog } from "./auditLog";
+import { orders } from "./orders";
 
 export const users = pgTable("USERS", {
   id: uuid().defaultRandom().primaryKey().notNull(),
@@ -28,3 +34,11 @@ export const users = pgTable("USERS", {
   ),
   unique("Users_clerk_user_id_key").on(table.clerkUserId),
 ]);
+
+export const usersRelations = relations(users, ({many}) => ({
+  restaurants: many(restaurants),
+  restaurantMembers: many(restaurantMembers),
+  reservations: many(reservations),
+  auditLogs: many(auditLog),
+  orders: many(orders),
+}));

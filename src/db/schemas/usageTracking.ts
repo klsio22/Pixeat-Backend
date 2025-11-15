@@ -12,6 +12,7 @@ import {
   unique,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm/relations";
 import { restaurants } from "./restaurants";
 
 export const usageTracking = pgTable("USAGE_TRACKING", {
@@ -49,3 +50,10 @@ export const usageTracking = pgTable("USAGE_TRACKING", {
     table.period,
   ),
 ]);
+
+export const usageTrackingRelations = relations(usageTracking, ({one}) => ({
+  restaurant: one(restaurants, {
+    fields: [usageTracking.restaurantId],
+    references: [restaurants.id]
+  }),
+}));

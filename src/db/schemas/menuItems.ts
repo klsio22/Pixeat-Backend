@@ -13,8 +13,10 @@ import {
   foreignKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm/relations";
 import { menuCategories } from "./menuCategories";
 import { restaurants } from "./restaurants";
+import { orderItems } from "./orderItems";
 
 export const menuItems = pgTable("MENU_ITEMS", {
   id: uuid().defaultRandom().primaryKey().notNull(),
@@ -60,3 +62,15 @@ export const menuItems = pgTable("MENU_ITEMS", {
     name: "MENU_ITEMS_restaurant_id_fkey",
   }).onUpdate("cascade").onDelete("cascade"),
 ]);
+
+export const menuItemsRelations = relations(menuItems, ({one, many}) => ({
+  menuCategory: one(menuCategories, {
+    fields: [menuItems.categoryId],
+    references: [menuCategories.id]
+  }),
+  restaurant: one(restaurants, {
+    fields: [menuItems.restaurantId],
+    references: [restaurants.id]
+  }),
+  orderItems: many(orderItems),
+}));

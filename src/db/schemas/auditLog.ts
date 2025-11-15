@@ -9,6 +9,7 @@ import {
   index,
   foreignKey,
 } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm/relations";
 import { users } from "./users";
 import { restaurants } from "./restaurants";
 
@@ -53,3 +54,14 @@ export const auditLog = pgTable("AUDIT_LOG", {
     name: "AUDIT_LOG_user_id_fkey",
   }).onDelete("set null"),
 ]);
+
+export const auditLogRelations = relations(auditLog, ({one}) => ({
+  restaurant: one(restaurants, {
+    fields: [auditLog.restaurantId],
+    references: [restaurants.id]
+  }),
+  user: one(users, {
+    fields: [auditLog.userId],
+    references: [users.id]
+  }),
+}));

@@ -13,6 +13,7 @@ import {
   foreignKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm/relations";
 import { users } from "./users";
 import { restaurants } from "./restaurants";
 import { tables } from "./tables";
@@ -61,3 +62,18 @@ export const reservations = pgTable("RESERVATIONS", {
     name: "RESERVATIONS_table_id_fkey",
   }).onUpdate("cascade"),
 ]);
+
+export const reservationsRelations = relations(reservations, ({one}) => ({
+  user: one(users, {
+    fields: [reservations.customerId],
+    references: [users.id]
+  }),
+  restaurant: one(restaurants, {
+    fields: [reservations.restaurantId],
+    references: [restaurants.id]
+  }),
+  table: one(tables, {
+    fields: [reservations.tableId],
+    references: [tables.id]
+  }),
+}));
