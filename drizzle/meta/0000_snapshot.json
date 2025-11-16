@@ -1,2412 +1,2240 @@
 {
-  "id": "00000000-0000-0000-0000-000000000000",
-  "prevId": "",
-  "version": "7",
-  "dialect": "postgresql",
-  "tables": {
-    "public.USAGE_TRACKING": {
-      "name": "USAGE_TRACKING",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "restaurant_id": {
-          "name": "restaurant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "period": {
-          "name": "period",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "orders_count": {
-          "name": "orders_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 0
-        },
-        "tables_count": {
-          "name": "tables_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 0
-        },
-        "menu_items_count": {
-          "name": "menu_items_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 0
-        },
-        "reservations_count": {
-          "name": "reservations_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 0
-        },
-        "storage_used_bytes": {
-          "name": "storage_used_bytes",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'0'"
-        },
-        "api_calls_count": {
-          "name": "api_calls_count",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'0'"
-        },
-        "revenue": {
-          "name": "revenue",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'0'"
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_usage_tracking_restaurant_period": {
-          "name": "idx_usage_tracking_restaurant_period",
-          "columns": [
-            {
-              "expression": "restaurant_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "period",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "USAGE_TRACKING_restaurant_id_fkey": {
-          "name": "USAGE_TRACKING_restaurant_id_fkey",
-          "tableFrom": "USAGE_TRACKING",
-          "tableTo": "RESTAURANTS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "restaurant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "usage_tracking_restaurant_period_unique": {
-          "columns": [
-            "restaurant_id",
-            "period"
-          ],
-          "nullsNotDistinct": false,
-          "name": "usage_tracking_restaurant_period_unique"
-        }
-      },
-      "checkConstraints": {},
-      "policies": {
-        "Owners can view usage tracking": {
-          "name": "Owners can view usage tracking",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "public"
-          ],
-          "using": "(restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE (((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)) AND ((rm.role)::text = 'owner'::text))))"
-        },
-        "Service role can manage usage tracking": {
-          "name": "Service role can manage usage tracking",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.TABLES": {
-      "name": "TABLES",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "restaurant_id": {
-          "name": "restaurant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "number": {
-          "name": "number",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "capacity": {
-          "name": "capacity",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "qr_code": {
-          "name": "qr_code",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "qr_code_url": {
-          "name": "qr_code_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'available'"
-        },
-        "location": {
-          "name": "location",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_tables_qr_code": {
-          "name": "idx_tables_qr_code",
-          "columns": [
-            {
-              "expression": "qr_code",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "where": "(is_active = true)",
-          "with": {}
-        },
-        "idx_tables_restaurant_status": {
-          "name": "idx_tables_restaurant_status",
-          "columns": [
-            {
-              "expression": "restaurant_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "status",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "where": "(is_active = true)",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "TABLES_restaurant_id_fkey": {
-          "name": "TABLES_restaurant_id_fkey",
-          "tableFrom": "TABLES",
-          "tableTo": "RESTAURANTS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "restaurant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "tables_restaurant_number_unique": {
-          "columns": [
-            "restaurant_id",
-            "number"
-          ],
-          "nullsNotDistinct": false,
-          "name": "tables_restaurant_number_unique"
-        },
-        "TABLES_qr_code_key": {
-          "columns": [
-            "qr_code"
-          ],
-          "nullsNotDistinct": false,
-          "name": "TABLES_qr_code_key"
-        }
-      },
-      "checkConstraints": {
-        "tables_status_check": {
-          "name": "tables_status_check",
-          "value": "(status)::text = ANY ((ARRAY['available'::character varying, 'occupied'::character varying, 'reserved'::character varying, 'maintenance'::character varying])::text[])"
-        }
-      },
-      "policies": {
-        "Public can view tables": {
-          "name": "Public can view tables",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "public"
-          ],
-          "using": "true"
-        },
-        "Members can manage tables": {
-          "name": "Members can manage tables",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.QR_CODES": {
-      "name": "QR_CODES",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "restaurant_id": {
-          "name": "restaurant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "table_id": {
-          "name": "table_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "url": {
-          "name": "url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "image_url": {
-          "name": "image_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "scan_count": {
-          "name": "scan_count",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'0'"
-        },
-        "last_scanned_at": {
-          "name": "last_scanned_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "QR_CODES_restaurant_id_fkey": {
-          "name": "QR_CODES_restaurant_id_fkey",
-          "tableFrom": "QR_CODES",
-          "tableTo": "RESTAURANTS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "restaurant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "QR_CODES_table_id_fkey": {
-          "name": "QR_CODES_table_id_fkey",
-          "tableFrom": "QR_CODES",
-          "tableTo": "TABLES",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "table_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "QR_CODES_code_key": {
-          "columns": [
-            "code"
-          ],
-          "nullsNotDistinct": false,
-          "name": "QR_CODES_code_key"
-        }
-      },
-      "checkConstraints": {
-        "qr_codes_type_check": {
-          "name": "qr_codes_type_check",
-          "value": "(type)::text = ANY ((ARRAY['table'::character varying, 'takeout'::character varying, 'general'::character varying])::text[])"
-        }
-      },
-      "policies": {
-        "Public can view active QR codes": {
-          "name": "Public can view active QR codes",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "public"
-          ],
-          "using": "((is_active = true) AND ((expires_at IS NULL) OR (expires_at > now())))"
-        },
-        "Staff can create QR codes": {
-          "name": "Staff can create QR codes",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "public"
-          ]
-        },
-        "Staff can update QR codes": {
-          "name": "Staff can update QR codes",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "public"
-          ]
-        },
-        "Owners can delete QR codes": {
-          "name": "Owners can delete QR codes",
-          "as": "PERMISSIVE",
-          "for": "DELETE",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.MENU_ITEMS": {
-      "name": "MENU_ITEMS",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "restaurant_id": {
-          "name": "restaurant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "category_id": {
-          "name": "category_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "price": {
-          "name": "price",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "image_url": {
-          "name": "image_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "image_thumbnail_url": {
-          "name": "image_thumbnail_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "options": {
-          "name": "options",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "allergens": {
-          "name": "allergens",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tags": {
-          "name": "tags",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_available": {
-          "name": "is_available",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "is_featured": {
-          "name": "is_featured",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "display_order": {
-          "name": "display_order",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_menu_items_category_available": {
-          "name": "idx_menu_items_category_available",
-          "columns": [
-            {
-              "expression": "category_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "int2_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "display_order",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "where": "(is_available = true)",
-          "with": {}
-        },
-        "idx_menu_items_description_trgm": {
-          "name": "idx_menu_items_description_trgm",
-          "columns": [
-            {
-              "expression": "description",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "gin_trgm_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        },
-        "idx_menu_items_name_trgm": {
-          "name": "idx_menu_items_name_trgm",
-          "columns": [
-            {
-              "expression": "name",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "gin_trgm_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "MENU_ITEMS_category_id_fkey": {
-          "name": "MENU_ITEMS_category_id_fkey",
-          "tableFrom": "MENU_ITEMS",
-          "tableTo": "MENU_CATEGORIES",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "cascade"
-        },
-        "MENU_ITEMS_restaurant_id_fkey": {
-          "name": "MENU_ITEMS_restaurant_id_fkey",
-          "tableFrom": "MENU_ITEMS",
-          "tableTo": "RESTAURANTS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "restaurant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {},
-      "policies": {
-        "Public can view menu items": {
-          "name": "Public can view menu items",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "public"
-          ],
-          "using": "true"
-        },
-        "Members can manage menu items": {
-          "name": "Members can manage menu items",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.RESTAURANTS": {
-      "name": "RESTAURANTS",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "clerk_org_id": {
-          "name": "clerk_org_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "owner_id": {
-          "name": "owner_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "slug": {
-          "name": "slug",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email": {
-          "name": "email",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "phone": {
-          "name": "phone",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "address": {
-          "name": "address",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subscription_status": {
-          "name": "subscription_status",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subscription_plan": {
-          "name": "subscription_plan",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subscription_ends_at": {
-          "name": "subscription_ends_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "trial_ends_at": {
-          "name": "trial_ends_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "settings": {
-          "name": "settings",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "avatar_url": {
-          "name": "avatar_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_restaurants_name_trgm": {
-          "name": "idx_restaurants_name_trgm",
-          "columns": [
-            {
-              "expression": "name",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "gin_trgm_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "RESTAURANTS_owner_id_fkey": {
-          "name": "RESTAURANTS_owner_id_fkey",
-          "tableFrom": "RESTAURANTS",
-          "tableTo": "USERS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "RESTAURANTS_clerk_org_id_key": {
-          "columns": [
-            "clerk_org_id"
-          ],
-          "nullsNotDistinct": false,
-          "name": "RESTAURANTS_clerk_org_id_key"
-        },
-        "RESTAURANTS_slug_key": {
-          "columns": [
-            "slug"
-          ],
-          "nullsNotDistinct": false,
-          "name": "RESTAURANTS_slug_key"
-        }
-      },
-      "checkConstraints": {
-        "restaurants_subscription_plan_check": {
-          "name": "restaurants_subscription_plan_check",
-          "value": "(subscription_plan)::text = ANY ((ARRAY['free'::character varying, 'starter'::character varying, 'growth'::character varying, 'pro'::character varying])::text[])"
-        },
-        "restaurants_subscription_status_check": {
-          "name": "restaurants_subscription_status_check",
-          "value": "(subscription_status)::text = ANY ((ARRAY['trial'::character varying, 'active'::character varying, 'cancelled'::character varying, 'past_due'::character varying])::text[])"
-        }
-      },
-      "policies": {
-        "Anyone can view restaurants": {
-          "name": "Anyone can view restaurants",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "authenticated"
-          ],
-          "using": "true"
-        },
-        "Owners can update their restaurants": {
-          "name": "Owners can update their restaurants",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.RESTAURANT_MEMBERS": {
-      "name": "RESTAURANT_MEMBERS",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "restaurant_id": {
-          "name": "restaurant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "role": {
-          "name": "role",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "permissions": {
-          "name": "permissions",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "clerk_membership_id": {
-          "name": "clerk_membership_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "idx_restaurant_members_restaurant": {
-          "name": "idx_restaurant_members_restaurant",
-          "columns": [
-            {
-              "expression": "restaurant_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "role",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "where": "(is_active = true)",
-          "with": {}
-        },
-        "idx_restaurant_members_user": {
-          "name": "idx_restaurant_members_user",
-          "columns": [
-            {
-              "expression": "user_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "where": "(is_active = true)",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "RESTAURANT_MEMBERS_restaurant_id_fkey": {
-          "name": "RESTAURANT_MEMBERS_restaurant_id_fkey",
-          "tableFrom": "RESTAURANT_MEMBERS",
-          "tableTo": "RESTAURANTS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "restaurant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "cascade"
-        },
-        "RESTAURANT_MEMBERS_user_id_fkey": {
-          "name": "RESTAURANT_MEMBERS_user_id_fkey",
-          "tableFrom": "RESTAURANT_MEMBERS",
-          "tableTo": "USERS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "restaurant_members_restaurant_user_unique": {
-          "columns": [
-            "restaurant_id",
-            "user_id"
-          ],
-          "nullsNotDistinct": false,
-          "name": "restaurant_members_restaurant_user_unique"
-        },
-        "RESTAURANT_MEMBERS_clerk_membership_id_key": {
-          "columns": [
-            "clerk_membership_id"
-          ],
-          "nullsNotDistinct": false,
-          "name": "RESTAURANT_MEMBERS_clerk_membership_id_key"
-        }
-      },
-      "checkConstraints": {
-        "restaurant_members_role_check": {
-          "name": "restaurant_members_role_check",
-          "value": "(role)::text = ANY ((ARRAY['owner'::character varying, 'admin'::character varying, 'manager'::character varying, 'staff'::character varying, 'waiter'::character varying])::text[])"
-        }
-      },
-      "policies": {
-        "Members can view restaurant members": {
-          "name": "Members can view restaurant members",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "public"
-          ],
-          "using": "(restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE ((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text))))"
-        },
-        "Owners can update member roles": {
-          "name": "Owners can update member roles",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.RESERVATIONS": {
-      "name": "RESERVATIONS",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "restaurant_id": {
-          "name": "restaurant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "table_id": {
-          "name": "table_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "customer_id": {
-          "name": "customer_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "customer_info": {
-          "name": "customer_info",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "party_size": {
-          "name": "party_size",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "date": {
-          "name": "date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "time": {
-          "name": "time",
-          "type": "time",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "datetime": {
-          "name": "datetime",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'pending'"
-        },
-        "special_requests": {
-          "name": "special_requests",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "confirmed_at": {
-          "name": "confirmed_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "seated_at": {
-          "name": "seated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "completed_at": {
-          "name": "completed_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cancelled_at": {
-          "name": "cancelled_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cancellation_reason": {
-          "name": "cancellation_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reminder_sent": {
-          "name": "reminder_sent",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_reservations_restaurant_datetime": {
-          "name": "idx_reservations_restaurant_datetime",
-          "columns": [
-            {
-              "expression": "restaurant_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "timestamp_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "datetime",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "timestamp_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "status",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "RESERVATIONS_customer_id_fkey": {
-          "name": "RESERVATIONS_customer_id_fkey",
-          "tableFrom": "RESERVATIONS",
-          "tableTo": "USERS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "customer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "RESERVATIONS_restaurant_id_fkey": {
-          "name": "RESERVATIONS_restaurant_id_fkey",
-          "tableFrom": "RESERVATIONS",
-          "tableTo": "RESTAURANTS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "restaurant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "cascade"
-        },
-        "RESERVATIONS_table_id_fkey": {
-          "name": "RESERVATIONS_table_id_fkey",
-          "tableFrom": "RESERVATIONS",
-          "tableTo": "TABLES",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "table_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "reservations_status_check": {
-          "name": "reservations_status_check",
-          "value": "(status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying, 'seated'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'no_show'::character varying])::text[])"
-        }
-      },
-      "policies": {
-        "Customers and Members can view their reservations": {
-          "name": "Customers and Members can view their reservations",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "public"
-          ],
-          "using": "((customer_id IN ( SELECT \"USERS\".id\n   FROM \"USERS\"\n  WHERE ((\"USERS\".clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)))) OR (restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE ((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)))))"
-        },
-        "Staff can manage reservations": {
-          "name": "Staff can manage reservations",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ]
-        },
-        "Authenticated users Or Staff can create reservations": {
-          "name": "Authenticated users Or Staff can create reservations",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.ORDER_ITEMS": {
-      "name": "ORDER_ITEMS",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "order_id": {
-          "name": "order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "menu_item_id": {
-          "name": "menu_item_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "restaurant_id": {
-          "name": "restaurant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "price": {
-          "name": "price",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 1
-        },
-        "selected_options": {
-          "name": "selected_options",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subtotal": {
-          "name": "subtotal",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'pending'"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_order_items_menu_item": {
-          "name": "idx_order_items_menu_item",
-          "columns": [
-            {
-              "expression": "menu_item_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "timestamptz_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "created_at",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "timestamptz_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ORDER_ITEMS_menu_item_id_fkey": {
-          "name": "ORDER_ITEMS_menu_item_id_fkey",
-          "tableFrom": "ORDER_ITEMS",
-          "tableTo": "MENU_ITEMS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "menu_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "ORDER_ITEMS_order_id_fkey": {
-          "name": "ORDER_ITEMS_order_id_fkey",
-          "tableFrom": "ORDER_ITEMS",
-          "tableTo": "ORDERS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "cascade"
-        },
-        "ORDER_ITEMS_restaurant_id_fkey": {
-          "name": "ORDER_ITEMS_restaurant_id_fkey",
-          "tableFrom": "ORDER_ITEMS",
-          "tableTo": "RESTAURANTS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "restaurant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "order_items_status_check": {
-          "name": "order_items_status_check",
-          "value": "(status)::text = ANY ((ARRAY['pending'::character varying, 'preparing'::character varying, 'ready'::character varying, 'served'::character varying])::text[])"
-        }
-      },
-      "policies": {
-        "Users or Staff can View order items": {
-          "name": "Users or Staff can View order items",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "public"
-          ],
-          "using": "((order_id IN ( SELECT \"ORDERS\".id\n   FROM \"ORDERS\"\n  WHERE (\"ORDERS\".customer_id IN ( SELECT \"USERS\".id\n           FROM \"USERS\"\n          WHERE ((\"USERS\".clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)))))) OR (restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE ((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)))) OR (order_id IN ( SELECT \"ORDERS\".id\n   FROM \"ORDERS\"\n  WHERE (\"ORDERS\".customer_id IS NULL))))"
-        },
-        "Users or Staff can Create order items": {
-          "name": "Users or Staff can Create order items",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "public"
-          ]
-        },
-        "Staff can Update order items": {
-          "name": "Staff can Update order items",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "public"
-          ]
-        },
-        "Users or Staff can Delete order items": {
-          "name": "Users or Staff can Delete order items",
-          "as": "PERMISSIVE",
-          "for": "DELETE",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.AUDIT_LOG": {
-      "name": "AUDIT_LOG",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "byDefault",
-            "name": "\"AUDIT_LOG_id_seq\"",
-            "increment": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "startWith": "1",
-            "cycle": false,
-            "schema": "public"
-          }
-        },
-        "restaurant_id": {
-          "name": "restaurant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "action": {
-          "name": "action",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "entity_type": {
-          "name": "entity_type",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "entity_id": {
-          "name": "entity_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "gen_random_uuid()"
-        },
-        "changes": {
-          "name": "changes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ip_address": {
-          "name": "ip_address",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "user_agent": {
-          "name": "user_agent",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "idx_audit_log_entity": {
-          "name": "idx_audit_log_entity",
-          "columns": [
-            {
-              "expression": "entity_type",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "entity_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_audit_log_restaurant_created": {
-          "name": "idx_audit_log_restaurant_created",
-          "columns": [
-            {
-              "expression": "restaurant_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "created_at",
-              "asc": false,
-              "nulls": "first",
-              "opclass": "timestamptz_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "AUDIT_LOG_restaurant_id_fkey": {
-          "name": "AUDIT_LOG_restaurant_id_fkey",
-          "tableFrom": "AUDIT_LOG",
-          "tableTo": "RESTAURANTS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "restaurant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "AUDIT_LOG_user_id_fkey": {
-          "name": "AUDIT_LOG_user_id_fkey",
-          "tableFrom": "AUDIT_LOG",
-          "tableTo": "USERS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {},
-      "policies": {
-        "Owners and admins can view audit logs": {
-          "name": "Owners and admins can view audit logs",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "public"
-          ],
-          "using": "(restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE (((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)) AND ((rm.role)::text = ANY ((ARRAY['owner'::character varying, 'admin'::character varying])::text[])))))"
-        },
-        "Service role can insert audit logs": {
-          "name": "Service role can insert audit logs",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "public"
-          ]
-        },
-        "Audit logs are immutable": {
-          "name": "Audit logs are immutable",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "public"
-          ]
-        },
-        "Audit logs cannot be deleted": {
-          "name": "Audit logs cannot be deleted",
-          "as": "PERMISSIVE",
-          "for": "DELETE",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.USERS": {
-      "name": "USERS",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "clerk_user_id": {
-          "name": "clerk_user_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "first_name": {
-          "name": "first_name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "avatar_url": {
-          "name": "avatar_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "phone": {
-          "name": "phone",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "metadata": {
-          "name": "metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_name": {
-          "name": "last_name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "email": {
-          "name": "email",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_users_clerk_user_id": {
-          "name": "idx_users_clerk_user_id",
-          "columns": [
-            {
-              "expression": "clerk_user_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "Users_clerk_user_id_key": {
-          "columns": [
-            "clerk_user_id"
-          ],
-          "nullsNotDistinct": false,
-          "name": "Users_clerk_user_id_key"
-        }
-      },
-      "checkConstraints": {},
-      "policies": {
-        "Users can update own profile": {
-          "name": "Users can update own profile",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": [
-            "public"
-          ],
-          "using": "((clerk_user_id)::text = (auth.jwt() ->> 'sub'::text))"
-        },
-        "Users can view own profile": {
-          "name": "Users can view own profile",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.MENU_CATEGORIES": {
-      "name": "MENU_CATEGORIES",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "restaurant_id": {
-          "name": "restaurant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "image_url": {
-          "name": "image_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "display_order": {
-          "name": "display_order",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'0'"
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_menu_categories_restaurant_order": {
-          "name": "idx_menu_categories_restaurant_order",
-          "columns": [
-            {
-              "expression": "restaurant_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "int2_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "display_order",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "int2_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "where": "(is_active = true)",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "MENU_CATEGORIES_restaurant_id_fkey": {
-          "name": "MENU_CATEGORIES_restaurant_id_fkey",
-          "tableFrom": "MENU_CATEGORIES",
-          "tableTo": "RESTAURANTS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "restaurant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "menu_categories_restaurant_name_unique": {
-          "columns": [
-            "restaurant_id",
-            "name"
-          ],
-          "nullsNotDistinct": false,
-          "name": "menu_categories_restaurant_name_unique"
-        }
-      },
-      "checkConstraints": {},
-      "policies": {
-        "Public can view menu categories": {
-          "name": "Public can view menu categories",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "public"
-          ],
-          "using": "true"
-        },
-        "Members can manage menu categories": {
-          "name": "Members can manage menu categories",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.ORDERS": {
-      "name": "ORDERS",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "order_number": {
-          "name": "order_number",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "restaurant_id": {
-          "name": "restaurant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "table_id": {
-          "name": "table_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "customer_id": {
-          "name": "customer_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "customer_info": {
-          "name": "customer_info",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "type": {
-          "name": "type",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'dine_in'"
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'pending'"
-        },
-        "payment_status": {
-          "name": "payment_status",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'pending'"
-        },
-        "payment_method": {
-          "name": "payment_method",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "payment_metadata": {
-          "name": "payment_metadata",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subtotal": {
-          "name": "subtotal",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tax": {
-          "name": "tax",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'0'"
-        },
-        "service_fee": {
-          "name": "service_fee",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'0'"
-        },
-        "discount": {
-          "name": "discount",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'0'"
-        },
-        "total": {
-          "name": "total",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "special_requests": {
-          "name": "special_requests",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "confirmed_at": {
-          "name": "confirmed_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "prepared_at": {
-          "name": "prepared_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "completed_at": {
-          "name": "completed_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cancelled_at": {
-          "name": "cancelled_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cancellation_reason": {
-          "name": "cancellation_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_orders_customer": {
-          "name": "idx_orders_customer",
-          "columns": [
-            {
-              "expression": "customer_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "created_at",
-              "asc": false,
-              "nulls": "first",
-              "opclass": "timestamptz_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_orders_restaurant_status_created": {
-          "name": "idx_orders_restaurant_status_created",
-          "columns": [
-            {
-              "expression": "restaurant_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "status",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "created_at",
-              "asc": false,
-              "nulls": "first",
-              "opclass": "timestamptz_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_orders_restaurant_updated": {
-          "name": "idx_orders_restaurant_updated",
-          "columns": [
-            {
-              "expression": "restaurant_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops",
-              "isExpression": false
-            },
-            {
-              "expression": "updated_at",
-              "asc": false,
-              "nulls": "first",
-              "opclass": "uuid_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ORDERS_customer_id_fkey": {
-          "name": "ORDERS_customer_id_fkey",
-          "tableFrom": "ORDERS",
-          "tableTo": "USERS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "customer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "cascade"
-        },
-        "ORDERS_restaurant_id_fkey": {
-          "name": "ORDERS_restaurant_id_fkey",
-          "tableFrom": "ORDERS",
-          "tableTo": "RESTAURANTS",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "restaurant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "cascade"
-        },
-        "ORDERS_table_id_fkey": {
-          "name": "ORDERS_table_id_fkey",
-          "tableFrom": "ORDERS",
-          "tableTo": "TABLES",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "table_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "ORDERS_order_number_key": {
-          "columns": [
-            "order_number"
-          ],
-          "nullsNotDistinct": false,
-          "name": "ORDERS_order_number_key"
-        }
-      },
-      "checkConstraints": {
-        "orders_payment_status_check": {
-          "name": "orders_payment_status_check",
-          "value": "(payment_status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'partially_paid'::character varying, 'refunded'::character varying, 'failed'::character varying])::text[])"
-        },
-        "orders_status_check": {
-          "name": "orders_status_check",
-          "value": "(status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying, 'preparing'::character varying, 'ready'::character varying, 'delivered'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])"
-        },
-        "orders_type_check": {
-          "name": "orders_type_check",
-          "value": "(type)::text = ANY ((ARRAY['dine_in'::character varying, 'takeout'::character varying, 'delivery'::character varying])::text[])"
-        }
-      },
-      "policies": {
-        "Staff can manage orders": {
-          "name": "Staff can manage orders",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ],
-          "using": "(restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE (((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)) AND ((rm.role)::text = ANY ((ARRAY['owner'::character varying, 'admin'::character varying, 'manager'::character varying, 'staff'::character varying, 'waiter'::character varying])::text[])))))"
-        },
-        "Qrcode or User or Staff can create orders": {
-          "name": "Qrcode or User or Staff can create orders",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": [
-            "public"
-          ]
-        }
-      },
-      "isRLSEnabled": true
-    }
-  },
-  "enums": {},
-  "schemas": {},
-  "sequences": {},
-  "roles": {},
-  "policies": {},
-  "views": {},
-  "_meta": {
-    "schemas": {},
-    "tables": {},
-    "columns": {}
-  },
-  "internal": {
-    "tables": {
-      "USAGE_TRACKING": {
-        "columns": {
-          "storage_used_bytes": {
-            "isDefaultAnExpression": true
-          },
-          "api_calls_count": {
-            "isDefaultAnExpression": true
-          }
-        }
-      },
-      "QR_CODES": {
-        "columns": {
-          "scan_count": {
-            "isDefaultAnExpression": true
-          }
-        }
-      },
-      "MENU_ITEMS": {
-        "columns": {
-          "allergens": {
-            "isArray": true,
-            "dimensions": 1,
-            "rawType": "text"
-          },
-          "tags": {
-            "isArray": true,
-            "dimensions": 1,
-            "rawType": "text"
-          }
-        }
-      },
-      "MENU_CATEGORIES": {
-        "columns": {
-          "display_order": {
-            "isDefaultAnExpression": true
-          }
-        }
-      }
-    }
-  }
+	"id": "00000000-0000-0000-0000-000000000000",
+	"prevId": "",
+	"version": "7",
+	"dialect": "postgresql",
+	"tables": {
+		"public.USAGE_TRACKING": {
+			"name": "USAGE_TRACKING",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"restaurant_id": {
+					"name": "restaurant_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"period": {
+					"name": "period",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"orders_count": {
+					"name": "orders_count",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false,
+					"default": 0
+				},
+				"tables_count": {
+					"name": "tables_count",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false,
+					"default": 0
+				},
+				"menu_items_count": {
+					"name": "menu_items_count",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false,
+					"default": 0
+				},
+				"reservations_count": {
+					"name": "reservations_count",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false,
+					"default": 0
+				},
+				"storage_used_bytes": {
+					"name": "storage_used_bytes",
+					"type": "bigint",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'0'"
+				},
+				"api_calls_count": {
+					"name": "api_calls_count",
+					"type": "bigint",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'0'"
+				},
+				"revenue": {
+					"name": "revenue",
+					"type": "numeric",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'0'"
+				},
+				"metadata": {
+					"name": "metadata",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"idx_usage_tracking_restaurant_period": {
+					"name": "idx_usage_tracking_restaurant_period",
+					"columns": [
+						{
+							"expression": "restaurant_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "text_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "period",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "text_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"USAGE_TRACKING_restaurant_id_fkey": {
+					"name": "USAGE_TRACKING_restaurant_id_fkey",
+					"tableFrom": "USAGE_TRACKING",
+					"tableTo": "RESTAURANTS",
+					"schemaTo": "public",
+					"columnsFrom": ["restaurant_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"usage_tracking_restaurant_period_unique": {
+					"columns": ["restaurant_id", "period"],
+					"nullsNotDistinct": false,
+					"name": "usage_tracking_restaurant_period_unique"
+				}
+			},
+			"checkConstraints": {},
+			"policies": {
+				"Owners can view usage tracking": {
+					"name": "Owners can view usage tracking",
+					"as": "PERMISSIVE",
+					"for": "SELECT",
+					"to": ["public"],
+					"using": "(restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE (((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)) AND ((rm.role)::text = 'owner'::text))))"
+				},
+				"Service role can manage usage tracking": {
+					"name": "Service role can manage usage tracking",
+					"as": "PERMISSIVE",
+					"for": "ALL",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		},
+		"public.TABLES": {
+			"name": "TABLES",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"restaurant_id": {
+					"name": "restaurant_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"number": {
+					"name": "number",
+					"type": "smallint",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"capacity": {
+					"name": "capacity",
+					"type": "smallint",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"qr_code": {
+					"name": "qr_code",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"qr_code_url": {
+					"name": "qr_code_url",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"status": {
+					"name": "status",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'available'"
+				},
+				"location": {
+					"name": "location",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"is_active": {
+					"name": "is_active",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"default": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"idx_tables_qr_code": {
+					"name": "idx_tables_qr_code",
+					"columns": [
+						{
+							"expression": "qr_code",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "text_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"where": "(is_active = true)",
+					"with": {}
+				},
+				"idx_tables_restaurant_status": {
+					"name": "idx_tables_restaurant_status",
+					"columns": [
+						{
+							"expression": "restaurant_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "text_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "status",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "uuid_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"where": "(is_active = true)",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"TABLES_restaurant_id_fkey": {
+					"name": "TABLES_restaurant_id_fkey",
+					"tableFrom": "TABLES",
+					"tableTo": "RESTAURANTS",
+					"schemaTo": "public",
+					"columnsFrom": ["restaurant_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "cascade"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"tables_restaurant_number_unique": {
+					"columns": ["restaurant_id", "number"],
+					"nullsNotDistinct": false,
+					"name": "tables_restaurant_number_unique"
+				},
+				"TABLES_qr_code_key": {
+					"columns": ["qr_code"],
+					"nullsNotDistinct": false,
+					"name": "TABLES_qr_code_key"
+				}
+			},
+			"checkConstraints": {
+				"tables_status_check": {
+					"name": "tables_status_check",
+					"value": "(status)::text = ANY ((ARRAY['available'::character varying, 'occupied'::character varying, 'reserved'::character varying, 'maintenance'::character varying])::text[])"
+				}
+			},
+			"policies": {
+				"Public can view tables": {
+					"name": "Public can view tables",
+					"as": "PERMISSIVE",
+					"for": "SELECT",
+					"to": ["public"],
+					"using": "true"
+				},
+				"Members can manage tables": {
+					"name": "Members can manage tables",
+					"as": "PERMISSIVE",
+					"for": "ALL",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		},
+		"public.QR_CODES": {
+			"name": "QR_CODES",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"restaurant_id": {
+					"name": "restaurant_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"table_id": {
+					"name": "table_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"code": {
+					"name": "code",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"type": {
+					"name": "type",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"url": {
+					"name": "url",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"image_url": {
+					"name": "image_url",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"metadata": {
+					"name": "metadata",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"scan_count": {
+					"name": "scan_count",
+					"type": "bigint",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'0'"
+				},
+				"last_scanned_at": {
+					"name": "last_scanned_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"is_active": {
+					"name": "is_active",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"default": true
+				},
+				"expires_at": {
+					"name": "expires_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {
+				"QR_CODES_restaurant_id_fkey": {
+					"name": "QR_CODES_restaurant_id_fkey",
+					"tableFrom": "QR_CODES",
+					"tableTo": "RESTAURANTS",
+					"schemaTo": "public",
+					"columnsFrom": ["restaurant_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"QR_CODES_table_id_fkey": {
+					"name": "QR_CODES_table_id_fkey",
+					"tableFrom": "QR_CODES",
+					"tableTo": "TABLES",
+					"schemaTo": "public",
+					"columnsFrom": ["table_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"QR_CODES_code_key": {
+					"columns": ["code"],
+					"nullsNotDistinct": false,
+					"name": "QR_CODES_code_key"
+				}
+			},
+			"checkConstraints": {
+				"qr_codes_type_check": {
+					"name": "qr_codes_type_check",
+					"value": "(type)::text = ANY ((ARRAY['table'::character varying, 'takeout'::character varying, 'general'::character varying])::text[])"
+				}
+			},
+			"policies": {
+				"Public can view active QR codes": {
+					"name": "Public can view active QR codes",
+					"as": "PERMISSIVE",
+					"for": "SELECT",
+					"to": ["public"],
+					"using": "((is_active = true) AND ((expires_at IS NULL) OR (expires_at > now())))"
+				},
+				"Staff can create QR codes": {
+					"name": "Staff can create QR codes",
+					"as": "PERMISSIVE",
+					"for": "INSERT",
+					"to": ["public"]
+				},
+				"Staff can update QR codes": {
+					"name": "Staff can update QR codes",
+					"as": "PERMISSIVE",
+					"for": "UPDATE",
+					"to": ["public"]
+				},
+				"Owners can delete QR codes": {
+					"name": "Owners can delete QR codes",
+					"as": "PERMISSIVE",
+					"for": "DELETE",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		},
+		"public.MENU_ITEMS": {
+			"name": "MENU_ITEMS",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"restaurant_id": {
+					"name": "restaurant_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"category_id": {
+					"name": "category_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"name": {
+					"name": "name",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"description": {
+					"name": "description",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"price": {
+					"name": "price",
+					"type": "numeric",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"image_url": {
+					"name": "image_url",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"image_thumbnail_url": {
+					"name": "image_thumbnail_url",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"options": {
+					"name": "options",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"allergens": {
+					"name": "allergens",
+					"type": "text[]",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"tags": {
+					"name": "tags",
+					"type": "text[]",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"is_available": {
+					"name": "is_available",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"default": true
+				},
+				"is_featured": {
+					"name": "is_featured",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"default": false
+				},
+				"display_order": {
+					"name": "display_order",
+					"type": "smallint",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"is_active": {
+					"name": "is_active",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"default": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"idx_menu_items_category_available": {
+					"name": "idx_menu_items_category_available",
+					"columns": [
+						{
+							"expression": "category_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "int2_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "display_order",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "uuid_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"where": "(is_available = true)",
+					"with": {}
+				},
+				"idx_menu_items_description_trgm": {
+					"name": "idx_menu_items_description_trgm",
+					"columns": [
+						{
+							"expression": "description",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "gin_trgm_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "gin",
+					"with": {}
+				},
+				"idx_menu_items_name_trgm": {
+					"name": "idx_menu_items_name_trgm",
+					"columns": [
+						{
+							"expression": "name",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "gin_trgm_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "gin",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"MENU_ITEMS_category_id_fkey": {
+					"name": "MENU_ITEMS_category_id_fkey",
+					"tableFrom": "MENU_ITEMS",
+					"tableTo": "MENU_CATEGORIES",
+					"schemaTo": "public",
+					"columnsFrom": ["category_id"],
+					"columnsTo": ["id"],
+					"onDelete": "set null",
+					"onUpdate": "cascade"
+				},
+				"MENU_ITEMS_restaurant_id_fkey": {
+					"name": "MENU_ITEMS_restaurant_id_fkey",
+					"tableFrom": "MENU_ITEMS",
+					"tableTo": "RESTAURANTS",
+					"schemaTo": "public",
+					"columnsFrom": ["restaurant_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "cascade"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"checkConstraints": {},
+			"policies": {
+				"Public can view menu items": {
+					"name": "Public can view menu items",
+					"as": "PERMISSIVE",
+					"for": "SELECT",
+					"to": ["public"],
+					"using": "true"
+				},
+				"Members can manage menu items": {
+					"name": "Members can manage menu items",
+					"as": "PERMISSIVE",
+					"for": "ALL",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		},
+		"public.RESTAURANTS": {
+			"name": "RESTAURANTS",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"clerk_org_id": {
+					"name": "clerk_org_id",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"owner_id": {
+					"name": "owner_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"name": {
+					"name": "name",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"slug": {
+					"name": "slug",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"email": {
+					"name": "email",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"phone": {
+					"name": "phone",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"address": {
+					"name": "address",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"subscription_status": {
+					"name": "subscription_status",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"subscription_plan": {
+					"name": "subscription_plan",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"subscription_ends_at": {
+					"name": "subscription_ends_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"trial_ends_at": {
+					"name": "trial_ends_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"settings": {
+					"name": "settings",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"metadata": {
+					"name": "metadata",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"is_active": {
+					"name": "is_active",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": false,
+					"default": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"avatar_url": {
+					"name": "avatar_url",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"idx_restaurants_name_trgm": {
+					"name": "idx_restaurants_name_trgm",
+					"columns": [
+						{
+							"expression": "name",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "gin_trgm_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "gin",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"RESTAURANTS_owner_id_fkey": {
+					"name": "RESTAURANTS_owner_id_fkey",
+					"tableFrom": "RESTAURANTS",
+					"tableTo": "USERS",
+					"schemaTo": "public",
+					"columnsFrom": ["owner_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"RESTAURANTS_clerk_org_id_key": {
+					"columns": ["clerk_org_id"],
+					"nullsNotDistinct": false,
+					"name": "RESTAURANTS_clerk_org_id_key"
+				},
+				"RESTAURANTS_slug_key": {
+					"columns": ["slug"],
+					"nullsNotDistinct": false,
+					"name": "RESTAURANTS_slug_key"
+				}
+			},
+			"checkConstraints": {
+				"restaurants_subscription_plan_check": {
+					"name": "restaurants_subscription_plan_check",
+					"value": "(subscription_plan)::text = ANY ((ARRAY['free'::character varying, 'starter'::character varying, 'growth'::character varying, 'pro'::character varying])::text[])"
+				},
+				"restaurants_subscription_status_check": {
+					"name": "restaurants_subscription_status_check",
+					"value": "(subscription_status)::text = ANY ((ARRAY['trial'::character varying, 'active'::character varying, 'cancelled'::character varying, 'past_due'::character varying])::text[])"
+				}
+			},
+			"policies": {
+				"Anyone can view restaurants": {
+					"name": "Anyone can view restaurants",
+					"as": "PERMISSIVE",
+					"for": "SELECT",
+					"to": ["authenticated"],
+					"using": "true"
+				},
+				"Owners can update their restaurants": {
+					"name": "Owners can update their restaurants",
+					"as": "PERMISSIVE",
+					"for": "UPDATE",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		},
+		"public.RESTAURANT_MEMBERS": {
+			"name": "RESTAURANT_MEMBERS",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"restaurant_id": {
+					"name": "restaurant_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"role": {
+					"name": "role",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"permissions": {
+					"name": "permissions",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"is_active": {
+					"name": "is_active",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": false,
+					"default": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"clerk_membership_id": {
+					"name": "clerk_membership_id",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				}
+			},
+			"indexes": {
+				"idx_restaurant_members_restaurant": {
+					"name": "idx_restaurant_members_restaurant",
+					"columns": [
+						{
+							"expression": "restaurant_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "text_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "role",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "text_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"where": "(is_active = true)",
+					"with": {}
+				},
+				"idx_restaurant_members_user": {
+					"name": "idx_restaurant_members_user",
+					"columns": [
+						{
+							"expression": "user_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "uuid_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"where": "(is_active = true)",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"RESTAURANT_MEMBERS_restaurant_id_fkey": {
+					"name": "RESTAURANT_MEMBERS_restaurant_id_fkey",
+					"tableFrom": "RESTAURANT_MEMBERS",
+					"tableTo": "RESTAURANTS",
+					"schemaTo": "public",
+					"columnsFrom": ["restaurant_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "cascade"
+				},
+				"RESTAURANT_MEMBERS_user_id_fkey": {
+					"name": "RESTAURANT_MEMBERS_user_id_fkey",
+					"tableFrom": "RESTAURANT_MEMBERS",
+					"tableTo": "USERS",
+					"schemaTo": "public",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "cascade"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"restaurant_members_restaurant_user_unique": {
+					"columns": ["restaurant_id", "user_id"],
+					"nullsNotDistinct": false,
+					"name": "restaurant_members_restaurant_user_unique"
+				},
+				"RESTAURANT_MEMBERS_clerk_membership_id_key": {
+					"columns": ["clerk_membership_id"],
+					"nullsNotDistinct": false,
+					"name": "RESTAURANT_MEMBERS_clerk_membership_id_key"
+				}
+			},
+			"checkConstraints": {
+				"restaurant_members_role_check": {
+					"name": "restaurant_members_role_check",
+					"value": "(role)::text = ANY ((ARRAY['owner'::character varying, 'admin'::character varying, 'manager'::character varying, 'staff'::character varying, 'waiter'::character varying])::text[])"
+				}
+			},
+			"policies": {
+				"Members can view restaurant members": {
+					"name": "Members can view restaurant members",
+					"as": "PERMISSIVE",
+					"for": "SELECT",
+					"to": ["public"],
+					"using": "(restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE ((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text))))"
+				},
+				"Owners can update member roles": {
+					"name": "Owners can update member roles",
+					"as": "PERMISSIVE",
+					"for": "UPDATE",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		},
+		"public.RESERVATIONS": {
+			"name": "RESERVATIONS",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"restaurant_id": {
+					"name": "restaurant_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"table_id": {
+					"name": "table_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"customer_id": {
+					"name": "customer_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"customer_info": {
+					"name": "customer_info",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"party_size": {
+					"name": "party_size",
+					"type": "smallint",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"date": {
+					"name": "date",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"time": {
+					"name": "time",
+					"type": "time",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"datetime": {
+					"name": "datetime",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"status": {
+					"name": "status",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'pending'"
+				},
+				"special_requests": {
+					"name": "special_requests",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"confirmed_at": {
+					"name": "confirmed_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"seated_at": {
+					"name": "seated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"completed_at": {
+					"name": "completed_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"cancelled_at": {
+					"name": "cancelled_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"cancellation_reason": {
+					"name": "cancellation_reason",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"reminder_sent": {
+					"name": "reminder_sent",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": false,
+					"default": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"idx_reservations_restaurant_datetime": {
+					"name": "idx_reservations_restaurant_datetime",
+					"columns": [
+						{
+							"expression": "restaurant_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "timestamp_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "datetime",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "timestamp_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "status",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "text_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"RESERVATIONS_customer_id_fkey": {
+					"name": "RESERVATIONS_customer_id_fkey",
+					"tableFrom": "RESERVATIONS",
+					"tableTo": "USERS",
+					"schemaTo": "public",
+					"columnsFrom": ["customer_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"RESERVATIONS_restaurant_id_fkey": {
+					"name": "RESERVATIONS_restaurant_id_fkey",
+					"tableFrom": "RESERVATIONS",
+					"tableTo": "RESTAURANTS",
+					"schemaTo": "public",
+					"columnsFrom": ["restaurant_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "cascade"
+				},
+				"RESERVATIONS_table_id_fkey": {
+					"name": "RESERVATIONS_table_id_fkey",
+					"tableFrom": "RESERVATIONS",
+					"tableTo": "TABLES",
+					"schemaTo": "public",
+					"columnsFrom": ["table_id"],
+					"columnsTo": ["id"],
+					"onDelete": "no action",
+					"onUpdate": "cascade"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"checkConstraints": {
+				"reservations_status_check": {
+					"name": "reservations_status_check",
+					"value": "(status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying, 'seated'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'no_show'::character varying])::text[])"
+				}
+			},
+			"policies": {
+				"Customers and Members can view their reservations": {
+					"name": "Customers and Members can view their reservations",
+					"as": "PERMISSIVE",
+					"for": "SELECT",
+					"to": ["public"],
+					"using": "((customer_id IN ( SELECT \"USERS\".id\n   FROM \"USERS\"\n  WHERE ((\"USERS\".clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)))) OR (restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE ((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)))))"
+				},
+				"Staff can manage reservations": {
+					"name": "Staff can manage reservations",
+					"as": "PERMISSIVE",
+					"for": "ALL",
+					"to": ["public"]
+				},
+				"Authenticated users Or Staff can create reservations": {
+					"name": "Authenticated users Or Staff can create reservations",
+					"as": "PERMISSIVE",
+					"for": "INSERT",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		},
+		"public.ORDER_ITEMS": {
+			"name": "ORDER_ITEMS",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"order_id": {
+					"name": "order_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"menu_item_id": {
+					"name": "menu_item_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"restaurant_id": {
+					"name": "restaurant_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"name": {
+					"name": "name",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"price": {
+					"name": "price",
+					"type": "numeric",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"quantity": {
+					"name": "quantity",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false,
+					"default": 1
+				},
+				"selected_options": {
+					"name": "selected_options",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"subtotal": {
+					"name": "subtotal",
+					"type": "numeric",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"notes": {
+					"name": "notes",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"status": {
+					"name": "status",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'pending'"
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"idx_order_items_menu_item": {
+					"name": "idx_order_items_menu_item",
+					"columns": [
+						{
+							"expression": "menu_item_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "timestamptz_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "created_at",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "timestamptz_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"ORDER_ITEMS_menu_item_id_fkey": {
+					"name": "ORDER_ITEMS_menu_item_id_fkey",
+					"tableFrom": "ORDER_ITEMS",
+					"tableTo": "MENU_ITEMS",
+					"schemaTo": "public",
+					"columnsFrom": ["menu_item_id"],
+					"columnsTo": ["id"],
+					"onDelete": "no action",
+					"onUpdate": "no action"
+				},
+				"ORDER_ITEMS_order_id_fkey": {
+					"name": "ORDER_ITEMS_order_id_fkey",
+					"tableFrom": "ORDER_ITEMS",
+					"tableTo": "ORDERS",
+					"schemaTo": "public",
+					"columnsFrom": ["order_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "cascade"
+				},
+				"ORDER_ITEMS_restaurant_id_fkey": {
+					"name": "ORDER_ITEMS_restaurant_id_fkey",
+					"tableFrom": "ORDER_ITEMS",
+					"tableTo": "RESTAURANTS",
+					"schemaTo": "public",
+					"columnsFrom": ["restaurant_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "cascade"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"checkConstraints": {
+				"order_items_status_check": {
+					"name": "order_items_status_check",
+					"value": "(status)::text = ANY ((ARRAY['pending'::character varying, 'preparing'::character varying, 'ready'::character varying, 'served'::character varying])::text[])"
+				}
+			},
+			"policies": {
+				"Users or Staff can View order items": {
+					"name": "Users or Staff can View order items",
+					"as": "PERMISSIVE",
+					"for": "SELECT",
+					"to": ["public"],
+					"using": "((order_id IN ( SELECT \"ORDERS\".id\n   FROM \"ORDERS\"\n  WHERE (\"ORDERS\".customer_id IN ( SELECT \"USERS\".id\n           FROM \"USERS\"\n          WHERE ((\"USERS\".clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)))))) OR (restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE ((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)))) OR (order_id IN ( SELECT \"ORDERS\".id\n   FROM \"ORDERS\"\n  WHERE (\"ORDERS\".customer_id IS NULL))))"
+				},
+				"Users or Staff can Create order items": {
+					"name": "Users or Staff can Create order items",
+					"as": "PERMISSIVE",
+					"for": "INSERT",
+					"to": ["public"]
+				},
+				"Staff can Update order items": {
+					"name": "Staff can Update order items",
+					"as": "PERMISSIVE",
+					"for": "UPDATE",
+					"to": ["public"]
+				},
+				"Users or Staff can Delete order items": {
+					"name": "Users or Staff can Delete order items",
+					"as": "PERMISSIVE",
+					"for": "DELETE",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		},
+		"public.AUDIT_LOG": {
+			"name": "AUDIT_LOG",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "bigint",
+					"primaryKey": true,
+					"notNull": true,
+					"identity": {
+						"type": "byDefault",
+						"name": "\"AUDIT_LOG_id_seq\"",
+						"increment": "1",
+						"minValue": "1",
+						"maxValue": "9223372036854775807",
+						"startWith": "1",
+						"cycle": false,
+						"schema": "public"
+					}
+				},
+				"restaurant_id": {
+					"name": "restaurant_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"action": {
+					"name": "action",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"entity_type": {
+					"name": "entity_type",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"entity_id": {
+					"name": "entity_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "gen_random_uuid()"
+				},
+				"changes": {
+					"name": "changes",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"ip_address": {
+					"name": "ip_address",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"user_agent": {
+					"name": "user_agent",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"metadata": {
+					"name": "metadata",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {
+				"idx_audit_log_entity": {
+					"name": "idx_audit_log_entity",
+					"columns": [
+						{
+							"expression": "entity_type",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "text_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "entity_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "uuid_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"idx_audit_log_restaurant_created": {
+					"name": "idx_audit_log_restaurant_created",
+					"columns": [
+						{
+							"expression": "restaurant_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "uuid_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "created_at",
+							"asc": false,
+							"nulls": "first",
+							"opclass": "timestamptz_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"AUDIT_LOG_restaurant_id_fkey": {
+					"name": "AUDIT_LOG_restaurant_id_fkey",
+					"tableFrom": "AUDIT_LOG",
+					"tableTo": "RESTAURANTS",
+					"schemaTo": "public",
+					"columnsFrom": ["restaurant_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"AUDIT_LOG_user_id_fkey": {
+					"name": "AUDIT_LOG_user_id_fkey",
+					"tableFrom": "AUDIT_LOG",
+					"tableTo": "USERS",
+					"schemaTo": "public",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "set null",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"checkConstraints": {},
+			"policies": {
+				"Owners and admins can view audit logs": {
+					"name": "Owners and admins can view audit logs",
+					"as": "PERMISSIVE",
+					"for": "SELECT",
+					"to": ["public"],
+					"using": "(restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE (((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)) AND ((rm.role)::text = ANY ((ARRAY['owner'::character varying, 'admin'::character varying])::text[])))))"
+				},
+				"Service role can insert audit logs": {
+					"name": "Service role can insert audit logs",
+					"as": "PERMISSIVE",
+					"for": "INSERT",
+					"to": ["public"]
+				},
+				"Audit logs are immutable": {
+					"name": "Audit logs are immutable",
+					"as": "PERMISSIVE",
+					"for": "UPDATE",
+					"to": ["public"]
+				},
+				"Audit logs cannot be deleted": {
+					"name": "Audit logs cannot be deleted",
+					"as": "PERMISSIVE",
+					"for": "DELETE",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		},
+		"public.USERS": {
+			"name": "USERS",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"clerk_user_id": {
+					"name": "clerk_user_id",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"first_name": {
+					"name": "first_name",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"avatar_url": {
+					"name": "avatar_url",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"phone": {
+					"name": "phone",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"metadata": {
+					"name": "metadata",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"last_name": {
+					"name": "last_name",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"email": {
+					"name": "email",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"idx_users_clerk_user_id": {
+					"name": "idx_users_clerk_user_id",
+					"columns": [
+						{
+							"expression": "clerk_user_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "text_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"Users_clerk_user_id_key": {
+					"columns": ["clerk_user_id"],
+					"nullsNotDistinct": false,
+					"name": "Users_clerk_user_id_key"
+				}
+			},
+			"checkConstraints": {},
+			"policies": {
+				"Users can update own profile": {
+					"name": "Users can update own profile",
+					"as": "PERMISSIVE",
+					"for": "UPDATE",
+					"to": ["public"],
+					"using": "((clerk_user_id)::text = (auth.jwt() ->> 'sub'::text))"
+				},
+				"Users can view own profile": {
+					"name": "Users can view own profile",
+					"as": "PERMISSIVE",
+					"for": "SELECT",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		},
+		"public.MENU_CATEGORIES": {
+			"name": "MENU_CATEGORIES",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"restaurant_id": {
+					"name": "restaurant_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"name": {
+					"name": "name",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"description": {
+					"name": "description",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"image_url": {
+					"name": "image_url",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"display_order": {
+					"name": "display_order",
+					"type": "smallint",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'0'"
+				},
+				"is_active": {
+					"name": "is_active",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"default": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"idx_menu_categories_restaurant_order": {
+					"name": "idx_menu_categories_restaurant_order",
+					"columns": [
+						{
+							"expression": "restaurant_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "int2_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "display_order",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "int2_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"where": "(is_active = true)",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"MENU_CATEGORIES_restaurant_id_fkey": {
+					"name": "MENU_CATEGORIES_restaurant_id_fkey",
+					"tableFrom": "MENU_CATEGORIES",
+					"tableTo": "RESTAURANTS",
+					"schemaTo": "public",
+					"columnsFrom": ["restaurant_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "cascade"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"menu_categories_restaurant_name_unique": {
+					"columns": ["restaurant_id", "name"],
+					"nullsNotDistinct": false,
+					"name": "menu_categories_restaurant_name_unique"
+				}
+			},
+			"checkConstraints": {},
+			"policies": {
+				"Public can view menu categories": {
+					"name": "Public can view menu categories",
+					"as": "PERMISSIVE",
+					"for": "SELECT",
+					"to": ["public"],
+					"using": "true"
+				},
+				"Members can manage menu categories": {
+					"name": "Members can manage menu categories",
+					"as": "PERMISSIVE",
+					"for": "ALL",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		},
+		"public.ORDERS": {
+			"name": "ORDERS",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "gen_random_uuid()"
+				},
+				"order_number": {
+					"name": "order_number",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"restaurant_id": {
+					"name": "restaurant_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"table_id": {
+					"name": "table_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"customer_id": {
+					"name": "customer_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"customer_info": {
+					"name": "customer_info",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"type": {
+					"name": "type",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'dine_in'"
+				},
+				"status": {
+					"name": "status",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'pending'"
+				},
+				"payment_status": {
+					"name": "payment_status",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'pending'"
+				},
+				"payment_method": {
+					"name": "payment_method",
+					"type": "varchar",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"payment_metadata": {
+					"name": "payment_metadata",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"subtotal": {
+					"name": "subtotal",
+					"type": "numeric",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"tax": {
+					"name": "tax",
+					"type": "numeric",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'0'"
+				},
+				"service_fee": {
+					"name": "service_fee",
+					"type": "numeric",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'0'"
+				},
+				"discount": {
+					"name": "discount",
+					"type": "numeric",
+					"primaryKey": false,
+					"notNull": false,
+					"default": "'0'"
+				},
+				"total": {
+					"name": "total",
+					"type": "numeric",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"notes": {
+					"name": "notes",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"special_requests": {
+					"name": "special_requests",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"confirmed_at": {
+					"name": "confirmed_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"prepared_at": {
+					"name": "prepared_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"completed_at": {
+					"name": "completed_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"cancelled_at": {
+					"name": "cancelled_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"cancellation_reason": {
+					"name": "cancellation_reason",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"updated_at": {
+					"name": "updated_at",
+					"type": "timestamp",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"idx_orders_customer": {
+					"name": "idx_orders_customer",
+					"columns": [
+						{
+							"expression": "customer_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "uuid_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "created_at",
+							"asc": false,
+							"nulls": "first",
+							"opclass": "timestamptz_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"idx_orders_restaurant_status_created": {
+					"name": "idx_orders_restaurant_status_created",
+					"columns": [
+						{
+							"expression": "restaurant_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "text_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "status",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "uuid_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "created_at",
+							"asc": false,
+							"nulls": "first",
+							"opclass": "timestamptz_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"idx_orders_restaurant_updated": {
+					"name": "idx_orders_restaurant_updated",
+					"columns": [
+						{
+							"expression": "restaurant_id",
+							"asc": true,
+							"nulls": "last",
+							"opclass": "uuid_ops",
+							"isExpression": false
+						},
+						{
+							"expression": "updated_at",
+							"asc": false,
+							"nulls": "first",
+							"opclass": "uuid_ops",
+							"isExpression": false
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"ORDERS_customer_id_fkey": {
+					"name": "ORDERS_customer_id_fkey",
+					"tableFrom": "ORDERS",
+					"tableTo": "USERS",
+					"schemaTo": "public",
+					"columnsFrom": ["customer_id"],
+					"columnsTo": ["id"],
+					"onDelete": "set null",
+					"onUpdate": "cascade"
+				},
+				"ORDERS_restaurant_id_fkey": {
+					"name": "ORDERS_restaurant_id_fkey",
+					"tableFrom": "ORDERS",
+					"tableTo": "RESTAURANTS",
+					"schemaTo": "public",
+					"columnsFrom": ["restaurant_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "cascade"
+				},
+				"ORDERS_table_id_fkey": {
+					"name": "ORDERS_table_id_fkey",
+					"tableFrom": "ORDERS",
+					"tableTo": "TABLES",
+					"schemaTo": "public",
+					"columnsFrom": ["table_id"],
+					"columnsTo": ["id"],
+					"onDelete": "no action",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {
+				"ORDERS_order_number_key": {
+					"columns": ["order_number"],
+					"nullsNotDistinct": false,
+					"name": "ORDERS_order_number_key"
+				}
+			},
+			"checkConstraints": {
+				"orders_payment_status_check": {
+					"name": "orders_payment_status_check",
+					"value": "(payment_status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'partially_paid'::character varying, 'refunded'::character varying, 'failed'::character varying])::text[])"
+				},
+				"orders_status_check": {
+					"name": "orders_status_check",
+					"value": "(status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying, 'preparing'::character varying, 'ready'::character varying, 'delivered'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])"
+				},
+				"orders_type_check": {
+					"name": "orders_type_check",
+					"value": "(type)::text = ANY ((ARRAY['dine_in'::character varying, 'takeout'::character varying, 'delivery'::character varying])::text[])"
+				}
+			},
+			"policies": {
+				"Staff can manage orders": {
+					"name": "Staff can manage orders",
+					"as": "PERMISSIVE",
+					"for": "ALL",
+					"to": ["public"],
+					"using": "(restaurant_id IN ( SELECT rm.restaurant_id\n   FROM (\"RESTAURANT_MEMBERS\" rm\n     JOIN \"USERS\" u ON ((rm.user_id = u.id)))\n  WHERE (((u.clerk_user_id)::text = (auth.jwt() ->> 'sub'::text)) AND ((rm.role)::text = ANY ((ARRAY['owner'::character varying, 'admin'::character varying, 'manager'::character varying, 'staff'::character varying, 'waiter'::character varying])::text[])))))"
+				},
+				"Qrcode or User or Staff can create orders": {
+					"name": "Qrcode or User or Staff can create orders",
+					"as": "PERMISSIVE",
+					"for": "INSERT",
+					"to": ["public"]
+				}
+			},
+			"isRLSEnabled": true
+		}
+	},
+	"enums": {},
+	"schemas": {},
+	"sequences": {},
+	"roles": {},
+	"policies": {},
+	"views": {},
+	"_meta": {
+		"schemas": {},
+		"tables": {},
+		"columns": {}
+	},
+	"internal": {
+		"tables": {
+			"USAGE_TRACKING": {
+				"columns": {
+					"storage_used_bytes": {
+						"isDefaultAnExpression": true
+					},
+					"api_calls_count": {
+						"isDefaultAnExpression": true
+					}
+				}
+			},
+			"QR_CODES": {
+				"columns": {
+					"scan_count": {
+						"isDefaultAnExpression": true
+					}
+				}
+			},
+			"MENU_ITEMS": {
+				"columns": {
+					"allergens": {
+						"isArray": true,
+						"dimensions": 1,
+						"rawType": "text"
+					},
+					"tags": {
+						"isArray": true,
+						"dimensions": 1,
+						"rawType": "text"
+					}
+				}
+			},
+			"MENU_CATEGORIES": {
+				"columns": {
+					"display_order": {
+						"isDefaultAnExpression": true
+					}
+				}
+			}
+		}
+	}
 }

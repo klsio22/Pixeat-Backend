@@ -1,8 +1,8 @@
-import { eq } from 'drizzle-orm';
-import { db } from '@/db/connection';
-import { users } from '@/schemas/users';
-import type { User } from '../domain/user.entity';
-import type { IUserRepository } from '../domain/user.repository';
+import { eq } from "drizzle-orm";
+import { db } from "@/db/connection";
+import { users } from "@/schemas/users";
+import type { User } from "../domain/user.entity";
+import type { IUserRepository } from "../domain/user.repository";
 
 class UserRepositoryImpl implements IUserRepository {
   async findById(id: string): Promise<User | null> {
@@ -57,7 +57,7 @@ class UserRepositoryImpl implements IUserRepository {
       .returning();
 
     if (!result[0]) {
-      throw new Error('User not found');
+      throw new Error("User not found");
     }
 
     return this.toDomain(result[0]);

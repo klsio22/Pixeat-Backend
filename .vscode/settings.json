@@ -19,7 +19,7 @@
     "net"
   ],
   "[typescript]": {
-    "editor.defaultFormatter": "vscode.typescript-language-features"
+    "editor.defaultFormatter": "biomejs.biome"
   },
   "explorer.excludeGitIgnore": false
 }

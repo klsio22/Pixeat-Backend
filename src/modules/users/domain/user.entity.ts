@@ -1,21 +1,21 @@
 import { t, Static } from "elysia";
 
 export const UserSchema = t.Object({
-  id: t.String(),
-  clerkUserId: t.String(),
+	id: t.String(),
+	clerkUserId: t.String(),
 
-  // Campos sincronizados com Clerk
-  firstName: t.String(),
-  lastName: t.String(),
-  email: t.Optional(t.String()),
-  avatarUrl: t.Optional(t.String()),
+	// Campos sincronizados com Clerk
+	firstName: t.String(),
+	lastName: t.String(),
+	email: t.Optional(t.String()),
+	avatarUrl: t.Optional(t.String()),
 
-  // Campos exclusivos do app
-  phone: t.Optional(t.String()),
-  metadata: t.Optional(t.Record(t.String(), t.Any())),
+	// Campos exclusivos do app
+	phone: t.Optional(t.String()),
+	metadata: t.Optional(t.Record(t.String(), t.Any())),
 
-  createdAt: t.Date(),
-  updatedAt: t.Date(),
+	createdAt: t.Date(),
+	updatedAt: t.Date(),
 });
 
 export type User = Static<typeof UserSchema>;
