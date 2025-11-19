@@ -1,4 +1,4 @@
-import { t, Static } from "elysia";
+import { type Static, t } from "elysia";
 
 // Update User Profile (endpoint público)
 export const UpdateUserProfileDTO = t.Object({

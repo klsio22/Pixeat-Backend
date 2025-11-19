@@ -1,6 +1,6 @@
+import openapi from "@elysiajs/openapi";
 import Elysia from "elysia";
 import { AppRoutes } from "./app.routes";
-import openapi from "@elysiajs/openapi";
 
 const app = new Elysia().use(openapi()).use(AppRoutes);
 

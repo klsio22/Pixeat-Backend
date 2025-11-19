@@ -1,6 +1,6 @@
 import Elysia, { t } from "elysia";
-import { getUserByClerkIdUseCase } from "../application/get-user-by-clerk-id.use-case";
 import { getUserUseCase } from "../application/get-user.use-case";
+import { getUserByClerkIdUseCase } from "../application/get-user-by-clerk-id.use-case";
 import { listUsersUseCase } from "../application/list-users.use-case";
 import { updateUserProfileUseCase } from "../application/update-user-profile.use-case";
 import { UpdateUserProfileDTO } from "../application/user.dto";
@@ -24,7 +24,12 @@ export const UserController = new Elysia({ prefix: "/users" })
 	.patch(
 		"/me",
 		async ({ user, body }: any) => {
-			return await updateUserProfileUseCase(user.id, body);
+			try {
+				return await updateUserProfileUseCase(user.id, body);
+			} catch (error) {
+				console.error("Error updating user profile:", error);
+				throw error;
+			}
 		},
 		{
 			body: UpdateUserProfileDTO,

@@ -1,4 +1,4 @@
-import { t, Static } from "elysia";
+import { type Static, t } from "elysia";
 
 export const UserSchema = t.Object({
 	id: t.String(),
@@ -11,7 +11,7 @@ export const UserSchema = t.Object({
 	avatarUrl: t.Optional(t.String()),
 
 	// Campos exclusivos do app
-	phone: t.Optional(t.String()),
+	phone: t.Optional(t.Nullable(t.String())),
 	metadata: t.Optional(t.Record(t.String(), t.Any())),
 
 	createdAt: t.Date(),
