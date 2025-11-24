@@ -1,12 +1,20 @@
 import type { User } from "./user.entity";
 
 export interface IUserRepository {
-	// Leitura
+	// Create
+	create(user: User): Promise<User>;
+
+	// Read
 	findById(id: string): Promise<User | null>;
 	findByClerkUserId(clerkUserId: string): Promise<User | null>;
 	findByEmail(email: string): Promise<User | null>;
-	findAll(): Promise<User[]>;
+	findByPhone(phone: string): Promise<User | null>;
+	findAll(limit?: number, offset?: number): Promise<User[]>;
 
-	// Atualização (apenas campos do app)
-	update(id: string, data: Partial<User>): Promise<User>;
+	// Update
+	update(id: string, user: User): Promise<User>;
+
+	// Delete
+	delete(id: string): Promise<boolean>;
+	deleteByClerkUserId(clerkUserId: string): Promise<boolean>;
 }
