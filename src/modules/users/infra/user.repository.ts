@@ -22,12 +22,24 @@ class UserRepositoryImpl implements IUserRepository {
 	async create(data: CreateUserInput): Promise<User> {
 		// Cria usuário via Clerk SDK - o webhook sincronizará no DB assincronamente
 		try {
-			const clerkUser = await clerkClient.users.createUser({
+			const clerkUserData: Record<string, unknown> = {
 				emailAddress: [data.email],
 				firstName: data.firstName,
 				lastName: data.lastName,
-				password: data.password,
-			});
+			};
+
+			// Add password or skip requirement based on input
+			if (data.skipPasswordRequirement) {
+				clerkUserData.skipPasswordRequirement = true;
+			} else if (data.password) {
+				clerkUserData.password = data.password;
+			} else {
+				throw new Error(
+					"Either password or skipPasswordRequirement must be provided",
+				);
+			}
+
+			const clerkUser = await clerkClient.users.createUser(clerkUserData);
 
 			// Retorna um User parcial com os dados do Clerk
 			// O webhook irá inserir/atualizar o registro completo no DB

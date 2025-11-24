@@ -1,14 +1,16 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { clerkClient } from "../src/modules/shared/infra/clerkClient";
-import { UserRepository } from "../src/modules/users/infra/user.repository";
+import { createUserFromClerkUseCase } from "../src/modules/users/application/create-user-from-clerk.use-case";
+import { deleteUserFromClerkUseCase } from "../src/modules/users/application/delete-user-from-clerk.use-case";
+import { getUserByClerkIdUseCase } from "../src/modules/users/application/get-user-by-clerk-id.use-case";
+import { getUserByEmailUseCase } from "../src/modules/users/application/get-user-by-email.use-case";
 
 /**
- * Testes de integração E2E com Clerk
+ * Testes de integração usando Use Cases
  *
- * Estes testes validam o fluxo completo:
- * 1. Criação de usuário via Clerk SDK
+ * Estes testes validam o fluxo completo através da camada de aplicação:
+ * 1. Criação de usuário via use case
  * 2. Sincronização automática via webhook para o DB
- * 3. Exclusão de usuário via Clerk SDK
+ * 3. Exclusão de usuário via use case
  * 4. Remoção automática via webhook do DB
  *
  * ⚠️ REQUISITOS:
@@ -21,7 +23,7 @@ import { UserRepository } from "../src/modules/users/infra/user.repository";
  * bun test test/users.integration.test.ts
  */
 
-describe("Clerk Integration E2E", () => {
+describe("User Use Cases Integration", () => {
 	const testEmail = `test-${Date.now()}@example.com`;
 	let createdClerkUserId: string | null = null;
 
@@ -29,7 +31,7 @@ describe("Clerk Integration E2E", () => {
 	afterAll(async () => {
 		if (createdClerkUserId) {
 			try {
-				await clerkClient.users.deleteUser(createdClerkUserId);
+				await deleteUserFromClerkUseCase({ clerkUserId: createdClerkUserId });
 				console.log(`✅ Cleanup: Deleted test user ${createdClerkUserId}`);
 			} catch (err) {
 				console.warn("⚠️ Cleanup failed:", err);
@@ -39,28 +41,29 @@ describe("Clerk Integration E2E", () => {
 
 	describe("User Creation Flow", () => {
 		test(
-			"should create user in Clerk and sync to database via webhook",
+			"should create user via use case and sync to database via webhook",
 			async () => {
-				// 1. Criar usuário via Clerk SDK
-				console.log("📤 Creating user in Clerk...");
-				let clerkUser: Awaited<ReturnType<typeof clerkClient.users.createUser>>;
+				// 1. Criar usuário via use case
+				console.log("📤 Creating user via use case...");
+				let user: Awaited<ReturnType<typeof createUserFromClerkUseCase>>;
 				try {
-					clerkUser = await clerkClient.users.createUser({
+					user = await createUserFromClerkUseCase({
 						firstName: "Integration",
 						lastName: "Test",
-						emailAddress: [testEmail],
+						email: testEmail,
 						skipPasswordRequirement: true,
 					});
 				} catch (error: unknown) {
-					console.error("❌ Clerk API Error Details:", error);
+					console.error("❌ Use case error:", error);
 					throw error;
 				}
 
-				expect(clerkUser).toBeDefined();
-				expect(clerkUser.id).toBeDefined();
-				createdClerkUserId = clerkUser.id;
+				expect(user).toBeDefined();
+				expect(user.id).toBeDefined();
+				expect(user.clerkUserId).toBeDefined();
+				createdClerkUserId = user.clerkUserId;
 
-				console.log(`✅ User created in Clerk: ${clerkUser.id}`);
+				console.log(`✅ User created: ${user.id}`);
 
 				// 2. Aguardar webhook sincronizar (retry com timeout)
 				console.log("⏳ Waiting for webhook to sync to database...");
@@ -70,21 +73,21 @@ describe("Clerk Integration E2E", () => {
 				const retryInterval = 1000; // 1 segundo entre tentativas
 
 				for (let i = 0; i < maxRetries; i++) {
-					dbUser = await UserRepository.findByClerkUserId(clerkUser.id);
-
-					if (dbUser) {
+					try {
+						dbUser = await getUserByClerkIdUseCase(user.clerkUserId);
 						console.log(`✅ User synced to DB after ${i + 1} attempts`);
 						break;
-					}
-
-					if (i < maxRetries - 1) {
-						await new Promise((r) => setTimeout(r, retryInterval));
+					} catch {
+						// User not found yet, continue retry
+						if (i < maxRetries - 1) {
+							await new Promise((r) => setTimeout(r, retryInterval));
+						}
 					}
 				}
 
 				// 3. Validar que usuário foi sincronizado
 				expect(dbUser).not.toBeNull();
-				expect(dbUser?.clerkUserId).toBe(clerkUser.id);
+				expect(dbUser?.clerkUserId).toBe(user.clerkUserId);
 				expect(dbUser?.email).toBe(testEmail);
 				expect(dbUser?.firstName).toBe("Integration");
 				expect(dbUser?.lastName).toBe("Test");
@@ -95,25 +98,24 @@ describe("Clerk Integration E2E", () => {
 		);
 
 		test(
-			"should query synced user by clerk ID",
+			"should query synced user by clerk ID via use case",
 			async () => {
 				if (!createdClerkUserId) {
 					throw new Error("User not created in previous test");
 				}
 
-				const dbUser =
-					await UserRepository.findByClerkUserId(createdClerkUserId);
+				const dbUser = await getUserByClerkIdUseCase(createdClerkUserId);
 
-				expect(dbUser).not.toBeNull();
-				expect(dbUser?.clerkUserId).toBe(createdClerkUserId);
+				expect(dbUser).toBeDefined();
+				expect(dbUser.clerkUserId).toBe(createdClerkUserId);
 			},
 			{ timeout: 5000 },
 		);
 
 		test(
-			"should query synced user by email",
+			"should query synced user by email via use case",
 			async () => {
-				const dbUser = await UserRepository.findByEmail(testEmail);
+				const dbUser = await getUserByEmailUseCase(testEmail);
 
 				expect(dbUser).not.toBeNull();
 				expect(dbUser?.email).toBe(testEmail);
@@ -127,21 +129,24 @@ describe("Clerk Integration E2E", () => {
 
 	describe("User Deletion Flow", () => {
 		test(
-			"should delete user from Clerk and remove from database via webhook",
+			"should delete user via use case and remove from database via webhook",
 			async () => {
 				if (!createdClerkUserId) {
 					throw new Error("User not created in previous test");
 				}
 
 				// 1. Confirmar que usuário existe no DB antes de deletar
-				let dbUser = await UserRepository.findByClerkUserId(createdClerkUserId);
-				expect(dbUser).not.toBeNull();
+				const dbUser = await getUserByClerkIdUseCase(createdClerkUserId);
+				expect(dbUser).toBeDefined();
 
-				console.log("📤 Deleting user from Clerk...");
+				console.log("📤 Deleting user via use case...");
 
-				// 2. Deletar via Clerk SDK
-				await clerkClient.users.deleteUser(createdClerkUserId);
-				console.log(`✅ User deleted from Clerk: ${createdClerkUserId}`);
+				// 2. Deletar via use case
+				const deleteResult = await deleteUserFromClerkUseCase({
+					clerkUserId: createdClerkUserId,
+				});
+				expect(deleteResult).toBe(true);
+				console.log(`✅ User deleted: ${createdClerkUserId}`);
 
 				// 3. Aguardar webhook remover do DB (retry com timeout)
 				console.log("⏳ Waiting for webhook to remove from database...");
@@ -151,22 +156,22 @@ describe("Clerk Integration E2E", () => {
 				const retryInterval = 1000; // 1 segundo
 
 				for (let i = 0; i < maxRetries; i++) {
-					dbUser = await UserRepository.findByClerkUserId(createdClerkUserId);
-
-					if (!dbUser) {
+					try {
+						await getUserByClerkIdUseCase(createdClerkUserId);
+						// Se chegou aqui, usuário ainda existe
+						if (i < maxRetries - 1) {
+							await new Promise((r) => setTimeout(r, retryInterval));
+						}
+					} catch {
+						// Usuário não encontrado - foi removido
 						console.log(`✅ User removed from DB after ${i + 1} attempts`);
 						userDeleted = true;
 						break;
-					}
-
-					if (i < maxRetries - 1) {
-						await new Promise((r) => setTimeout(r, retryInterval));
 					}
 				}
 
 				// 4. Validar que usuário foi removido
 				expect(userDeleted).toBe(true);
-				expect(dbUser).toBeNull();
 
 				console.log("✅ User deletion validated");
 
@@ -177,16 +182,16 @@ describe("Clerk Integration E2E", () => {
 		);
 	});
 
-	describe("Edge Cases", () => {
+	describe("Use Case Edge Cases", () => {
 		test(
 			"should handle webhook delay gracefully",
 			async () => {
 				// Criar outro usuário para testar delay
 				const email = `delay-test-${Date.now()}@example.com`;
-				const clerkUser = await clerkClient.users.createUser({
-					emailAddress: [email],
+				const user = await createUserFromClerkUseCase({
 					firstName: "Delay",
 					lastName: "Test",
+					email,
 					skipPasswordRequirement: true,
 				});
 
@@ -194,10 +199,15 @@ describe("Clerk Integration E2E", () => {
 				await new Promise((r) => setTimeout(r, 2000));
 
 				// Pode ou não estar sincronizado ainda
-				const dbUser = await UserRepository.findByClerkUserId(clerkUser.id);
+				let dbUser = null;
+				try {
+					dbUser = await getUserByClerkIdUseCase(user.clerkUserId);
+				} catch {
+					// User not synced yet, which is acceptable
+				}
 
 				// Cleanup
-				await clerkClient.users.deleteUser(clerkUser.id);
+				await deleteUserFromClerkUseCase({ clerkUserId: user.clerkUserId });
 
 				// Não falhar se não sincronizou ainda - apenas logar
 				if (dbUser) {
@@ -212,14 +222,27 @@ describe("Clerk Integration E2E", () => {
 		);
 
 		test(
-			"should verify Clerk API is accessible",
+			"should validate use case error handling",
 			async () => {
-				// Teste simples para verificar conectividade com Clerk
-				const users = await clerkClient.users.getUserList({ limit: 1 });
+				// Testa validação de email inválido
+				await expect(
+					createUserFromClerkUseCase({
+						firstName: "Test",
+						lastName: "User",
+						email: "invalid-email",
+						skipPasswordRequirement: true,
+					}),
+				).rejects.toThrow("Invalid email format");
 
-				expect(users).toBeDefined();
-				expect(Array.isArray(users.data)).toBe(true);
-				console.log("✅ Clerk API is accessible");
+				// Testa campos obrigatórios
+				await expect(
+					createUserFromClerkUseCase({
+						firstName: "",
+						lastName: "User",
+						email: "test@example.com",
+						skipPasswordRequirement: true,
+					}),
+				).rejects.toThrow("First name is required");
 			},
 			{ timeout: 5000 },
 		);
