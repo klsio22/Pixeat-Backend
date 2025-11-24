@@ -1,15 +1,15 @@
+import { sql } from "drizzle-orm";
 import {
+	boolean,
+	foreignKey,
 	index,
 	jsonb,
 	pgTable,
 	timestamp,
+	unique,
 	uuid,
 	varchar,
-	boolean,
-	unique,
-	foreignKey,
 } from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
 import { relations } from "drizzle-orm/relations";
 import { restaurants } from "./restaurants";
 import { users } from "./users";
@@ -23,10 +23,10 @@ export const restaurantMembers = pgTable(
 		role: varchar().notNull(),
 		permissions: jsonb(),
 		isActive: boolean("is_active").default(true),
-		createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()
 			.notNull(),
-		updatedAt: timestamp("updated_at", { mode: "string" }),
+		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 		clerkMembershipId: varchar("clerk_membership_id").notNull(),
 	},
 	(table) => [

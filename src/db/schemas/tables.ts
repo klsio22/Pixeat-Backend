@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
 	boolean,
+	foreignKey,
 	index,
 	jsonb,
 	pgTable,
@@ -8,14 +10,12 @@ import {
 	unique,
 	uuid,
 	varchar,
-	foreignKey,
 } from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
 import { relations } from "drizzle-orm/relations";
-import { restaurants } from "./restaurants";
+import { orders } from "./orders";
 import { qrCodes } from "./qrCodes";
 import { reservations } from "./reservations";
-import { orders } from "./orders";
+import { restaurants } from "./restaurants";
 
 export const tables = pgTable(
 	"TABLES",
@@ -29,10 +29,10 @@ export const tables = pgTable(
 		status: varchar().default("available"),
 		location: jsonb(),
 		isActive: boolean("is_active").default(true).notNull(),
-		createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()
 			.notNull(),
-		updatedAt: timestamp("updated_at", { mode: "string" }),
+		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 	},
 	(table) => [
 		index("idx_tables_qr_code")

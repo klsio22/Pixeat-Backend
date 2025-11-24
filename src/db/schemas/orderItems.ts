@@ -1,14 +1,14 @@
 import {
+	foreignKey,
+	index,
 	integer,
+	jsonb,
+	numeric,
 	pgTable,
+	text,
 	timestamp,
 	uuid,
 	varchar,
-	numeric,
-	text,
-	jsonb,
-	index,
-	foreignKey,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm/relations";
 import { menuItems } from "./menuItems";
@@ -29,10 +29,10 @@ export const orderItems = pgTable(
 		subtotal: numeric().notNull(),
 		notes: text(),
 		status: varchar().default("pending"),
-		createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()
 			.notNull(),
-		updatedAt: timestamp("updated_at", { mode: "string" }),
+		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 	},
 	(table) => [
 		index("idx_order_items_menu_item").using(

@@ -1,21 +1,21 @@
 import {
+	boolean,
 	date,
+	foreignKey,
+	index,
+	jsonb,
 	pgTable,
 	smallint,
+	text,
 	time,
 	timestamp,
 	uuid,
 	varchar,
-	text,
-	boolean,
-	jsonb,
-	index,
-	foreignKey,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm/relations";
-import { users } from "./users";
 import { restaurants } from "./restaurants";
 import { tables } from "./tables";
+import { users } from "./users";
 
 export const reservations = pgTable(
 	"RESERVATIONS",
@@ -37,10 +37,10 @@ export const reservations = pgTable(
 		cancelledAt: timestamp("cancelled_at", { mode: "string" }),
 		cancellationReason: text("cancellation_reason"),
 		reminderSent: boolean("reminder_sent").default(false),
-		createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()
 			.notNull(),
-		updatedAt: timestamp("updated_at", { mode: "string" }),
+		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 	},
 	(table) => [
 		index("idx_reservations_restaurant_datetime").using(

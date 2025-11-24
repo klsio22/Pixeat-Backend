@@ -1,20 +1,20 @@
 import {
-	pgTable,
-	timestamp,
-	uuid,
-	varchar,
+	foreignKey,
+	index,
 	jsonb,
 	numeric,
+	pgTable,
 	text,
-	index,
+	timestamp,
 	unique,
-	foreignKey,
+	uuid,
+	varchar,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm/relations";
-import { users } from "./users";
+import { orderItems } from "./orderItems";
 import { restaurants } from "./restaurants";
 import { tables } from "./tables";
-import { orderItems } from "./orderItems";
+import { users } from "./users";
 
 export const orders = pgTable(
 	"ORDERS",
@@ -42,10 +42,10 @@ export const orders = pgTable(
 		completedAt: timestamp("completed_at", { mode: "string" }),
 		cancelledAt: timestamp("cancelled_at", { mode: "string" }),
 		cancellationReason: text("cancellation_reason"),
-		createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()
 			.notNull(),
-		updatedAt: timestamp("updated_at", { mode: "string" }),
+		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 	},
 	(table) => [
 		index("idx_orders_customer").using(

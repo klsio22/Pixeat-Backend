@@ -1,15 +1,15 @@
+import { sql } from "drizzle-orm";
 import {
 	bigint,
 	boolean,
+	foreignKey,
+	jsonb,
 	pgTable,
 	timestamp,
+	unique,
 	uuid,
 	varchar,
-	jsonb,
-	unique,
-	foreignKey,
 } from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
 import { relations } from "drizzle-orm/relations";
 import { restaurants } from "./restaurants";
 import { tables } from "./tables";
@@ -29,8 +29,10 @@ export const qrCodes = pgTable(
 		lastScannedAt: timestamp("last_scanned_at", { mode: "string" }),
 		isActive: boolean("is_active").default(true).notNull(),
 		expiresAt: timestamp("expires_at", { mode: "string" }),
-		createdAt: timestamp("created_at", { mode: "string" }).defaultNow(),
-		updatedAt: timestamp("updated_at", { mode: "string" }),
+		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+			.defaultNow()
+			.notNull(),
+		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 	},
 	(table) => [
 		foreignKey({

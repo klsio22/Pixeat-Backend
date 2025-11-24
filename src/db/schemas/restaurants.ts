@@ -1,26 +1,26 @@
 import {
+	boolean,
+	foreignKey,
+	index,
 	jsonb,
 	pgTable,
 	timestamp,
+	unique,
 	uuid,
 	varchar,
-	boolean,
-	index,
-	unique,
-	foreignKey,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm/relations";
-import { users } from "./users";
-import { usageTracking } from "./usageTracking";
-import { tables } from "./tables";
-import { qrCodes } from "./qrCodes";
-import { menuItems } from "./menuItems";
-import { restaurantMembers } from "./restaurantMembers";
-import { reservations } from "./reservations";
-import { orderItems } from "./orderItems";
 import { auditLog } from "./auditLog";
 import { menuCategories } from "./menuCategories";
+import { menuItems } from "./menuItems";
+import { orderItems } from "./orderItems";
 import { orders } from "./orders";
+import { qrCodes } from "./qrCodes";
+import { reservations } from "./reservations";
+import { restaurantMembers } from "./restaurantMembers";
+import { tables } from "./tables";
+import { usageTracking } from "./usageTracking";
+import { users } from "./users";
 
 export const restaurants = pgTable(
 	"RESTAURANTS",
@@ -40,10 +40,10 @@ export const restaurants = pgTable(
 		settings: jsonb(),
 		metadata: jsonb(),
 		isActive: boolean("is_active").default(true),
-		createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()
 			.notNull(),
-		updatedAt: timestamp("updated_at", { mode: "string" }),
+		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 		avatarUrl: varchar("avatar_url"),
 	},
 	(table) => [

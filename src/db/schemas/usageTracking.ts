@@ -1,17 +1,17 @@
+import { sql } from "drizzle-orm";
 import {
 	bigint,
+	foreignKey,
 	index,
 	integer,
 	jsonb,
 	numeric,
 	pgTable,
 	timestamp,
+	unique,
 	uuid,
 	varchar,
-	foreignKey,
-	unique,
 } from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
 import { relations } from "drizzle-orm/relations";
 import { restaurants } from "./restaurants";
 
@@ -33,10 +33,10 @@ export const usageTracking = pgTable(
 		),
 		revenue: numeric().default("0"),
 		metadata: jsonb(),
-		createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()
 			.notNull(),
-		updatedAt: timestamp("updated_at", { mode: "string" }),
+		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 	},
 	(table) => [
 		index("idx_usage_tracking_restaurant_period").using(

@@ -1,17 +1,16 @@
 import {
-	bigint,
+	foreignKey,
+	index,
 	jsonb,
 	pgTable,
+	text,
 	timestamp,
 	uuid,
 	varchar,
-	text,
-	index,
-	foreignKey,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm/relations";
-import { users } from "./users";
 import { restaurants } from "./restaurants";
+import { users } from "./users";
 
 export const auditLog = pgTable(
 	"AUDIT_LOG",
@@ -26,7 +25,7 @@ export const auditLog = pgTable(
 		ipAddress: varchar("ip_address"),
 		userAgent: text("user_agent"),
 		metadata: jsonb(),
-		createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()
 			.notNull(),
 	},

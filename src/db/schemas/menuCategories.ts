@@ -1,19 +1,19 @@
+import { sql } from "drizzle-orm";
 import {
+	boolean,
+	foreignKey,
+	index,
 	pgTable,
 	smallint,
+	text,
 	timestamp,
+	unique,
 	uuid,
 	varchar,
-	text,
-	boolean,
-	index,
-	unique,
-	foreignKey,
 } from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
 import { relations } from "drizzle-orm/relations";
-import { restaurants } from "./restaurants";
 import { menuItems } from "./menuItems";
+import { restaurants } from "./restaurants";
 
 export const menuCategories = pgTable(
 	"MENU_CATEGORIES",
@@ -25,10 +25,10 @@ export const menuCategories = pgTable(
 		imageUrl: varchar("image_url"),
 		displayOrder: smallint("display_order").default(sql`'0'`),
 		isActive: boolean("is_active").default(true).notNull(),
-		createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()
 			.notNull(),
-		updatedAt: timestamp("updated_at", { mode: "string" }),
+		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 	},
 	(table) => [
 		index("idx_menu_categories_restaurant_order")
