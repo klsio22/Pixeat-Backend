@@ -1,18 +1,18 @@
 import {
+	index,
+	jsonb,
 	pgTable,
 	timestamp,
+	unique,
 	uuid,
 	varchar,
-	jsonb,
-	index,
-	unique,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm/relations";
-import { restaurants } from "./restaurants";
-import { restaurantMembers } from "./restaurantMembers";
-import { reservations } from "./reservations";
 import { auditLog } from "./auditLog";
 import { orders } from "./orders";
+import { reservations } from "./reservations";
+import { restaurantMembers } from "./restaurantMembers";
+import { restaurants } from "./restaurants";
 
 export const users = pgTable(
 	"USERS",
@@ -25,10 +25,10 @@ export const users = pgTable(
 		avatarUrl: varchar("avatar_url"),
 		phone: varchar(),
 		metadata: jsonb(),
-		createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()
 			.notNull(),
-		updatedAt: timestamp("updated_at", { mode: "string" }),
+		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 	},
 	(table) => [
 		index("idx_users_clerk_user_id").using(

@@ -15,7 +15,7 @@ export const UserSchema = t.Object({
 	metadata: t.Optional(t.Record(t.String(), t.Any())),
 
 	createdAt: t.Date(),
-	updatedAt: t.Date(),
+	updatedAt: t.Optional(t.Date()),
 });
 
 export type User = Static<typeof UserSchema>;

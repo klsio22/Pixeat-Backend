@@ -1,8 +1,15 @@
 import type { User } from "./user.entity";
 
+export interface CreateUserInput {
+	firstName: string;
+	lastName: string;
+	email: string;
+	password: string;
+}
+
 export interface IUserRepository {
 	// Create
-	create(user: User): Promise<User>;
+	create(user: CreateUserInput): Promise<User>;
 
 	// Read
 	findById(id: string): Promise<User | null>;
@@ -12,7 +19,7 @@ export interface IUserRepository {
 	findAll(limit?: number, offset?: number): Promise<User[]>;
 
 	// Update
-	update(id: string, user: User): Promise<User>;
+	update(id: string, user: Partial<User>): Promise<User>;
 
 	// Delete
 	delete(id: string): Promise<boolean>;
