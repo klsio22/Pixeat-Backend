@@ -1,7 +1,7 @@
-import { User } from "../domain/user.entity";
-import { UserRepository } from "../infra/user.repository";
-import { UpdateUserProfileInput } from "./user.dto";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
+import type { User } from "../domain/user.entity";
+import { UserRepository } from "../infra/user.repository";
+import type { UpdateUserProfileInput } from "./user.dto";
 
 export const updateUserProfileUseCase = async (
 	userId: string,
