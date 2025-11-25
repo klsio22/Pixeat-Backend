@@ -12,6 +12,7 @@
 		"dotenv": "^17.2.3",
 		"drizzle-orm": "^0.44.7",
 		"elysia": "latest",
+		"elysia-clerk": "^0.13.1",
 		"libphonenumber-js": "^1.12.29",
 		"postgres": "^3.4.7"
 	},
