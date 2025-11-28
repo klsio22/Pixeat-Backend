@@ -1,4 +1,9 @@
 import Elysia, { t } from "elysia";
+import { authPlugin } from "@/modules/shared/infra/auth.middleware";
+import {
+	canAccessUser,
+	requireAdminPermissions,
+} from "@/modules/shared/infra/permissions";
 import { getUserUseCase } from "../application/get-user.use-case";
 import { getUserByClerkIdUseCase } from "../application/get-user-by-clerk-id.use-case";
 import { listUsersUseCase } from "../application/list-users.use-case";
@@ -7,10 +12,18 @@ import { UpdateUserProfileDTO } from "../application/user.dto";
 import { UserSchema } from "../domain/user.entity";
 
 export const UserController = new Elysia({ prefix: "/users" })
+	.use(authPlugin)
 	.get(
 		"/me",
-		async ({ user }: any) => {
-			return await getUserUseCase(user.id);
+		async ({ auth }) => {
+			const { userId } = auth();
+
+			if (!userId) {
+				throw new Error("Authentication required");
+			}
+
+			// Buscar usuário pelo clerkUserId
+			return await getUserByClerkIdUseCase(userId);
 		},
 		{
 			response: UserSchema,
@@ -23,12 +36,20 @@ export const UserController = new Elysia({ prefix: "/users" })
 	)
 	.patch(
 		"/me",
-		async ({ user, body }: any) => {
+		async ({ auth, body }) => {
+			const { userId } = auth();
+
+			if (!userId) {
+				throw new Error("Authentication required");
+			}
+
 			try {
+				// Buscar usuário pelo clerkUserId para obter o ID interno
+				const user = await getUserByClerkIdUseCase(userId);
 				return await updateUserProfileUseCase(user.id, body);
-			} catch (error) {
-				console.error("Error updating user profile:", error);
-				throw error;
+			} catch (updateError) {
+				console.error("Error updating user profile:", updateError);
+				throw updateError;
 			}
 		},
 		{
@@ -44,8 +65,20 @@ export const UserController = new Elysia({ prefix: "/users" })
 	)
 	.get(
 		"/:id",
-		async ({ params }: { params: { id: string } }) => {
-			return await getUserUseCase(params.id);
+		async ({ params, auth }) => {
+			const authData = auth();
+
+			if (!authData.userId) {
+				throw new Error("Authentication required");
+			}
+
+			// Verificar se pode acessar este usuário (admin ou próprios dados)
+			const targetUser = await getUserUseCase(params.id);
+			if (!canAccessUser(authData, targetUser.clerkUserId)) {
+				throw new Error("Access denied: insufficient permissions");
+			}
+
+			return targetUser;
 		},
 		{
 			params: t.Object({ id: t.String() }),
@@ -59,7 +92,18 @@ export const UserController = new Elysia({ prefix: "/users" })
 	)
 	.get(
 		"/clerk/:clerkUserId",
-		async ({ params }: { params: { clerkUserId: string } }) => {
+		async ({ params, auth }) => {
+			const authData = auth();
+
+			if (!authData.userId) {
+				throw new Error("Authentication required");
+			}
+
+			// Verificar se pode acessar este usuário (admin ou próprios dados)
+			if (!canAccessUser(authData, params.clerkUserId)) {
+				throw new Error("Access denied: insufficient permissions");
+			}
+
 			return await getUserByClerkIdUseCase(params.clerkUserId);
 		},
 		{
@@ -73,7 +117,16 @@ export const UserController = new Elysia({ prefix: "/users" })
 	)
 	.get(
 		"/",
-		async () => {
+		async ({ auth }) => {
+			const authData = auth();
+
+			if (!authData.userId) {
+				throw new Error("Authentication required");
+			}
+
+			// Verificar permissões administrativas
+			requireAdminPermissions(authData);
+
 			return await listUsersUseCase();
 		},
 		{
