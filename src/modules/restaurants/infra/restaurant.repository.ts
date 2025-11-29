@@ -16,7 +16,7 @@ class RestaurantRepositoryImpl implements IRestaurantRepository {
 			.where(eq(restaurants.id, id))
 			.limit(1);
 
-		return result[0] ? this.mapToEntity(result[0]) : null;
+		return (result[0] as Restaurant) || null;
 	}
 
 	async findByClerkOrgId(clerkOrgId: string): Promise<Restaurant | null> {
@@ -26,7 +26,7 @@ class RestaurantRepositoryImpl implements IRestaurantRepository {
 			.where(eq(restaurants.clerkOrgId, clerkOrgId))
 			.limit(1);
 
-		return result[0] ? this.mapToEntity(result[0]) : null;
+		return (result[0] as Restaurant) || null;
 	}
 
 	async findBySlug(slug: string): Promise<Restaurant | null> {
@@ -36,7 +36,7 @@ class RestaurantRepositoryImpl implements IRestaurantRepository {
 			.where(eq(restaurants.slug, slug))
 			.limit(1);
 
-		return result[0] ? this.mapToEntity(result[0]) : null;
+		return (result[0] as Restaurant) || null;
 	}
 
 	async findByOwnerId(ownerId: string): Promise<Restaurant[]> {
@@ -45,7 +45,7 @@ class RestaurantRepositoryImpl implements IRestaurantRepository {
 			.from(restaurants)
 			.where(eq(restaurants.ownerId, ownerId));
 
-		return results.map((r) => this.mapToEntity(r));
+		return results as Restaurant[];
 	}
 
 	async findAll(limit = 50, offset = 0): Promise<Restaurant[]> {
@@ -55,7 +55,7 @@ class RestaurantRepositoryImpl implements IRestaurantRepository {
 			.limit(limit)
 			.offset(offset);
 
-		return results.map((r) => this.mapToEntity(r));
+		return results as Restaurant[];
 	}
 
 	async create(
@@ -88,8 +88,8 @@ class RestaurantRepositoryImpl implements IRestaurantRepository {
 				metadata: data.metadata,
 				isActive: true,
 				avatarUrl: clerkOrg.imageUrl,
-				createdAt: new Date(clerkOrg.createdAt).toISOString(),
-				updatedAt: new Date(clerkOrg.updatedAt).toISOString(),
+				createdAt: new Date(clerkOrg.createdAt),
+				updatedAt: new Date(clerkOrg.updatedAt),
 			} as Restaurant;
 		} catch (err) {
 			const message = err instanceof Error ? err.message : String(err);
@@ -100,22 +100,10 @@ class RestaurantRepositoryImpl implements IRestaurantRepository {
 	async update(id: string, data: Partial<Restaurant>): Promise<Restaurant> {
 		// Atualiza apenas campos da aplicação diretamente no DB
 		// Campos do Clerk (name, slug) devem ser atualizados via use case que chama Clerk SDK
-		const dbPayload: Record<string, unknown> = {};
-
-		for (const [key, value] of Object.entries(data)) {
-			// Converte camelCase para snake_case
-			const snakeKey = key.replace(
-				/[A-Z]/g,
-				(letter) => `_${letter.toLowerCase()}`,
-			);
-			dbPayload[snakeKey] = value;
-		}
-
-		dbPayload.updated_at = new Date().toISOString();
-
+		// Drizzle faz o mapeamento automático de camelCase -> snake_case
 		const result = await db
 			.update(restaurants)
-			.set(dbPayload)
+			.set({ ...data, updatedAt: new Date() })
 			.where(eq(restaurants.id, id))
 			.returning();
 
@@ -123,7 +111,7 @@ class RestaurantRepositoryImpl implements IRestaurantRepository {
 			throw new Error("Restaurant not found");
 		}
 
-		return this.mapToEntity(result[0]);
+		return result[0] as Restaurant;
 	}
 
 	async delete(id: string): Promise<boolean> {
@@ -150,32 +138,6 @@ class RestaurantRepositoryImpl implements IRestaurantRepository {
 			const message = err instanceof Error ? err.message : String(err);
 			throw new Error(`Failed to delete restaurant via Clerk: ${message}`);
 		}
-	}
-
-	/**
-	 * Converte o registro do banco para a entidade do domínio
-	 */
-	private mapToEntity(record: typeof restaurants.$inferSelect): Restaurant {
-		return {
-			id: record.id,
-			clerkOrgId: record.clerkOrgId,
-			ownerId: record.ownerId,
-			name: record.name,
-			slug: record.slug,
-			email: record.email,
-			phone: record.phone,
-			address: record.address as Record<string, unknown> | null,
-			subscriptionStatus: record.subscriptionStatus,
-			subscriptionPlan: record.subscriptionPlan,
-			subscriptionEndsAt: record.subscriptionEndsAt,
-			trialEndsAt: record.trialEndsAt,
-			settings: record.settings as Record<string, unknown> | null,
-			metadata: record.metadata as Record<string, unknown> | null,
-			isActive: record.isActive || false,
-			avatarUrl: record.avatarUrl,
-			createdAt: record.createdAt.toISOString(),
-			updatedAt: record.updatedAt?.toISOString() || null,
-		};
 	}
 }
 

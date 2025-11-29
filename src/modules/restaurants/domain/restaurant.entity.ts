@@ -45,8 +45,8 @@ export const RestaurantEntity = t.Object({
 	metadata: t.Nullable(t.Record(t.String(), t.Unknown())),
 	isActive: t.Boolean({ default: true }),
 
-	createdAt: t.String({ format: "date-time" }),
-	updatedAt: t.Nullable(t.String({ format: "date-time" })),
+	createdAt: t.Date(),
+	updatedAt: t.Nullable(t.Date()),
 });
 
 export type Restaurant = Static<typeof RestaurantEntity>;

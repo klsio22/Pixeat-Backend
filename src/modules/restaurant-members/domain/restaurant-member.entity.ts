@@ -31,8 +31,8 @@ export const RestaurantMemberEntity = t.Object({
 	permissions: t.Nullable(t.Record(t.String(), t.Unknown())),
 	isActive: t.Boolean({ default: true }),
 
-	createdAt: t.String({ format: "date-time" }),
-	updatedAt: t.Nullable(t.String({ format: "date-time" })),
+	createdAt: t.Date(),
+	updatedAt: t.Nullable(t.Date()),
 });
 
 export type RestaurantMember = Static<typeof RestaurantMemberEntity>;

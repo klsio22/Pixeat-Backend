@@ -15,7 +15,7 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 			.where(eq(restaurantMembers.id, id))
 			.limit(1);
 
-		return result[0] ? this.mapToEntity(result[0]) : null;
+		return (result[0] as RestaurantMember) || null;
 	}
 
 	async findByRestaurantAndUser(
@@ -33,7 +33,7 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 			)
 			.limit(1);
 
-		return result[0] ? this.mapToEntity(result[0]) : null;
+		return (result[0] as RestaurantMember) || null;
 	}
 
 	async findByUserId(userId: string): Promise<RestaurantMember[]> {
@@ -47,7 +47,7 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 				),
 			);
 
-		return members.map((m) => this.mapToEntity(m));
+		return members as RestaurantMember[];
 	}
 
 	async findByRestaurantId(restaurantId: string): Promise<RestaurantMember[]> {
@@ -61,7 +61,7 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 				),
 			);
 
-		return members.map((m) => this.mapToEntity(m));
+		return members as RestaurantMember[];
 	}
 
 	async findByRestaurantIdAndRole(
@@ -79,7 +79,7 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 				),
 			);
 
-		return members.map((m) => this.mapToEntity(m));
+		return members as RestaurantMember[];
 	}
 
 	async isUserMember(restaurantId: string, userId: string): Promise<boolean> {
@@ -140,7 +140,7 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 				throw new Error("Failed to create member");
 			}
 
-			return this.mapToEntity(created);
+			return created as RestaurantMember;
 		} catch (err) {
 			const message = err instanceof Error ? err.message : String(err);
 			throw new Error(`Failed to create member: ${message}`);
@@ -154,22 +154,22 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 		// Atualiza campos diretamente no DB
 		// Role é gerenciado pelo Clerk mas não há API direta para update
 		// Use case é responsável por validar e emitir warnings
-		const dbPayload: Record<string, unknown> = {};
+		// Drizzle faz o mapeamento automático de camelCase -> snake_case
 
+		// Filter out null/undefined values and build update object
+		const updateData: Record<string, unknown> = {};
 		for (const [key, value] of Object.entries(data)) {
-			// Converte camelCase para snake_case
-			const snakeKey = key.replace(
-				/[A-Z]/g,
-				(letter) => `_${letter.toLowerCase()}`,
-			);
-			dbPayload[snakeKey] = value;
+			if (value !== null && value !== undefined) {
+				updateData[key] = value;
+			}
 		}
-
-		dbPayload.updated_at = new Date().toISOString();
 
 		const result = await db
 			.update(restaurantMembers)
-			.set(dbPayload)
+			.set({
+				...updateData,
+				updatedAt: new Date(),
+			} as typeof restaurantMembers.$inferInsert)
 			.where(eq(restaurantMembers.id, id))
 			.returning();
 
@@ -177,9 +177,8 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 			throw new Error("Member not found");
 		}
 
-		return this.mapToEntity(result[0]);
+		return result[0] as RestaurantMember;
 	}
-
 	async delete(id: string): Promise<boolean> {
 		// Soft delete - Clerk SDK não expõe delete de membership diretamente
 		try {
@@ -209,25 +208,6 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 			const message = err instanceof Error ? err.message : String(err);
 			throw new Error(`Failed to delete member: ${message}`);
 		}
-	}
-
-	/**
-	 * Converte o registro do banco para a entidade do domínio
-	 */
-	private mapToEntity(
-		record: typeof restaurantMembers.$inferSelect,
-	): RestaurantMember {
-		return {
-			id: record.id,
-			restaurantId: record.restaurantId,
-			userId: record.userId,
-			clerkMembershipId: record.clerkMembershipId,
-			role: record.role,
-			permissions: record.permissions as Record<string, unknown> | null,
-			isActive: record.isActive || false,
-			createdAt: record.createdAt.toISOString(),
-			updatedAt: record.updatedAt?.toISOString() || null,
-		};
 	}
 }
 
