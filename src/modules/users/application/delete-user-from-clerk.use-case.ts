@@ -1,3 +1,4 @@
+import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import { UserRepository } from "../infra/user.repository";
 
 /**
@@ -46,29 +47,24 @@ export const deleteUserFromClerkUseCase = async (
 	}
 
 	try {
+		let clerkUserId: string;
+
 		if (input.id) {
-			// Deletar por ID interno
-			const result = await UserRepository.delete(input.id);
-
-			if (!result) {
-				throw new Error("User not found or already deleted");
+			// Buscar clerkUserId pelo ID interno
+			const user = await UserRepository.findById(input.id);
+			if (!user) {
+				throw new Error("User not found");
 			}
-
-			return result;
+			clerkUserId = user.clerkUserId;
 		} else if (input.clerkUserId) {
-			// Deletar por clerkUserId
-			const result = await UserRepository.deleteByClerkUserId(
-				input.clerkUserId,
-			);
-
-			if (!result) {
-				throw new Error("User not found or already deleted");
-			}
-
-			return result;
+			clerkUserId = input.clerkUserId;
 		} else {
 			throw new Error("Invalid input: missing required identifiers");
 		}
+
+		// Deletar via Clerk SDK - o webhook removerá do DB assincronamente
+		await clerkClient.users.deleteUser(clerkUserId);
+		return true;
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		throw new Error(`Failed to delete user from Clerk: ${message}`);

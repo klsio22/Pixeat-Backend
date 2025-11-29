@@ -7,6 +7,8 @@ export const UpdateUserProfileDTO = t.Object({
 		t.Object({
 			firstName: t.Optional(t.String({ minLength: 2, maxLength: 50 })),
 			lastName: t.Optional(t.String({ minLength: 2, maxLength: 50 })),
+			email: t.Optional(t.String({ format: "email" })),
+			avatarUrl: t.Optional(t.String({ format: "uri" })),
 		}),
 	),
 

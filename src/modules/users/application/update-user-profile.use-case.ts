@@ -8,34 +8,24 @@ import type { UpdateUserProfileInput } from "./user.dto";
  * Use case para atualizar perfil do usuário
  *
  * Este use case é responsável por:
- * 1. Validar dados de entrada e existência do usuário
+ * 1. Verificar existência do usuário
  * 2. Atualizar campos no Clerk (se fornecidos)
  * 3. Atualizar campos no banco de dados (se fornecidos)
- * 4. Validar formato de telefone brasileiro
+ * 4. Validar formato de telefone brasileiro (regra de negócio específica)
  * 5. Retornar usuário atualizado
+ *
+ * Nota: Validações de formato básico são feitas no DTO quando chamado via controller.
+ * Este use case foca em regras de negócio específicas (ex: telefone BR).
  *
  * @param userId ID interno do usuário
  * @param input Dados para atualização (campos Clerk e/ou app)
  * @returns Promise<User> Usuário atualizado
- * @throws Error se usuário não existir ou dados inválidos
+ * @throws Error se usuário não existir ou validação de negócio falhar
  */
 export const updateUserProfileUseCase = async (
 	userId: string,
 	input: UpdateUserProfileInput,
 ): Promise<User> => {
-	// Validar entrada
-	if (!userId?.trim()) {
-		throw new Error("User ID is required");
-	}
-
-	if (
-		!input ||
-		(Object.keys(input.clerkFields || {}).length === 0 &&
-			Object.keys(input.appFields || {}).length === 0)
-	) {
-		throw new Error("At least one field must be provided for update");
-	}
-
 	try {
 		const user = await UserRepository.findById(userId);
 		if (!user) {

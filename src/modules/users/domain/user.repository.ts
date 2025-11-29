@@ -9,9 +9,6 @@ export interface CreateUserInput {
 }
 
 export interface IUserRepository {
-	// Create
-	create(user: CreateUserInput): Promise<User>;
-
 	// Read
 	findById(id: string): Promise<User | null>;
 	findByClerkUserId(clerkUserId: string): Promise<User | null>;
@@ -21,8 +18,4 @@ export interface IUserRepository {
 
 	// Update
 	update(id: string, user: Partial<User>): Promise<User>;
-
-	// Delete
-	delete(id: string): Promise<boolean>;
-	deleteByClerkUserId(clerkUserId: string): Promise<boolean>;
 }
