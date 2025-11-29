@@ -18,7 +18,7 @@ export const RestaurantDTO = t.Object({
 	subscriptionPlan: t.Nullable(t.String()),
 	avatarUrl: t.Nullable(t.String({ format: "uri" })),
 	isActive: t.Boolean(),
-	createdAt: t.String({ format: "date-time" }),
+	createdAt: t.Date(),
 });
 
 export type RestaurantDTOType = Static<typeof RestaurantDTO>;
