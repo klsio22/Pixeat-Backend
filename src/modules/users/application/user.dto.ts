@@ -15,7 +15,7 @@ export const UpdateUserProfileDTO = t.Object({
 	// Campos do app (update direto no DB)
 	appFields: t.Optional(
 		t.Object({
-			phone: t.Optional(t.String()),
+			phone: t.Optional(t.String({ pattern: "^\\+55\\d{10,11}$" })),
 			metadata: t.Optional(t.Record(t.String(), t.Any())),
 		}),
 	),

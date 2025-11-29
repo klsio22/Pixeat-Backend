@@ -1,4 +1,3 @@
-import parsePhoneNumberFromString from "libphonenumber-js";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import type { User } from "../domain/user.entity";
 import { UserRepository } from "../infra/user.repository";
@@ -11,16 +10,15 @@ import type { UpdateUserProfileInput } from "./user.dto";
  * 1. Verificar existência do usuário
  * 2. Atualizar campos no Clerk (se fornecidos)
  * 3. Atualizar campos no banco de dados (se fornecidos)
- * 4. Validar formato de telefone brasileiro (regra de negócio específica)
- * 5. Retornar usuário atualizado
+ * 4. Retornar usuário atualizado
  *
- * Nota: Validações de formato básico são feitas no DTO quando chamado via controller.
- * Este use case foca em regras de negócio específicas (ex: telefone BR).
+ * Nota: Todas as validações de formato são feitas no DTO quando chamado via controller.
+ * Este use case foca apenas na orquestração das operações.
  *
  * @param userId ID interno do usuário
  * @param input Dados para atualização (campos Clerk e/ou app)
  * @returns Promise<User> Usuário atualizado
- * @throws Error se usuário não existir ou validação de negócio falhar
+ * @throws Error se usuário não existir
  */
 export const updateUserProfileUseCase = async (
 	userId: string,
@@ -43,13 +41,6 @@ export const updateUserProfileUseCase = async (
 
 		// Atualizar campos do app
 		if (input.appFields && Object.keys(input.appFields).length > 0) {
-			// validate telefone BR
-			if (input.appFields.phone) {
-				const phone = parsePhoneNumberFromString(input.appFields.phone, "BR");
-				if (!phone || !phone.isValid()) {
-					throw new Error("Invalid Brazilian phone number format");
-				}
-			}
 			promises.push(UserRepository.update(userId, input.appFields));
 		}
 
