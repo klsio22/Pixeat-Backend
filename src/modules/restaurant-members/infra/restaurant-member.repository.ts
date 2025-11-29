@@ -1,8 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { restaurantMembers } from "@/db/schemas/restaurantMembers";
-import { restaurants } from "@/db/schemas/restaurants";
-import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import type { RestaurantMember } from "../domain/restaurant-member.entity";
 import type { IRestaurantMemberRepository } from "../domain/restaurant-member.repository";
 
@@ -119,42 +117,12 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 		return result[0]?.role || null;
 	}
 
-	async create(
-		data: Omit<RestaurantMember, "id" | "createdAt" | "updatedAt">,
-	): Promise<RestaurantMember> {
-		// Cria membership diretamente no DB
-		// Nota: Clerk SDK não tem método direto para adicionar membro a org
-		// Isso normalmente é feito via dashboard ou invitation flow
-		try {
-			const [created] = await db
-				.insert(restaurantMembers)
-				.values({
-					restaurantId: data.restaurantId,
-					userId: data.userId,
-					clerkMembershipId: data.clerkMembershipId || "",
-					role: data.role,
-					permissions: data.permissions,
-					isActive: data.isActive,
-				})
-				.returning();
-
-			if (!created) {
-				throw new Error("Failed to create member");
-			}
-
-			return created as RestaurantMember;
-		} catch (err) {
-			const message = err instanceof Error ? err.message : String(err);
-			throw new Error(`Failed to create member: ${message}`);
-		}
-	}
-
 	async update(
 		id: string,
 		data: Partial<RestaurantMember>,
 	): Promise<RestaurantMember> {
-		// Atualiza apenas campos da aplicação diretamente no DB
-		// Campos do Clerk (role) devem ser atualizados via use case que chama Clerk SDK
+		// Atualiza campos diretamente no DB
+		// Este método é usado pelos use cases e webhooks
 		// Drizzle faz o mapeamento automático de camelCase -> snake_case
 
 		// Filter out null/undefined values and build update object
@@ -179,65 +147,6 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 		}
 
 		return result[0] as RestaurantMember;
-	}
-	async delete(id: string): Promise<boolean> {
-		// Busca member pelo ID para obter clerkOrgId e userId
-		const member = await this.findById(id);
-		if (!member || !member.clerkMembershipId) return false;
-
-		// Busca restaurante para obter clerkOrgId via JOIN
-		const result = await db
-			.select({ clerkOrgId: restaurants.clerkOrgId })
-			.from(restaurantMembers)
-			.innerJoin(
-				restaurants,
-				eq(restaurantMembers.restaurantId, restaurants.id),
-			)
-			.where(eq(restaurantMembers.id, id))
-			.limit(1);
-
-		if (!result[0]) return false;
-
-		// Deleta via Clerk SDK - o webhook soft deletará no DB assincronamente
-		try {
-			await clerkClient.organizations.deleteOrganizationMembership({
-				organizationId: result[0].clerkOrgId,
-				userId: member.userId,
-			});
-			return true;
-		} catch (err) {
-			const message = err instanceof Error ? err.message : String(err);
-			throw new Error(`Failed to delete member via Clerk: ${message}`);
-		}
-	}
-	async deleteByClerkMembershipId(clerkMembershipId: string): Promise<boolean> {
-		// Busca member com JOIN para obter organizationId e userId
-		const result = await db
-			.select({
-				userId: restaurantMembers.userId,
-				clerkOrgId: restaurants.clerkOrgId,
-			})
-			.from(restaurantMembers)
-			.innerJoin(
-				restaurants,
-				eq(restaurantMembers.restaurantId, restaurants.id),
-			)
-			.where(eq(restaurantMembers.clerkMembershipId, clerkMembershipId))
-			.limit(1);
-
-		if (!result[0]) return false;
-
-		// Deleta via Clerk SDK - o webhook soft deletará no DB assincronamente
-		try {
-			await clerkClient.organizations.deleteOrganizationMembership({
-				organizationId: result[0].clerkOrgId,
-				userId: result[0].userId,
-			});
-			return true;
-		} catch (err) {
-			const message = err instanceof Error ? err.message : String(err);
-			throw new Error(`Failed to delete member via Clerk: ${message}`);
-		}
 	}
 }
 

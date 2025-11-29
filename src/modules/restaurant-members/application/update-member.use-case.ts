@@ -9,33 +9,23 @@ import type { UpdateRestaurantMemberInput } from "./restaurant-member.dto";
  * Use case para atualizar membro de restaurante
  *
  * Este use case é responsável por:
- * 1. Validar dados de entrada e existência do membro
+ * 1. Verificar existência do membro
  * 2. Atualizar role via Clerk SDK (se fornecido)
  * 3. Atualizar campos no banco de dados (permissions, isActive)
  * 4. Retornar membro atualizado (webhook irá sincronizar role assincronamente)
  *
+ * Nota: Validações de formato são feitas no DTO quando chamado via controller.
+ * Este use case valida apenas regras de negócio (role hierarchy).
+ *
  * @param memberId ID interno do membro
  * @param input Dados para atualização (campos Clerk e/ou app)
  * @returns Promise<RestaurantMember> Membro atualizado
- * @throws Error se membro não existir ou dados inválidos
+ * @throws Error se membro não existir ou role inválido
  */
 export const updateMemberUseCase = async (
 	memberId: string,
 	input: UpdateRestaurantMemberInput,
 ): Promise<RestaurantMember> => {
-	// Validar entrada
-	if (!memberId?.trim()) {
-		throw new Error("Member ID is required");
-	}
-
-	if (
-		!input ||
-		(Object.keys(input.clerkFields || {}).length === 0 &&
-			Object.keys(input.appFields || {}).length === 0)
-	) {
-		throw new Error("At least one field must be provided for update");
-	}
-
 	try {
 		const member = await RestaurantMemberRepository.findById(memberId);
 		if (!member) {

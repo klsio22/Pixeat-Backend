@@ -47,22 +47,10 @@ export interface IRestaurantMemberRepository {
 	getUserRole(restaurantId: string, userId: string): Promise<string | null>;
 
 	/**
-	 * Cria um novo membership
-	 */
-	create(
-		data: Omit<RestaurantMember, "id" | "createdAt" | "updatedAt">,
-	): Promise<RestaurantMember>;
-
-	/**
 	 * Atualiza um membership existente
 	 */
 	update(
 		id: string,
 		data: Partial<RestaurantMember>,
 	): Promise<RestaurantMember | null>;
-
-	/**
-	 * Remove um membership (soft delete via isActive)
-	 */
-	delete(id: string): Promise<boolean>;
 }
