@@ -1,3 +1,5 @@
+import { RestaurantRepository } from "@/modules/restaurants/infra/restaurant.repository";
+import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import type { RestaurantMember } from "../domain/restaurant-member.entity";
 import { ROLE_HIERARCHY } from "../domain/restaurant-member.entity";
 import { RestaurantMemberRepository } from "../infra/restaurant-member.repository";
@@ -8,10 +10,9 @@ import type { UpdateRestaurantMemberInput } from "./restaurant-member.dto";
  *
  * Este use case é responsável por:
  * 1. Validar dados de entrada e existência do membro
- * 2. Atualizar role no Clerk (se fornecido) - NOTA: Clerk não expõe API direta
- *    Role updates devem ser feitos via Clerk Dashboard em produção
+ * 2. Atualizar role via Clerk SDK (se fornecido)
  * 3. Atualizar campos no banco de dados (permissions, isActive)
- * 4. Retornar membro atualizado
+ * 4. Retornar membro atualizado (webhook irá sincronizar role assincronamente)
  *
  * @param memberId ID interno do membro
  * @param input Dados para atualização (campos Clerk e/ou app)
@@ -49,22 +50,30 @@ export const updateMemberUseCase = async (
 					`Invalid role. Must be one of: ${ROLE_HIERARCHY.join(", ")}`,
 				);
 			}
-
-			console.warn(
-				"[WARNING] Role updates should be done via Clerk Dashboard. " +
-					"This direct DB update is for testing/MVP only.",
-			);
-			// Em produção, deveria lançar erro:
-			// throw new Error("Role updates must be done via Clerk Dashboard");
 		}
 
-		// Preparar dados para atualização
-		const updateData: Partial<RestaurantMember> = {};
+		// Buscar restaurante para obter clerkOrgId
+		const restaurant = await RestaurantRepository.findById(member.restaurantId);
+		if (!restaurant) {
+			throw new Error("Restaurant not found");
+		}
 
-		// Adicionar campos do Clerk (role) se fornecido
+		// Atualizar role via Clerk SDK se fornecido
 		if (input.clerkFields?.role) {
-			updateData.role = input.clerkFields.role;
+			try {
+				await clerkClient.organizations.updateOrganizationMembership({
+					organizationId: restaurant.clerkOrgId,
+					userId: member.userId,
+					role: input.clerkFields.role,
+				});
+			} catch (err) {
+				const message = err instanceof Error ? err.message : String(err);
+				throw new Error(`Failed to update role via Clerk: ${message}`);
+			}
 		}
+
+		// Preparar dados para atualização no DB (apenas campos do app)
+		const updateData: Partial<RestaurantMember> = {};
 
 		// Adicionar campos do app
 		if (input.appFields) {
@@ -76,7 +85,7 @@ export const updateMemberUseCase = async (
 			}
 		}
 
-		// Atualizar no banco de dados
+		// Atualizar no banco de dados (webhook irá atualizar role assincronamente)
 		const updatedMember = await RestaurantMemberRepository.update(
 			memberId,
 			updateData,
