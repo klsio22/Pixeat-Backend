@@ -31,19 +31,7 @@ export interface IRestaurantRepository {
 	findAll(limit?: number, offset?: number): Promise<Restaurant[]>;
 
 	/**
-	 * Cria um novo restaurante
-	 */
-	create(
-		data: Omit<Restaurant, "id" | "createdAt" | "updatedAt">,
-	): Promise<Restaurant>;
-
-	/**
 	 * Atualiza um restaurante existente
 	 */
 	update(id: string, data: Partial<Restaurant>): Promise<Restaurant | null>;
-
-	/**
-	 * Remove um restaurante (soft delete via isActive)
-	 */
-	delete(id: string): Promise<boolean>;
 }

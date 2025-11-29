@@ -7,33 +7,23 @@ import type { UpdateRestaurantInput } from "./restaurant.dto";
  * Use case para atualizar restaurante
  *
  * Este use case é responsável por:
- * 1. Validar dados de entrada e existência do restaurante
+ * 1. Verificar existência do restaurante
  * 2. Atualizar campos no Clerk (se fornecidos) - name, slug
  * 3. Atualizar campos no banco de dados (se fornecidos) - campos da aplicação
  * 4. Retornar restaurante atualizado
  *
+ * Nota: Todas as validações de formato são feitas no DTO quando chamado via controller.
+ * Este use case foca apenas na orquestração das operações.
+ *
  * @param restaurantId ID interno do restaurante
  * @param input Dados para atualização (campos Clerk e/ou app)
  * @returns Promise<Restaurant> Restaurante atualizado
- * @throws Error se restaurante não existir ou dados inválidos
+ * @throws Error se restaurante não existir
  */
 export const updateRestaurantUseCase = async (
 	restaurantId: string,
 	input: UpdateRestaurantInput,
 ): Promise<Restaurant> => {
-	// Validar entrada
-	if (!restaurantId?.trim()) {
-		throw new Error("Restaurant ID is required");
-	}
-
-	if (
-		!input ||
-		(Object.keys(input.clerkFields || {}).length === 0 &&
-			Object.keys(input.appFields || {}).length === 0)
-	) {
-		throw new Error("At least one field must be provided for update");
-	}
-
 	try {
 		const restaurant = await RestaurantRepository.findById(restaurantId);
 		if (!restaurant) {
@@ -58,14 +48,6 @@ export const updateRestaurantUseCase = async (
 
 		// Atualizar campos do app
 		if (input.appFields && Object.keys(input.appFields).length > 0) {
-			// Validar email se fornecido
-			if (input.appFields.email) {
-				const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-				if (!emailRegex.test(input.appFields.email)) {
-					throw new Error("Invalid email format");
-				}
-			}
-
 			promises.push(RestaurantRepository.update(restaurantId, input.appFields));
 		}
 

@@ -1,12 +1,12 @@
+import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import { RestaurantRepository } from "../infra/restaurant.repository";
 
 /**
  * Use case para deletar restaurante via Clerk SDK
  *
  * Este use case é responsável por:
- * 1. Validar parâmetros de entrada
- * 2. Chamar Clerk SDK para deletar organização
- * 3. O webhook removerá os dados do DB automaticamente
+ * 1. Chamar Clerk SDK para deletar organização
+ * 2. O webhook removerá os dados do DB automaticamente
  *
  * Suporta duas formas de deletar:
  * - Por ID interno do restaurante (busca clerkOrgId primeiro)
@@ -36,39 +36,25 @@ export type DeleteRestaurantFromClerkInput =
 export const deleteRestaurantFromClerkUseCase = async (
 	input: DeleteRestaurantFromClerkInput,
 ): Promise<boolean> => {
-	// Validar entrada
-	if (!input.id && !input.clerkOrgId) {
-		throw new Error("Either id or clerkOrgId must be provided");
-	}
-
-	if (input.id && input.clerkOrgId) {
-		throw new Error("Provide either id or clerkOrgId, not both");
-	}
-
 	try {
+		let clerkOrgId: string;
+
 		if (input.id) {
-			// Deletar por ID interno
-			const result = await RestaurantRepository.delete(input.id);
-
-			if (!result) {
-				throw new Error("Restaurant not found or already deleted");
+			// Buscar clerkOrgId pelo ID interno
+			const restaurant = await RestaurantRepository.findById(input.id);
+			if (!restaurant) {
+				throw new Error("Restaurant not found");
 			}
-
-			return result;
+			clerkOrgId = restaurant.clerkOrgId;
 		} else if (input.clerkOrgId) {
-			// Deletar por clerkOrgId
-			const result = await RestaurantRepository.deleteByClerkOrgId(
-				input.clerkOrgId,
-			);
-
-			if (!result) {
-				throw new Error("Restaurant not found or already deleted");
-			}
-
-			return result;
+			clerkOrgId = input.clerkOrgId;
 		} else {
 			throw new Error("Invalid input: missing required identifiers");
 		}
+
+		// Deletar via Clerk SDK - o webhook removerá do DB assincronamente
+		await clerkClient.organizations.deleteOrganization(clerkOrgId);
+		return true;
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		throw new Error(`Failed to delete restaurant from Clerk: ${message}`);
