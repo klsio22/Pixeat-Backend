@@ -11,7 +11,7 @@ export const UserSchema = t.Object({
 	avatarUrl: t.Nullable(t.String()),
 
 	// Campos exclusivos do app
-	phone: t.Nullable(t.String()),
+	phone: t.Nullable(t.String({ pattern: "^\\+55\\d{10,11}$" })),
 	metadata: t.Nullable(t.Record(t.String(), t.Any())),
 
 	createdAt: t.Date(),

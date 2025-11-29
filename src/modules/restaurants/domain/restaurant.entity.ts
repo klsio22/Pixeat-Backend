@@ -35,7 +35,7 @@ export const RestaurantEntity = t.Object({
 
 	// Campos exclusivos da aplicação
 	email: t.Nullable(t.String({ format: "email" })),
-	phone: t.Nullable(t.String()),
+	phone: t.Optional(t.String({ pattern: "^\\+55\\d{10,11}$" })),
 	address: t.Nullable(t.Record(t.String(), t.Unknown())),
 	subscriptionStatus: t.Nullable(t.String()),
 	subscriptionPlan: t.Nullable(t.String()),
