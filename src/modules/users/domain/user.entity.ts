@@ -7,15 +7,15 @@ export const UserSchema = t.Object({
 	// Campos sincronizados com Clerk
 	firstName: t.String(),
 	lastName: t.String(),
-	email: t.Optional(t.String()),
-	avatarUrl: t.Optional(t.String()),
+	email: t.Nullable(t.String()),
+	avatarUrl: t.Nullable(t.String()),
 
 	// Campos exclusivos do app
-	phone: t.Optional(t.Nullable(t.String())),
-	metadata: t.Optional(t.Record(t.String(), t.Any())),
+	phone: t.Nullable(t.String()),
+	metadata: t.Nullable(t.Record(t.String(), t.Any())),
 
 	createdAt: t.Date(),
-	updatedAt: t.Optional(t.Date()),
+	updatedAt: t.Nullable(t.Date()),
 });
 
 export type User = Static<typeof UserSchema>;
