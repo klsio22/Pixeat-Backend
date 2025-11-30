@@ -2,6 +2,7 @@ import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
 import { getUserByClerkIdUseCase } from "@/modules/users/application";
 import {
+	getRestaurantByClerkOrgIdUseCase,
 	listUserRestaurantsUseCase,
 	updateRestaurantUseCase,
 } from "../application";
@@ -13,7 +14,7 @@ import { RestaurantEntity } from "../domain/restaurant.entity";
  *
  * Rotas essenciais para o MVP:
  * - GET /restaurants/me - Lista restaurantes do usuário autenticado (como owner)
- * - PATCH /restaurants/:id - Atualizar restaurante do usuário autenticado
+ * - PATCH /restaurants/me - Atualizar restaurante ativo (obtido via orgId do contexto de auth)
  */
 export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	.use(authPlugin)
@@ -59,30 +60,33 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	)
 	// ✅ MVP - Rota essencial: Atualizar restaurante do usuário autenticado
 	.patch(
-		"/:id",
-		async ({ auth, params, body, set }) => {
-			const { userId } = auth();
+		"/me",
+		async ({ auth, body, set }) => {
+			const { userId, orgId } = auth();
 
 			if (!userId) {
 				set.status = 401;
 				return { message: "Authentication required" };
 			}
 
-			try {
-				// Buscar usuário para obter ID interno
-				const user = await getUserByClerkIdUseCase(userId);
+			if (!orgId) {
+				set.status = 400;
+				return {
+					message: "No active organization. Please select a restaurant first.",
+				};
+			}
 
-				// Buscar restaurantes do usuário para verificar ownership
-				const userRestaurants = await listUserRestaurantsUseCase(user.id);
-				const restaurant = userRestaurants.find((r) => r.id === params.id);
+			try {
+				// Buscar restaurante pelo orgId do contexto de autenticação
+				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
 
 				if (!restaurant) {
 					set.status = 404;
-					return { message: "Restaurant not found or access denied" };
+					return { message: "Restaurant not found" };
 				}
 
 				// Atualizar restaurante
-				const updated = await updateRestaurantUseCase(params.id, body);
+				const updated = await updateRestaurantUseCase(restaurant.id, body);
 				return updated;
 			} catch (error) {
 				console.error("Error updating restaurant:", error);
@@ -90,17 +94,14 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 			}
 		},
 		{
-			params: t.Object({
-				id: t.String({
-					format: "uuid",
-					description: "Restaurant's internal UUID",
-				}),
-			}),
 			body: UpdateRestaurantDTO,
 			response: {
 				200: RestaurantEntity,
 				400: t.Object({
-					message: t.String({ example: "Invalid data format" }),
+					message: t.String({
+						example:
+							"No active organization. Please select a restaurant first.",
+					}),
 				}),
 				401: t.Object({
 					message: t.String({ example: "Authentication required" }),
@@ -111,9 +112,9 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 			},
 			detail: {
 				tags: ["Restaurants"],
-				summary: "Update restaurant",
+				summary: "Update active restaurant",
 				description:
-					"Updates a restaurant owned by the authenticated user. Supports updating both Clerk fields (name, slug - synchronized via Clerk API and webhook) and application-specific fields (email, phone, address, etc. - updated directly in database).",
+					"Updates the currently active restaurant (obtained from orgId in authentication context). User must have an active organization selected. Supports updating both Clerk fields (name, slug - synchronized via Clerk API and webhook) and application-specific fields (email, phone, address, etc. - updated directly in database).",
 				security: [{ bearerAuth: [] }],
 				responses: {
 					200: {
@@ -121,15 +122,14 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 					},
 					400: {
 						description:
-							"Bad request - Invalid data format or validation error",
+							"Bad request - No active organization or invalid data format",
 					},
 					401: {
 						description:
 							"Unauthorized - Invalid or missing authentication token",
 					},
 					404: {
-						description:
-							"Restaurant not found or user doesn't own this restaurant",
+						description: "Restaurant not found in database",
 					},
 				},
 			},
