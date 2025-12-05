@@ -1,9 +1,7 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
-import { getUserByClerkIdUseCase } from "@/modules/users/application";
 import {
 	getRestaurantByClerkOrgIdUseCase,
-	listUserRestaurantsUseCase,
 	updateRestaurantUseCase,
 } from "../application";
 import { UpdateRestaurantDTO } from "../application/restaurant.dto";
@@ -13,47 +11,65 @@ import { RestaurantEntity } from "../domain/restaurant.entity";
  * Restaurant Controller - MVP Version
  *
  * Rotas essenciais para o MVP:
- * - GET /restaurants/me - Lista restaurantes do usuário autenticado (como owner)
+ * - GET /restaurants/me - Retorna restaurante ativo (obtido via orgId do contexto de auth)
  * - PATCH /restaurants/me - Atualizar restaurante ativo (obtido via orgId do contexto de auth)
  */
 export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	.use(authPlugin)
-	// ✅ MVP - Rota essencial: Listar restaurantes do usuário autenticado
+	// ✅ MVP - Rota essencial: Obter restaurante ativo do usuário autenticado
 	.get(
 		"/me",
 		async ({ auth, set }) => {
-			const { userId } = auth();
+			const { userId, orgId } = auth();
 
 			if (!userId) {
 				set.status = 401;
 				return { message: "Authentication required" };
 			}
 
+			if (!orgId) {
+				set.status = 400;
+				return {
+					message: "No active organization. Please select a restaurant first.",
+				};
+			}
+
 			try {
-				// Buscar usuário para obter ID interno
-				const user = await getUserByClerkIdUseCase(userId);
+				// Buscar restaurante pelo orgId do contexto de autenticação
+				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
 
-				// Buscar restaurantes onde o usuário é owner
-				const restaurants = await listUserRestaurantsUseCase(user.id);
+				if (!restaurant) {
+					set.status = 404;
+					return { message: "Restaurant not found" };
+				}
 
-				return restaurants;
+				return restaurant;
 			} catch (error) {
-				console.error("Error fetching user restaurants:", error);
+				console.error("Error fetching restaurant:", error);
 				throw error;
 			}
 		},
 		{
 			response: {
-				200: t.Array(RestaurantEntity),
+				200: RestaurantEntity,
+				400: t.Object({
+					message: t.String({
+						example:
+							"No active organization. Please select a restaurant first.",
+					}),
+				}),
 				401: t.Object({
 					message: t.String({ example: "Authentication required" }),
+				}),
+				404: t.Object({
+					message: t.String({ example: "Restaurant not found" }),
 				}),
 			},
 			detail: {
 				tags: ["Restaurants"],
-				summary: "Get current user's restaurants",
+				summary: "Get active restaurant",
 				description:
-					"Returns all restaurants where the authenticated user is the owner",
+					"Returns the currently active restaurant (obtained from orgId in authentication context). User must have an active organization selected.",
 				security: [{ bearerAuth: [] }],
 			},
 		},
