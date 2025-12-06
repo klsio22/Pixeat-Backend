@@ -8,12 +8,6 @@
  * - Clerk Sync: Operações usadas APENAS para testes (produção usa webhooks)
  */
 
-export type { RestaurantAccessResult } from "./check-restaurant-access.use-case";
-// ========== AUTHORIZATION (Produção) ==========
-export {
-	checkRestaurantAccessUseCase,
-	checkRestaurantAccessWithRoleUseCase,
-} from "./check-restaurant-access.use-case";
 // ========== CLERK SYNC (Apenas Testes) ==========
 export { createMemberFromClerkUseCase } from "./create-member-from-clerk.use-case";
 export { deleteMemberFromClerkUseCase } from "./delete-member-from-clerk.use-case";

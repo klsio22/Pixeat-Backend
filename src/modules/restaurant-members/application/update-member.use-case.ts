@@ -1,21 +1,25 @@
 import { RestaurantRepository } from "@/modules/restaurants/infra/restaurant.repository";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
-import type { RestaurantMember } from "../domain/restaurant-member.entity";
-import { ROLE_HIERARCHY } from "../domain/restaurant-member.entity";
+import type {
+	RestaurantMember,
+	RestaurantRole,
+} from "../domain/restaurant-member.entity";
 import { RestaurantMemberRepository } from "../infra/restaurant-member.repository";
 import type { UpdateRestaurantMemberInput } from "./restaurant-member.dto";
+
+const VALID_ROLES: RestaurantRole[] = ["admin", "member"];
 
 /**
  * Use case para atualizar membro de restaurante
  *
  * Este use case é responsável por:
  * 1. Verificar existência do membro
- * 2. Atualizar role via Clerk SDK (se fornecido)
+ * 2. Atualizar role via Clerk SDK (se fornecido) - apenas 'admin' ou 'member'
  * 3. Atualizar campos no banco de dados (permissions, isActive)
  * 4. Retornar membro atualizado (webhook irá sincronizar role assincronamente)
  *
  * Nota: Validações de formato são feitas no DTO quando chamado via controller.
- * Este use case valida apenas regras de negócio (role hierarchy).
+ * Este use case valida apenas regras de negócio (valid roles).
  *
  * @param memberId ID interno do membro
  * @param input Dados para atualização (campos Clerk e/ou app)
@@ -34,10 +38,10 @@ export const updateMemberUseCase = async (
 
 		// Validar se está tentando atualizar role
 		if (input.clerkFields?.role) {
-			// Validar role
-			if (!ROLE_HIERARCHY.includes(input.clerkFields.role as never)) {
+			// Validar role (apenas admin ou member no plano gratuito)
+			if (!VALID_ROLES.includes(input.clerkFields.role as RestaurantRole)) {
 				throw new Error(
-					`Invalid role. Must be one of: ${ROLE_HIERARCHY.join(", ")}`,
+					`Invalid role. Must be one of: ${VALID_ROLES.join(", ")}`,
 				);
 			}
 		}

@@ -5,18 +5,26 @@ import { type Static, t } from "elysia";
  * Representa a relação de membership entre usuário e restaurante
  *
  * Campos gerenciados pelo Clerk (via OrganizationMembership):
- * - role: Role do membro na organização (owner, admin, manager, staff, member)
+ * - role: Role do membro na organização (admin ou member - plano gratuito do Clerk)
  * - clerkMembershipId: ID do membership no Clerk
  *
  * Campos gerenciados pela Aplicação:
- * - permissions: Permissões específicas customizadas (JSONB)
+ * - permissions: Permissões granulares por entidade e operação (JSONB)
  * - isActive: Flag de ativação (soft delete)
+ *
+ * Estrutura de permissions:
+ * {
+ *   restaurants: { update: true, delete: false },
+ *   menuItems: { create: true, update: true, delete: false },
+ *   orders: { create: true, update: true, delete: false },
+ *   tables: { create: true, update: true, delete: false },
+ *   // ... outras entidades
+ * }
  *
  * Nota: Clerk não expõe API direta para criar/deletar memberships.
  * Memberships são criados via:
  * - Aceitação de convites (createOrganizationInvitation)
  * - Dashboard do Clerk
- * Updates de role também devem ser feitos via Clerk Dashboard ou recriando membership
  */
 export const RestaurantMemberEntity = t.Object({
 	id: t.String({ format: "uuid" }),
@@ -25,10 +33,63 @@ export const RestaurantMemberEntity = t.Object({
 	clerkMembershipId: t.Nullable(t.String()),
 
 	// Campo sincronizado com Clerk (via OrganizationMembership)
-	role: t.String(), // owner, admin, manager, staff, member
+	// Apenas 'admin' e 'member' disponíveis no plano gratuito
+	role: t.Union([t.Literal("admin"), t.Literal("member")]),
 
 	// Campos exclusivos da aplicação
-	permissions: t.Nullable(t.Record(t.String(), t.Unknown())),
+	// Permissões granulares: { [entidade]: { [operação]: boolean } }
+	permissions: t.Nullable(
+		t.Object({
+			restaurants: t.Optional(
+				t.Object({
+					update: t.Boolean(),
+					delete: t.Boolean(),
+				}),
+			),
+			menuCategories: t.Optional(
+				t.Object({
+					create: t.Boolean(),
+					update: t.Boolean(),
+					delete: t.Boolean(),
+				}),
+			),
+			menuItems: t.Optional(
+				t.Object({
+					create: t.Boolean(),
+					update: t.Boolean(),
+					delete: t.Boolean(),
+				}),
+			),
+			orders: t.Optional(
+				t.Object({
+					create: t.Boolean(),
+					update: t.Boolean(),
+					delete: t.Boolean(),
+				}),
+			),
+			tables: t.Optional(
+				t.Object({
+					create: t.Boolean(),
+					update: t.Boolean(),
+					delete: t.Boolean(),
+				}),
+			),
+			qrCodes: t.Optional(
+				t.Object({
+					create: t.Boolean(),
+					update: t.Boolean(),
+					delete: t.Boolean(),
+				}),
+			),
+			reservations: t.Optional(
+				t.Object({
+					create: t.Boolean(),
+					update: t.Boolean(),
+					delete: t.Boolean(),
+				}),
+			),
+		}),
+	),
 	isActive: t.Boolean({ default: true }),
 
 	createdAt: t.Date(),
@@ -38,34 +99,57 @@ export const RestaurantMemberEntity = t.Object({
 export type RestaurantMember = Static<typeof RestaurantMemberEntity>;
 
 /**
- * Tipos de roles disponíveis
+ * Tipos de roles disponíveis no plano gratuito do Clerk
  */
-export type RestaurantRole = "owner" | "admin" | "manager" | "staff" | "member";
+export type RestaurantRole = "admin" | "member";
 
 /**
- * Hierarquia de roles (ordem de maior para menor poder)
+ * Permissões padrão para novos membros
  */
-export const ROLE_HIERARCHY: RestaurantRole[] = [
-	"owner",
-	"admin",
-	"manager",
-	"staff",
-	"member",
-];
+export const DEFAULT_MEMBER_PERMISSIONS = {
+	restaurants: { update: false, delete: false },
+	menuCategories: { create: false, update: false, delete: false },
+	menuItems: { create: false, update: false, delete: false },
+	orders: { create: true, update: true, delete: false },
+	tables: { create: false, update: false, delete: false },
+	qrCodes: { create: false, update: false, delete: false },
+	reservations: { create: true, update: true, delete: false },
+} as const;
 
 /**
- * Verifica se um role tem mais ou igual poder que outro
+ * Permissões padrão para admins (acesso total)
  */
-export const hasRoleOrHigher = (
-	userRole: string,
-	requiredRole: RestaurantRole,
+export const DEFAULT_ADMIN_PERMISSIONS = {
+	restaurants: { update: true, delete: true },
+	menuCategories: { create: true, update: true, delete: true },
+	menuItems: { create: true, update: true, delete: true },
+	orders: { create: true, update: true, delete: true },
+	tables: { create: true, update: true, delete: true },
+	qrCodes: { create: true, update: true, delete: true },
+	reservations: { create: true, update: true, delete: true },
+} as const;
+
+/**
+ * Tipo para operações disponíveis
+ */
+export type Operation = "create" | "update" | "delete";
+
+/**
+ * Verifica se o usuário é admin
+ */
+export const isAdmin = (role: RestaurantRole): boolean => {
+	return role === "admin";
+};
+
+/**
+ * Verifica se o usuário tem permissão para uma operação específica
+ */
+export const hasPermission = (
+	permissions: RestaurantMember["permissions"],
+	entity: keyof NonNullable<RestaurantMember["permissions"]>,
+	operation: Operation,
 ): boolean => {
-	const userIndex = ROLE_HIERARCHY.indexOf(userRole as RestaurantRole);
-	const requiredIndex = ROLE_HIERARCHY.indexOf(requiredRole);
-
-	// Se não encontrar o role, nega acesso
-	if (userIndex === -1) return false;
-
-	// Menor índice = maior poder
-	return userIndex <= requiredIndex;
+	if (!permissions || !permissions[entity]) return false;
+	const entityPerms = permissions[entity] as Record<string, boolean>;
+	return entityPerms?.[operation] ?? false;
 };
