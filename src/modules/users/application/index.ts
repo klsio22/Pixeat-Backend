@@ -8,16 +8,16 @@
  * - Delete: Remoção de usuários via Clerk SDK
  */
 
-// ========== CREATE OPERATIONS (Clerk SDK) ==========
+// ========== CREATE OPERATIONS (Clerk SDK - Testes) ==========
 export { createUserFromClerkUseCase } from "./create-user-from-clerk.use-case";
-// ========== DELETE OPERATIONS (Clerk SDK) ==========
+
+// ========== DELETE OPERATIONS (Clerk SDK - Testes) ==========
 export type { DeleteUserFromClerkInput } from "./delete-user-from-clerk.use-case";
 export { deleteUserFromClerkUseCase } from "./delete-user-from-clerk.use-case";
+
 // ========== READ OPERATIONS ==========
-export { getUserUseCase } from "./get-user.use-case";
 export { getUserByClerkIdUseCase } from "./get-user-by-clerk-id.use-case";
 export { getUserByEmailUseCase } from "./get-user-by-email.use-case";
-export { listUsersUseCase } from "./list-users.use-case";
 
 // ========== UPDATE OPERATIONS ==========
 export { updateUserProfileUseCase } from "./update-user-profile.use-case";
