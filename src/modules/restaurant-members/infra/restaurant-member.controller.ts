@@ -9,7 +9,10 @@ import {
 } from "@/modules/shared/infra/errors";
 import { isAdmin, requirePermission } from "@/modules/shared/infra/permissions";
 import { requireOrgContext } from "@/modules/shared/infra/validation.middleware";
+import { UserRepository } from "@/modules/users/infra/user.repository";
 import {
+	deleteMemberUseCase,
+	inviteMemberUseCase,
 	listRestaurantMembersUseCase,
 	updateMemberPermissionsUseCase,
 } from "../application";
@@ -22,11 +25,11 @@ import { RestaurantMemberEntity } from "../domain/restaurant-member.entity";
  * Rotas essenciais para o MVP:
  * - GET /members - Listar membros do restaurante ativo
  * - GET /members/:id - Obter detalhes de um membro específico
- * - PATCH /members/:id/permissions - Atualizar permissões de um membro (admin only)
+ * - POST /members/invite - Criar convite para novo membro (admin ou autorizado)
+ * - DELETE /members/:id - Remover membro do restaurante (admin ou autorizado)
+ * - PATCH /members/:id/permissions - Atualizar permissões de um membro (admin ou autorizado)
  *
- * Nota: CREATE e DELETE são responsabilidade exclusiva do Clerk via webhooks
- * - Criar membro: Usar Clerk dashboard ou createOrganizationInvitation
- * - Remover membro: Usar Clerk dashboard ou deleteOrganizationMembership
+ * Nota: Operações via Clerk SDK (o webhook sincroniza com o banco automaticamente)
  */
 export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	.use(authPlugin)
@@ -174,6 +177,201 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 				summary: "Get member details",
 				description:
 					"Returns details of a specific member from the currently active restaurant.",
+				security: [{ bearerAuth: [] }],
+			},
+		},
+	)
+	// ✅ MVP - Rota essencial: Criar convite para novo membro
+	.post(
+		"/invite",
+		async ({ auth, body, set }) => {
+			try {
+				// Validar contexto de organização
+				const authContext = requireOrgContext({ auth, set });
+				const { userId, orgId } = authContext;
+
+				// Buscar restaurante pelo orgId
+				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
+
+				if (!restaurant) {
+					throw new NotFoundError("Restaurant");
+				}
+
+				// Verificar permissão: admin ou member com permissão de update em restaurants
+				if (!isAdmin(authContext)) {
+					await requirePermission(
+						authContext,
+						restaurant.id,
+						"restaurants",
+						"update",
+					);
+				}
+
+				// Buscar o usuário convidando
+				const inviter = await UserRepository.findByClerkUserId(userId);
+				if (!inviter) {
+					throw new NotFoundError("User");
+				}
+
+				// Criar convite via Clerk SDK
+				const invitation = await inviteMemberUseCase({
+					restaurantId: restaurant.id,
+					inviterUserId: inviter.id,
+					emailAddress: body.emailAddress,
+					role: body.role || "member",
+					redirectUrl: body.redirectUrl,
+				});
+
+				return invitation;
+			} catch (error) {
+				if (error instanceof AuthenticationError) {
+					set.status = 401;
+					return { message: error.message };
+				}
+				if (error instanceof OrganizationError) {
+					set.status = 400;
+					return { message: error.message };
+				}
+				if (error instanceof NotFoundError) {
+					set.status = 404;
+					return { message: error.message };
+				}
+				if (error instanceof PermissionError) {
+					set.status = 403;
+					return { message: error.message };
+				}
+				console.error("Error creating invitation:", error);
+				throw error;
+			}
+		},
+		{
+			body: t.Object({
+				emailAddress: t.String({ format: "email" }),
+				role: t.Optional(t.Union([t.Literal("admin"), t.Literal("member")])),
+				redirectUrl: t.Optional(t.String({ format: "uri" })),
+			}),
+			response: {
+				200: t.Object({
+					invitationId: t.String(),
+					emailAddress: t.String(),
+					role: t.String(),
+					status: t.String(),
+					createdAt: t.String(),
+				}),
+				400: t.Object({
+					message: t.String(),
+				}),
+				401: t.Object({
+					message: t.String({ example: "Authentication required" }),
+				}),
+				403: t.Object({
+					message: t.String({
+						example: "Insufficient permissions to invite members.",
+					}),
+				}),
+				404: t.Object({
+					message: t.String({ example: "Restaurant not found" }),
+				}),
+			},
+			detail: {
+				tags: ["Restaurant Members"],
+				summary: "Invite new member",
+				description:
+					"Creates an invitation for a new member to join the restaurant. Only admins or members with restaurants.update permission can invite. The webhook will automatically create the member record when the invitation is accepted.",
+				security: [{ bearerAuth: [] }],
+			},
+		},
+	)
+	// ✅ MVP - Rota essencial: Remover membro do restaurante
+	.delete(
+		"/:id",
+		async ({ auth, params, set }) => {
+			try {
+				// Validar contexto de organização
+				const authContext = requireOrgContext({ auth, set });
+				const { orgId } = authContext;
+
+				// Buscar restaurante pelo orgId
+				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
+
+				if (!restaurant) {
+					throw new NotFoundError("Restaurant");
+				}
+
+				// Verificar se o membro existe no restaurante
+				const members = await listRestaurantMembersUseCase(restaurant.id);
+				const memberToDelete = members.find((m) => m.id === params.id);
+
+				if (!memberToDelete) {
+					throw new NotFoundError("Member");
+				}
+
+				// Verificar permissão: admin ou member com permissão de delete em restaurants
+				if (!isAdmin(authContext)) {
+					await requirePermission(
+						authContext,
+						restaurant.id,
+						"restaurants",
+						"delete",
+					);
+				}
+
+				// Deletar membro via Clerk SDK (webhook irá remover do DB)
+				await deleteMemberUseCase(params.id);
+
+				return {
+					message:
+						"Member deleted successfully. Database will be updated via webhook.",
+				};
+			} catch (error) {
+				if (error instanceof AuthenticationError) {
+					set.status = 401;
+					return { message: error.message };
+				}
+				if (error instanceof OrganizationError) {
+					set.status = 400;
+					return { message: error.message };
+				}
+				if (error instanceof NotFoundError) {
+					set.status = 404;
+					return { message: error.message };
+				}
+				if (error instanceof PermissionError) {
+					set.status = 403;
+					return { message: error.message };
+				}
+				console.error("Error deleting member:", error);
+				throw error;
+			}
+		},
+		{
+			params: t.Object({
+				id: t.String({ format: "uuid" }),
+			}),
+			response: {
+				200: t.Object({
+					message: t.String(),
+				}),
+				400: t.Object({
+					message: t.String(),
+				}),
+				401: t.Object({
+					message: t.String({ example: "Authentication required" }),
+				}),
+				403: t.Object({
+					message: t.String({
+						example: "Insufficient permissions to delete members.",
+					}),
+				}),
+				404: t.Object({
+					message: t.String({ example: "Member not found" }),
+				}),
+			},
+			detail: {
+				tags: ["Restaurant Members"],
+				summary: "Delete member",
+				description:
+					"Removes a member from the restaurant via Clerk SDK. Only admins or members with restaurants.delete permission can delete. The webhook will automatically remove the member record from the database.",
 				security: [{ bearerAuth: [] }],
 			},
 		},

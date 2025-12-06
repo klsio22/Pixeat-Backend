@@ -16,6 +16,8 @@ export type {
 export { checkMemberPermissionUseCase } from "./check-member-permission.use-case";
 // ========== CLERK SYNC (Apenas Testes) ==========
 export { createMemberFromClerkUseCase } from "./create-member-from-clerk.use-case";
+// ========== DELETE OPERATIONS (Produção) ==========
+export { deleteMemberUseCase } from "./delete-member.use-case";
 export { deleteMemberFromClerkUseCase } from "./delete-member-from-clerk.use-case";
 // ========== PERMISSIONS OPERATIONS (Produção) ==========
 export { getMemberPermissionsUseCase } from "./get-member-permissions.use-case";
