@@ -1,5 +1,6 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
+import { requirePermission } from "@/modules/shared/infra/permissions";
 import {
 	getRestaurantByClerkOrgIdUseCase,
 	updateRestaurantUseCase,
@@ -78,7 +79,8 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	.patch(
 		"/me",
 		async ({ auth, body, set }) => {
-			const { userId, orgId } = auth();
+			const authContext = auth();
+			const { userId, orgId } = authContext;
 
 			if (!userId) {
 				set.status = 401;
@@ -101,11 +103,26 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 					return { message: "Restaurant not found" };
 				}
 
+				// Verificar permissão: admin tem acesso total, member precisa ter permissão
+				await requirePermission(
+					authContext,
+					restaurant.id,
+					"restaurants",
+					"update",
+				);
+
 				// Atualizar restaurante
 				const updated = await updateRestaurantUseCase(restaurant.id, body);
 				return updated;
 			} catch (error) {
 				console.error("Error updating restaurant:", error);
+
+				// Se for erro de permissão, retornar 403
+				if (error instanceof Error && error.message.includes("permissão")) {
+					set.status = 403;
+					return { message: error.message };
+				}
+
 				throw error;
 			}
 		},
@@ -122,6 +139,11 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 				401: t.Object({
 					message: t.String({ example: "Authentication required" }),
 				}),
+				403: t.Object({
+					message: t.String({
+						example: "you do not have permission to update restaurants",
+					}),
+				}),
 				404: t.Object({
 					message: t.String({ example: "Restaurant not found" }),
 				}),
@@ -130,7 +152,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 				tags: ["Restaurants"],
 				summary: "Update active restaurant",
 				description:
-					"Updates the currently active restaurant (obtained from orgId in authentication context). User must have an active organization selected. Supports updating both Clerk fields (name, slug - synchronized via Clerk API and webhook) and application-specific fields (email, phone, address, etc. - updated directly in database).",
+					"Updates the currently active restaurant (obtained from orgId in authentication context). User must have an active organization selected and appropriate permissions. Admins have full access. Members need 'restaurants.update' permission. Supports updating both Clerk fields (name, slug - synchronized via Clerk API and webhook) and application-specific fields (email, phone, address, etc. - updated directly in database).",
 				security: [{ bearerAuth: [] }],
 				responses: {
 					200: {
@@ -143,6 +165,10 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 					401: {
 						description:
 							"Unauthorized - Invalid or missing authentication token",
+					},
+					403: {
+						description:
+							"Forbidden - User does not have permission to update restaurant",
 					},
 					404: {
 						description: "Restaurant not found in database",
