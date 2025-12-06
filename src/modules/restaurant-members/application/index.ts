@@ -1,41 +1,27 @@
 /**
  * Exports para RestaurantMembers Use Cases
  *
- * Use cases organizados por responsabilidade:
- * - Read: Operações de leitura permitidas no backend
- * - Update: Operações de atualização permitidas no backend
- * - Permissions: Operações de gerenciamento de permissões
- * - Authorization: Verificações de acesso e permissões
- * - Clerk Sync: Operações usadas APENAS para testes (produção usa webhooks)
+ * Use cases utilizados no controller MVP:
+ * - Read: Listar membros do restaurante
+ * - Invite: Criar convites para novos membros
+ * - Delete: Remover membros via Clerk SDK
+ * - Permissions: Atualizar permissões granulares
  */
 
-export type {
-	PermissionEntity,
-	PermissionOperation,
-} from "./check-member-permission.use-case";
-export { checkMemberPermissionUseCase } from "./check-member-permission.use-case";
-// ========== CLERK SYNC (Apenas Testes) ==========
-export { createMemberFromClerkUseCase } from "./create-member-from-clerk.use-case";
-// ========== DELETE OPERATIONS (Produção) ==========
+// ========== DELETE OPERATIONS ==========
 export { deleteMemberUseCase } from "./delete-member.use-case";
-export { deleteMemberFromClerkUseCase } from "./delete-member-from-clerk.use-case";
-// ========== PERMISSIONS OPERATIONS (Produção) ==========
-export { getMemberPermissionsUseCase } from "./get-member-permissions.use-case";
-export { getMemberRoleUseCase } from "./get-member-role.use-case";
-// ========== READ OPERATIONS (Produção) ==========
-export { getUserMembershipsUseCase } from "./get-user-memberships.use-case";
 export type {
 	InviteMemberInput,
 	InviteMemberOutput,
 } from "./invite-member.use-case";
-// ========== INVITATION OPERATIONS (Produção) ==========
+// ========== INVITATION OPERATIONS ==========
 export { inviteMemberUseCase } from "./invite-member.use-case";
+// ========== READ OPERATIONS ==========
 export {
 	listRestaurantMembersByRoleUseCase,
 	listRestaurantMembersUseCase,
 } from "./list-restaurant-members.use-case";
 // ========== DTOs ==========
 export * from "./restaurant-member.dto";
-// ========== UPDATE OPERATIONS (Produção) ==========
-export { updateMemberUseCase } from "./update-member.use-case";
+// ========== PERMISSIONS OPERATIONS ==========
 export { updateMemberPermissionsUseCase } from "./update-member-permissions.use-case";
