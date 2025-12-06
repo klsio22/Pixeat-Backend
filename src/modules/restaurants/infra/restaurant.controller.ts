@@ -4,10 +4,12 @@ import {
 	AuthenticationError,
 	NotFoundError,
 	OrganizationError,
+	PermissionError,
 } from "@/modules/shared/infra/errors";
-import { requirePermission } from "@/modules/shared/infra/permissions";
+import { isAdmin, requirePermission } from "@/modules/shared/infra/permissions";
 import { requireOrgContext } from "@/modules/shared/infra/validation.middleware";
 import {
+	deleteRestaurantFromClerkUseCase,
 	getRestaurantByClerkOrgIdUseCase,
 	updateRestaurantUseCase,
 } from "../application";
@@ -20,6 +22,7 @@ import { RestaurantEntity } from "../domain/restaurant.entity";
  * Rotas essenciais para o MVP:
  * - GET /restaurants/me - Retorna restaurante ativo (obtido via orgId do contexto de auth)
  * - PATCH /restaurants/me - Atualizar restaurante ativo (obtido via orgId do contexto de auth)
+ * - DELETE /restaurants/me - Deletar restaurante ativo (somente admin via Clerk SDK)
  */
 export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	.use(authPlugin)
@@ -179,6 +182,89 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 						description: "Restaurant not found in database",
 					},
 				},
+			},
+		},
+	)
+	// ✅ MVP - Rota essencial: Deletar restaurante ativo (somente admin)
+	.delete(
+		"/me",
+		async ({ auth, set }) => {
+			try {
+				// Validar contexto de organização
+				const authContext = requireOrgContext({ auth, set });
+				const { orgId } = authContext;
+
+				// Verificar se é admin (somente admin pode deletar organização)
+				if (!isAdmin(authContext)) {
+					throw new PermissionError(
+						"Only organization admins can delete the restaurant",
+					);
+				}
+
+				// Buscar restaurante pelo orgId
+				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
+
+				if (!restaurant) {
+					throw new NotFoundError("Restaurant");
+				}
+
+				// Deletar organização via Clerk SDK (webhook irá remover do DB)
+				await deleteRestaurantFromClerkUseCase({ clerkOrgId: orgId });
+
+				return {
+					message:
+						"Restaurant deleted successfully. Database will be updated via webhook.",
+				};
+			} catch (error) {
+				if (error instanceof AuthenticationError) {
+					set.status = 401;
+					return { message: error.message };
+				}
+				if (error instanceof OrganizationError) {
+					set.status = 400;
+					return { message: error.message };
+				}
+				if (error instanceof PermissionError) {
+					set.status = 403;
+					return { message: error.message };
+				}
+				if (error instanceof NotFoundError) {
+					set.status = 404;
+					return { message: error.message };
+				}
+				console.error("Error deleting restaurant:", error);
+				throw error;
+			}
+		},
+		{
+			response: {
+				200: t.Object({
+					message: t.String(),
+				}),
+				400: t.Object({
+					message: t.String({
+						example:
+							"No active organization. Please select a restaurant first.",
+					}),
+				}),
+				401: t.Object({
+					message: t.String({ example: "Authentication required" }),
+				}),
+				403: t.Object({
+					message: t.String({
+						example: "Only organization admins can delete the restaurant",
+					}),
+				}),
+				404: t.Object({
+					message: t.String({ example: "Restaurant not found" }),
+				}),
+			},
+			detail: {
+				tags: ["Restaurants"],
+				summary: "Delete current restaurant",
+				description:
+					"Deletes the currently active restaurant (organization) via Clerk SDK. Only organization admins can delete the restaurant. The webhook will automatically remove all associated data from the database including members, menus, orders, etc.",
+				security: [{ bearerAuth: [] }],
 			},
 		},
 	);

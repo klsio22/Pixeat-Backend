@@ -5,6 +5,7 @@ import {
 	NotFoundError,
 } from "@/modules/shared/infra/errors";
 import { requireAuth } from "@/modules/shared/infra/validation.middleware";
+import { deleteUserFromClerkUseCase } from "../application/delete-user-from-clerk.use-case";
 import { getUserByClerkIdUseCase } from "../application/get-user-by-clerk-id.use-case";
 import { updateUserProfileUseCase } from "../application/update-user-profile.use-case";
 import { UpdateUserProfileDTO } from "../application/user.dto";
@@ -16,11 +17,7 @@ import { UserSchema } from "../domain/user.entity";
  * Rotas essenciais para o MVP:
  * - GET /users/me - Perfil do usuário autenticado
  * - PATCH /users/me - Atualizar perfil do usuário autenticado
- *
- * Rotas desabilitadas temporariamente que serão usadas para um dashboard administrativo para devs futuramente:
- * - GET /users/:id - Buscar usuário por ID interno
- * - GET /users/clerk/:clerkUserId - Buscar usuário por Clerk ID
- * - GET /users - Listar todos os usuários (admin)
+ * - DELETE /users/me - Deletar conta do usuário autenticado (via Clerk SDK)
  */
 export const UserController = new Elysia({ prefix: "/users" })
 	.use(authPlugin)
@@ -136,6 +133,62 @@ export const UserController = new Elysia({ prefix: "/users" })
 						description: "User not found in database",
 					},
 				},
+			},
+		},
+	)
+	// ✅ MVP - Rota essencial: Deletar conta do usuário autenticado
+	.delete(
+		"/me",
+		async ({ auth, set }) => {
+			try {
+				// Validar autenticação
+				const { userId } = requireAuth({ auth, set });
+
+				// Buscar usuário para garantir que existe
+				const user = await getUserByClerkIdUseCase(userId);
+
+				if (!user) {
+					throw new NotFoundError("User");
+				}
+
+				// Deletar usuário via Clerk SDK (webhook irá remover do DB)
+				await deleteUserFromClerkUseCase({ clerkUserId: userId });
+
+				return {
+					message:
+						"User account deleted successfully. Database will be updated via webhook.",
+				};
+			} catch (error) {
+				if (error instanceof AuthenticationError) {
+					set.status = 401;
+					return { message: error.message };
+				}
+				if (error instanceof NotFoundError) {
+					set.status = 404;
+					return { message: error.message };
+				}
+				console.error("Error deleting user:", error);
+				throw error;
+			}
+		},
+		{
+			response: {
+				200: t.Object({
+					message: t.String(),
+				}),
+				401: t.Object({
+					message: t.String({ example: "Authentication required" }),
+				}),
+				404: t.Object({
+					message: t.String({ example: "User not found" }),
+				}),
+			},
+			detail: {
+				tags: ["Users"],
+				summary: "Delete current user account",
+				description:
+					"Deletes the authenticated user's account via Clerk SDK. Only the account owner can delete their own account. The webhook will automatically remove all associated data from the database.",
+				security: [{ bearerAuth: [] }],
 			},
 		},
 	);
