@@ -13,7 +13,7 @@ export interface AuthContext {
 	userId: string;
 	orgId?: string;
 	sessionId?: string;
-	orgRole?: string; // 'admin' | 'member' - vem do JWT
+	orgRole?: string | null; // 'admin' | 'member' - vem do JWT
 	orgSlug?: string;
 }
 

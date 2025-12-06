@@ -1,5 +1,10 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
+import {
+	AuthenticationError,
+	NotFoundError,
+} from "@/modules/shared/infra/errors";
+import { requireAuth } from "@/modules/shared/infra/validation.middleware";
 import { getUserByClerkIdUseCase } from "../application/get-user-by-clerk-id.use-case";
 import { updateUserProfileUseCase } from "../application/update-user-profile.use-case";
 import { UpdateUserProfileDTO } from "../application/user.dto";
@@ -23,21 +28,38 @@ export const UserController = new Elysia({ prefix: "/users" })
 	.get(
 		"/me",
 		async ({ auth, set }) => {
-			const { userId } = auth();
+			try {
+				// Validar autenticação
+				const { userId } = requireAuth({ auth, set });
 
-			if (!userId) {
-				set.status = 401;
-				return { message: "Authentication required" };
+				// Buscar usuário pelo clerkUserId
+				const user = await getUserByClerkIdUseCase(userId);
+
+				if (!user) {
+					throw new NotFoundError("User");
+				}
+
+				return user;
+			} catch (error) {
+				if (error instanceof AuthenticationError) {
+					set.status = 401;
+					return { message: error.message };
+				}
+				if (error instanceof NotFoundError) {
+					set.status = 404;
+					return { message: error.message };
+				}
+				throw error;
 			}
-
-			// Buscar usuário pelo clerkUserId
-			return await getUserByClerkIdUseCase(userId);
 		},
 		{
 			response: {
 				200: UserSchema,
 				401: t.Object({
 					message: t.String({ example: "Authentication required" }),
+				}),
+				404: t.Object({
+					message: t.String({ example: "User not found" }),
 				}),
 			},
 			detail: {
@@ -52,20 +74,30 @@ export const UserController = new Elysia({ prefix: "/users" })
 	.patch(
 		"/me",
 		async ({ auth, body, set }) => {
-			const { userId } = auth();
-
-			if (!userId) {
-				set.status = 401;
-				return { message: "Authentication required" };
-			}
-
 			try {
+				// Validar autenticação
+				const { userId } = requireAuth({ auth, set });
+
 				// Buscar usuário pelo clerkUserId para obter o ID interno
 				const user = await getUserByClerkIdUseCase(userId);
+
+				if (!user) {
+					throw new NotFoundError("User");
+				}
+
+				// Atualizar perfil
 				return await updateUserProfileUseCase(user.id, body);
-			} catch (updateError) {
-				console.error("Error updating user profile:", updateError);
-				throw updateError;
+			} catch (error) {
+				if (error instanceof AuthenticationError) {
+					set.status = 401;
+					return { message: error.message };
+				}
+				if (error instanceof NotFoundError) {
+					set.status = 404;
+					return { message: error.message };
+				}
+				console.error("Error updating user profile:", error);
+				throw error;
 			}
 		},
 		{

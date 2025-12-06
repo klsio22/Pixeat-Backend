@@ -1,6 +1,12 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
+import {
+	AuthenticationError,
+	NotFoundError,
+	OrganizationError,
+} from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
+import { requireOrgContext } from "@/modules/shared/infra/validation.middleware";
 import {
 	getRestaurantByClerkOrgIdUseCase,
 	updateRestaurantUseCase,
@@ -21,31 +27,31 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	.get(
 		"/me",
 		async ({ auth, set }) => {
-			const { userId, orgId } = auth();
-
-			if (!userId) {
-				set.status = 401;
-				return { message: "Authentication required" };
-			}
-
-			if (!orgId) {
-				set.status = 400;
-				return {
-					message: "No active organization. Please select a restaurant first.",
-				};
-			}
-
 			try {
+				// Validar contexto de organização
+				const { orgId } = requireOrgContext({ auth, set });
+
 				// Buscar restaurante pelo orgId do contexto de autenticação
 				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
 
 				if (!restaurant) {
-					set.status = 404;
-					return { message: "Restaurant not found" };
+					throw new NotFoundError("Restaurant");
 				}
 
 				return restaurant;
 			} catch (error) {
+				if (error instanceof AuthenticationError) {
+					set.status = 401;
+					return { message: error.message };
+				}
+				if (error instanceof OrganizationError) {
+					set.status = 400;
+					return { message: error.message };
+				}
+				if (error instanceof NotFoundError) {
+					set.status = 404;
+					return { message: error.message };
+				}
 				console.error("Error fetching restaurant:", error);
 				throw error;
 			}
@@ -79,50 +85,49 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	.patch(
 		"/me",
 		async ({ auth, body, set }) => {
-			const authContext = auth();
-			const { userId, orgId } = authContext;
-
-			if (!userId) {
-				set.status = 401;
-				return { message: "Authentication required" };
-			}
-
-			if (!orgId) {
-				set.status = 400;
-				return {
-					message: "No active organization. Please select a restaurant first.",
-				};
-			}
-
 			try {
-				// Buscar restaurante pelo orgId do contexto de autenticação
+				// Validar contexto de organização
+				const authContext = requireOrgContext({ auth, set });
+				const { orgId, orgRole } = authContext;
+
+				// Buscar restaurante e verificar permissão em paralelo (se não for admin)
 				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
 
 				if (!restaurant) {
-					set.status = 404;
-					return { message: "Restaurant not found" };
+					throw new NotFoundError("Restaurant");
 				}
 
 				// Verificar permissão: admin tem acesso total, member precisa ter permissão
-				await requirePermission(
-					authContext,
-					restaurant.id,
-					"restaurants",
-					"update",
-				);
+				if (orgRole !== "admin") {
+					await requirePermission(
+						authContext,
+						restaurant.id,
+						"restaurants",
+						"update",
+					);
+				}
 
 				// Atualizar restaurante
 				const updated = await updateRestaurantUseCase(restaurant.id, body);
 				return updated;
 			} catch (error) {
-				console.error("Error updating restaurant:", error);
-
-				// Se for erro de permissão, retornar 403
+				if (error instanceof AuthenticationError) {
+					set.status = 401;
+					return { message: error.message };
+				}
+				if (error instanceof OrganizationError) {
+					set.status = 400;
+					return { message: error.message };
+				}
+				if (error instanceof NotFoundError) {
+					set.status = 404;
+					return { message: error.message };
+				}
 				if (error instanceof Error && error.message.includes("permissão")) {
 					set.status = 403;
 					return { message: error.message };
 				}
-
+				console.error("Error updating restaurant:", error);
 				throw error;
 			}
 		},
