@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm/relations";
 import { orderItems } from "./orderItems";
+import { qrCodes } from "./qrCodes";
 import { restaurants } from "./restaurants";
 import { tables } from "./tables";
 import { users } from "./users";
@@ -22,6 +23,7 @@ export const orders = pgTable(
 		id: uuid().defaultRandom().primaryKey().notNull(),
 		orderNumber: varchar("order_number").notNull(),
 		restaurantId: uuid("restaurant_id").notNull(),
+		qrCodeId: uuid("qr_code_id"),
 		tableId: uuid("table_id"),
 		customerId: uuid("customer_id"),
 		customerInfo: jsonb("customer_info"),
@@ -79,10 +81,19 @@ export const orders = pgTable(
 			.onUpdate("cascade")
 			.onDelete("cascade"),
 		foreignKey({
+			columns: [table.qrCodeId],
+			foreignColumns: [qrCodes.id],
+			name: "ORDERS_qr_code_id_fkey",
+		})
+			.onUpdate("cascade")
+			.onDelete("restrict"),
+		foreignKey({
 			columns: [table.tableId],
 			foreignColumns: [tables.id],
 			name: "ORDERS_table_id_fkey",
-		}),
+		})
+			.onUpdate("cascade")
+			.onDelete("set null"),
 		unique("ORDERS_order_number_key").on(table.orderNumber),
 	],
 );
@@ -96,6 +107,10 @@ export const ordersRelations = relations(orders, ({ one, many }) => ({
 	restaurant: one(restaurants, {
 		fields: [orders.restaurantId],
 		references: [restaurants.id],
+	}),
+	qrCode: one(qrCodes, {
+		fields: [orders.qrCodeId],
+		references: [qrCodes.id],
 	}),
 	table: one(tables, {
 		fields: [orders.tableId],

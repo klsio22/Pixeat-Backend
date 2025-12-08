@@ -19,7 +19,7 @@ export const qrCodes = pgTable(
 	{
 		id: uuid().defaultRandom().primaryKey().notNull(),
 		restaurantId: uuid("restaurant_id").notNull(),
-		tableId: uuid("table_id").notNull(),
+		tableId: uuid("table_id"),
 		code: varchar().notNull(),
 		type: varchar().notNull(),
 		url: varchar().notNull(),
@@ -44,7 +44,9 @@ export const qrCodes = pgTable(
 			columns: [table.tableId],
 			foreignColumns: [tables.id],
 			name: "QR_CODES_table_id_fkey",
-		}).onDelete("cascade"),
+		})
+			.onUpdate("cascade")
+			.onDelete("set null"),
 		unique("QR_CODES_code_key").on(table.code),
 	],
 );
