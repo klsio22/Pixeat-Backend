@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
-import { UserController } from "../src/modules/users/infra/user.controller";
+import { UserController } from "../../src/modules/users/infra/user.controller";
 
 describe("User Routes", () => {
 	let testApp: Elysia;
