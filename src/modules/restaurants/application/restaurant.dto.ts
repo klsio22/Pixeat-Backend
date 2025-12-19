@@ -54,3 +54,24 @@ export const UpdateRestaurantDTO = t.Object({
 });
 
 export type UpdateRestaurantInput = Static<typeof UpdateRestaurantDTO>;
+
+/**
+ * DTO para criar Restaurant via Clerk SDK
+ * Usado pelos use cases que criam organizações no Clerk
+ */
+export const CreateRestaurantDTO = t.Object({
+	name: t.String({ minLength: 2, maxLength: 100 }),
+	slug: t.Optional(t.Nullable(t.String({ minLength: 2, maxLength: 50 }))),
+	createdBy: t.String(), // Clerk User ID
+	email: t.Optional(t.Nullable(t.String({ format: "email" }))),
+	phone: t.Optional(t.String({ pattern: "^\\+55\\d{10,11}$" })),
+	address: t.Optional(t.Nullable(t.Record(t.String(), t.Unknown()))),
+	subscriptionStatus: t.Optional(t.Nullable(t.String())),
+	subscriptionPlan: t.Optional(t.Nullable(t.String())),
+	subscriptionEndsAt: t.Optional(t.Nullable(t.String({ format: "date-time" }))),
+	trialEndsAt: t.Optional(t.Nullable(t.String({ format: "date-time" }))),
+	settings: t.Optional(t.Nullable(t.Record(t.String(), t.Unknown()))),
+	metadata: t.Optional(t.Nullable(t.Record(t.String(), t.Unknown()))),
+});
+
+export type CreateRestaurantInput = Static<typeof CreateRestaurantDTO>;
