@@ -21,7 +21,7 @@ export const users = pgTable(
 		clerkUserId: varchar("clerk_user_id").notNull(),
 		firstName: varchar("first_name").notNull(),
 		lastName: varchar("last_name").notNull(),
-		email: varchar(),
+		email: varchar().notNull(),
 		avatarUrl: varchar("avatar_url"),
 		phone: varchar(),
 		metadata: jsonb(),

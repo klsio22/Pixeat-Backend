@@ -44,8 +44,8 @@ export const menuItems = pgTable(
 		index("idx_menu_items_category_available")
 			.using(
 				"btree",
-				table.categoryId.asc().nullsLast().op("int2_ops"),
-				table.displayOrder.asc().nullsLast().op("uuid_ops"),
+				table.categoryId.asc().nullsLast().op("uuid_ops"),
+				table.displayOrder.asc().nullsLast().op("int2_ops"),
 			)
 			.where(sql`(is_available = true)`),
 		index("idx_menu_items_description_trgm").using(

@@ -24,8 +24,6 @@ export const tables = pgTable(
 		restaurantId: uuid("restaurant_id"),
 		number: smallint(),
 		capacity: smallint(),
-		qrCode: varchar("qr_code"),
-		qrCodeUrl: varchar("qr_code_url"),
 		status: varchar().default("available"),
 		location: jsonb(),
 		isActive: boolean("is_active").default(true).notNull(),
@@ -35,14 +33,11 @@ export const tables = pgTable(
 		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 	},
 	(table) => [
-		index("idx_tables_qr_code")
-			.using("btree", table.qrCode.asc().nullsLast().op("text_ops"))
-			.where(sql`(is_active = true)`),
 		index("idx_tables_restaurant_status")
 			.using(
 				"btree",
-				table.restaurantId.asc().nullsLast().op("text_ops"),
-				table.status.asc().nullsLast().op("uuid_ops"),
+				table.restaurantId.asc().nullsLast().op("uuid_ops"),
+				table.status.asc().nullsLast().op("text_ops"),
 			)
 			.where(sql`(is_active = true)`),
 		foreignKey({
@@ -56,7 +51,6 @@ export const tables = pgTable(
 			table.restaurantId,
 			table.number,
 		),
-		unique("TABLES_qr_code_key").on(table.qrCode),
 	],
 );
 

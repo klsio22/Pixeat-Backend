@@ -20,7 +20,7 @@ export const auditLog = pgTable(
 		userId: uuid("user_id"),
 		action: varchar(),
 		entityType: varchar("entity_type"),
-		entityId: uuid("entity_id").defaultRandom(),
+		entityId: uuid("entity_id"),
 		changes: jsonb(),
 		ipAddress: varchar("ip_address"),
 		userAgent: text("user_agent"),

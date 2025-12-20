@@ -27,7 +27,7 @@ export const restaurants = pgTable(
 	{
 		id: uuid().defaultRandom().primaryKey().notNull(),
 		clerkOrgId: varchar("clerk_org_id").notNull(),
-		ownerId: uuid("owner_id").defaultRandom().notNull(),
+		ownerId: uuid("owner_id").notNull(),
 		name: varchar().notNull(),
 		slug: varchar(),
 		email: varchar(),

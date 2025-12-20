@@ -18,8 +18,8 @@ export const restaurantMembers = pgTable(
 	"RESTAURANT_MEMBERS",
 	{
 		id: uuid().defaultRandom().primaryKey().notNull(),
-		restaurantId: uuid("restaurant_id").defaultRandom().notNull(),
-		userId: uuid("user_id").defaultRandom().notNull(),
+		restaurantId: uuid("restaurant_id").notNull(),
+		userId: uuid("user_id").notNull(),
 		role: varchar().notNull(),
 		permissions: jsonb(),
 		isActive: boolean("is_active").default(true),

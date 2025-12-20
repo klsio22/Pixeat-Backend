@@ -43,12 +43,12 @@ export const reservations = pgTable(
 		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 	},
 	(table) => [
-		index("idx_reservations_restaurant_datetime").using(
+	index("idx_reservations_restaurant_datetime").using(
 			"btree",
-			table.restaurantId.asc().nullsLast().op("timestamp_ops"),
-			table.datetime.asc().nullsLast().op("timestamp_ops"),
-			table.status.asc().nullsLast().op("text_ops"),
-		),
+				table.restaurantId.asc().nullsLast().op("uuid_ops"),
+				table.datetime.asc().nullsLast().op("timestamp_ops"),
+				table.status.asc().nullsLast().op("text_ops"),
+			),
 		foreignKey({
 			columns: [table.customerId],
 			foreignColumns: [users.id],
