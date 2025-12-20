@@ -1,13 +1,11 @@
 import {
 	boolean,
-	date,
 	foreignKey,
 	index,
 	jsonb,
 	pgTable,
 	smallint,
 	text,
-	time,
 	timestamp,
 	uuid,
 	varchar,
@@ -26,8 +24,6 @@ export const reservations = pgTable(
 		customerId: uuid("customer_id").notNull(),
 		customerInfo: jsonb("customer_info"),
 		partySize: smallint("party_size").notNull(),
-		date: date().notNull(),
-		time: time().notNull(),
 		datetime: timestamp({ mode: "string" }).notNull(),
 		status: varchar().default("pending"),
 		specialRequests: text("special_requests"),
@@ -43,12 +39,12 @@ export const reservations = pgTable(
 		updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }),
 	},
 	(table) => [
-	index("idx_reservations_restaurant_datetime").using(
+		index("idx_reservations_restaurant_datetime").using(
 			"btree",
-				table.restaurantId.asc().nullsLast().op("uuid_ops"),
-				table.datetime.asc().nullsLast().op("timestamp_ops"),
-				table.status.asc().nullsLast().op("text_ops"),
-			),
+			table.restaurantId.asc().nullsLast().op("uuid_ops"),
+			table.datetime.asc().nullsLast().op("timestamp_ops"),
+			table.status.asc().nullsLast().op("text_ops"),
+		),
 		foreignKey({
 			columns: [table.customerId],
 			foreignColumns: [users.id],

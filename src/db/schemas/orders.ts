@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
 	foreignKey,
 	index,
@@ -57,8 +58,8 @@ export const orders = pgTable(
 		),
 		index("idx_orders_restaurant_status_created").using(
 			"btree",
-			table.restaurantId.asc().nullsLast().op("text_ops"),
-			table.status.asc().nullsLast().op("uuid_ops"),
+			table.restaurantId.asc().nullsLast().op("uuid_ops"),
+			table.status.asc().nullsLast().op("text_ops"),
 			table.createdAt.desc().nullsFirst().op("timestamptz_ops"),
 		),
 		index("idx_orders_restaurant_updated").using(
@@ -66,6 +67,13 @@ export const orders = pgTable(
 			table.restaurantId.asc().nullsLast().op("uuid_ops"),
 			table.updatedAt.desc().nullsFirst().op("uuid_ops"),
 		),
+		index("idx_orders_table_status")
+			.using(
+				"btree",
+				table.tableId.asc().nullsLast().op("uuid_ops"),
+				table.status.asc().nullsLast().op("text_ops"),
+			)
+			.where(sql`table_id IS NOT NULL AND status != 'completed'`),
 		foreignKey({
 			columns: [table.customerId],
 			foreignColumns: [users.id],
