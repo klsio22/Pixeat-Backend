@@ -29,14 +29,8 @@ export const UserController = new Elysia({ prefix: "/users" })
 				// Validar autenticação
 				const { userId } = requireAuth({ auth, set });
 
-				// Buscar usuário pelo clerkUserId
-				const user = await getUserByClerkIdUseCase(userId);
-
-				if (!user) {
-					throw new NotFoundError("User");
-				}
-
-				return user;
+				// Buscar usuário (lança NotFoundError se não existir)
+				return await getUserByClerkIdUseCase(userId);
 			} catch (error) {
 				if (error instanceof AuthenticationError) {
 					set.status = 401;
@@ -75,12 +69,8 @@ export const UserController = new Elysia({ prefix: "/users" })
 				// Validar autenticação
 				const { userId } = requireAuth({ auth, set });
 
-				// Buscar usuário pelo clerkUserId para obter o ID interno
+				// Buscar usuário para obter o ID interno (lança NotFoundError se não existir)
 				const user = await getUserByClerkIdUseCase(userId);
-
-				if (!user) {
-					throw new NotFoundError("User");
-				}
 
 				// Atualizar perfil
 				return await updateUserProfileUseCase(user.id, body);
@@ -142,14 +132,11 @@ export const UserController = new Elysia({ prefix: "/users" })
 		async ({ auth, set }) => {
 			try {
 				// Validar autenticação
+				// Validar autenticação
 				const { userId } = requireAuth({ auth, set });
 
-				// Buscar usuário para garantir que existe
-				const user = await getUserByClerkIdUseCase(userId);
-
-				if (!user) {
-					throw new NotFoundError("User");
-				}
+				// Validar que usuário existe (lança NotFoundError se não existir)
+				await getUserByClerkIdUseCase(userId);
 
 				// Deletar usuário via Clerk SDK (webhook irá remover do DB)
 				await deleteUserFromClerkUseCase({ clerkUserId: userId });

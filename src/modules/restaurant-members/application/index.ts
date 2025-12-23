@@ -18,6 +18,7 @@ export type {
 export { inviteMemberUseCase } from "./invite-member.use-case";
 // ========== READ OPERATIONS ==========
 export {
+	getMemberByIdUseCase,
 	listRestaurantMembersByRoleUseCase,
 	listRestaurantMembersPaginatedUseCase,
 	listRestaurantMembersUseCase,

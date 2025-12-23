@@ -36,6 +36,25 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 		return (result[0] as RestaurantMember) || null;
 	}
 
+	async findByIdAndRestaurantId(
+		id: string,
+		restaurantId: string,
+	): Promise<RestaurantMember | null> {
+		const result = await db
+			.select()
+			.from(restaurantMembers)
+			.where(
+				and(
+					eq(restaurantMembers.id, id),
+					eq(restaurantMembers.restaurantId, restaurantId),
+					eq(restaurantMembers.isActive, true),
+				),
+			)
+			.limit(1);
+
+		return (result[0] as RestaurantMember) || null;
+	}
+
 	async findByUserId(userId: string): Promise<RestaurantMember[]> {
 		const members = await db
 			.select()

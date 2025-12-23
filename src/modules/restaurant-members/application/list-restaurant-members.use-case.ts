@@ -1,3 +1,4 @@
+import { NotFoundError } from "@/modules/shared/infra/errors";
 import type { RestaurantMember } from "../domain/restaurant-member.entity";
 import { RestaurantMemberRepository } from "../infra/restaurant-member.repository";
 import type { PaginatedRestaurantMembers } from "./restaurant-member.dto";
@@ -62,4 +63,24 @@ export const listRestaurantMembersByRoleUseCase = async (
 		restaurantId,
 		role,
 	);
+};
+
+/**
+ * Busca um membro específico de um restaurante
+ * @throws NotFoundError se o membro não existir ou não pertencer ao restaurante
+ */
+export const getMemberByIdUseCase = async (
+	memberId: string,
+	restaurantId: string,
+): Promise<RestaurantMember> => {
+	const member = await RestaurantMemberRepository.findByIdAndRestaurantId(
+		memberId,
+		restaurantId,
+	);
+
+	if (!member) {
+		throw new NotFoundError("Member");
+	}
+
+	return member;
 };

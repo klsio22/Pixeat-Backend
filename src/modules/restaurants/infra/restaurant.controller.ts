@@ -6,11 +6,9 @@ import {
 	OrganizationError,
 	PermissionError,
 } from "@/modules/shared/infra/errors";
-import { isAdmin, requirePermission } from "@/modules/shared/infra/permissions";
-import { requireOrgContext } from "@/modules/shared/infra/validation.middleware";
+import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import {
 	deleteRestaurantFromClerkUseCase,
-	getRestaurantByClerkOrgIdUseCase,
 	updateRestaurantUseCase,
 } from "../application";
 import { UpdateRestaurantDTO } from "../application/restaurant.dto";
@@ -31,16 +29,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 		"/me",
 		async ({ auth, set }) => {
 			try {
-				// Validar contexto de organização
-				const { orgId } = requireOrgContext({ auth, set });
-
-				// Buscar restaurante pelo orgId do contexto de autenticação
-				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
-
-				if (!restaurant) {
-					throw new NotFoundError("Restaurant");
-				}
-
+				const restaurant = await getActiveRestaurant(auth());
 				return restaurant;
 			} catch (error) {
 				if (error instanceof AuthenticationError) {
@@ -89,29 +78,14 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 		"/me",
 		async ({ auth, body, set }) => {
 			try {
-				// Validar contexto de organização
-				const authContext = requireOrgContext({ auth, set });
-				const { orgId, orgRole } = authContext;
+				const restaurant = await getActiveRestaurant(auth());
 
-				// Buscar restaurante e verificar permissão em paralelo (se não for admin)
-				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
-
-				if (!restaurant) {
-					throw new NotFoundError("Restaurant");
-				}
-
-				// Verificar permissão: admin tem acesso total, member precisa ter permissão
-				if (orgRole !== "admin") {
-					await requirePermission(
-						authContext,
-						restaurant.id,
-						"restaurants",
-						"update",
-					);
-				}
-
-				// Atualizar restaurante
-				const updated = await updateRestaurantUseCase(restaurant.id, body);
+				// Atualizar restaurante (valida permissões internamente)
+				const updated = await updateRestaurantUseCase(
+					restaurant.id,
+					body,
+					auth(),
+				);
 				return updated;
 			} catch (error) {
 				if (error instanceof AuthenticationError) {
@@ -126,7 +100,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 					set.status = 404;
 					return { message: error.message };
 				}
-				if (error instanceof Error && error.message.includes("permissão")) {
+				if (error instanceof PermissionError) {
 					set.status = 403;
 					return { message: error.message };
 				}
@@ -190,27 +164,14 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 		"/me",
 		async ({ auth, set }) => {
 			try {
-				// Validar contexto de organização
-				const authContext = requireOrgContext({ auth, set });
-				const { orgId } = authContext;
+				// Validar que o restaurante existe antes de deletar
+				await getActiveRestaurant(auth());
 
-				// Verificar se é admin (somente admin pode deletar organização)
-				if (!isAdmin(authContext)) {
-					throw new PermissionError(
-						"Only organization admins can delete the restaurant",
-					);
-				}
-
-				// Buscar restaurante pelo orgId
-				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
-
-				if (!restaurant) {
-					throw new NotFoundError("Restaurant");
-				}
-
-				// Deletar organização via Clerk SDK (webhook irá remover do DB)
-				await deleteRestaurantFromClerkUseCase({ clerkOrgId: orgId });
-
+				// Deletar organização via Clerk SDK (valida permissões internamente)
+				await deleteRestaurantFromClerkUseCase({
+					clerkOrgId: auth().orgId,
+					authContext: auth(),
+				});
 				return {
 					message:
 						"Restaurant deleted successfully. Database will be updated via webhook.",

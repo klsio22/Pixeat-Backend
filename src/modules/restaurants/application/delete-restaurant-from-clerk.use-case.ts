@@ -1,12 +1,15 @@
+import type { SessionAuthObject } from "elysia-clerk";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
+import { NotFoundError, PermissionError } from "@/modules/shared/infra/errors";
 import { RestaurantRepository } from "../infra/restaurant.repository";
 
 /**
  * Use case para deletar restaurante via Clerk SDK
  *
  * Este use case é responsável por:
- * 1. Chamar Clerk SDK para deletar organização
- * 2. O webhook removerá os dados do DB automaticamente
+ * 1. Validar que apenas admins podem deletar
+ * 2. Chamar Clerk SDK para deletar organização
+ * 3. O webhook removerá os dados do DB automaticamente
  *
  * Suporta duas formas de deletar:
  * - Por ID interno do restaurante (busca clerkOrgId primeiro)
@@ -16,11 +19,13 @@ import { RestaurantRepository } from "../infra/restaurant.repository";
 interface DeleteRestaurantByIdInput {
 	id: string;
 	clerkOrgId?: never;
+	authContext: SessionAuthObject;
 }
 
 interface DeleteRestaurantByClerkOrgIdInput {
 	id?: never;
-	clerkOrgId: string;
+	clerkOrgId: string | null | undefined;
+	authContext: SessionAuthObject;
 }
 
 export type DeleteRestaurantFromClerkInput =
@@ -30,33 +35,37 @@ export type DeleteRestaurantFromClerkInput =
 /**
  * Deleta restaurante via Clerk SDK
  *
- * @param input Dados para identificar o restaurante (id OU clerkOrgId)
+ * @param input Dados para identificar o restaurante (id OU clerkOrgId) + authContext
  * @returns Promise<boolean> true se deletado com sucesso
+ * @throws PermissionError se usuário não for admin
+ * @throws NotFoundError se restaurante não existir
  */
 export const deleteRestaurantFromClerkUseCase = async (
 	input: DeleteRestaurantFromClerkInput,
 ): Promise<boolean> => {
-	try {
-		let clerkOrgId: string;
-
-		if (input.id) {
-			// Buscar clerkOrgId pelo ID interno
-			const restaurant = await RestaurantRepository.findById(input.id);
-			if (!restaurant) {
-				throw new Error("Restaurant not found");
-			}
-			clerkOrgId = restaurant.clerkOrgId;
-		} else if (input.clerkOrgId) {
-			clerkOrgId = input.clerkOrgId;
-		} else {
-			throw new Error("Invalid input: missing required identifiers");
-		}
-
-		// Deletar via Clerk SDK - o webhook removerá do DB assincronamente
-		await clerkClient.organizations.deleteOrganization(clerkOrgId);
-		return true;
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		throw new Error(`Failed to delete restaurant from Clerk: ${message}`);
+	// Validar que apenas admins podem deletar
+	if (input.authContext.orgRole !== "admin") {
+		throw new PermissionError(
+			"Only organization admins can delete the restaurant",
+		);
 	}
+
+	let clerkOrgId: string;
+
+	if (input.id) {
+		// Buscar clerkOrgId pelo ID interno
+		const restaurant = await RestaurantRepository.findById(input.id);
+		if (!restaurant) {
+			throw new NotFoundError("Restaurant");
+		}
+		clerkOrgId = restaurant.clerkOrgId;
+	} else if (input.clerkOrgId) {
+		clerkOrgId = input.clerkOrgId;
+	} else {
+		throw new Error("Invalid input: missing required identifiers");
+	}
+
+	// Deletar via Clerk SDK - o webhook removerá do DB assincronamente
+	await clerkClient.organizations.deleteOrganization(clerkOrgId);
+	return true;
 };

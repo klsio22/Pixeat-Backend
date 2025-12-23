@@ -1,5 +1,4 @@
 import Elysia, { t } from "elysia";
-import { getRestaurantByClerkOrgIdUseCase } from "@/modules/restaurants/application";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
 import {
 	AuthenticationError,
@@ -7,14 +6,12 @@ import {
 	OrganizationError,
 	PermissionError,
 } from "@/modules/shared/infra/errors";
-import { isAdmin, requirePermission } from "@/modules/shared/infra/permissions";
-import { requireOrgContext } from "@/modules/shared/infra/validation.middleware";
-import { UserRepository } from "@/modules/users/infra/user.repository";
+import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import {
 	deleteMemberUseCase,
+	getMemberByIdUseCase,
 	inviteMemberUseCase,
 	listRestaurantMembersPaginatedUseCase,
-	listRestaurantMembersUseCase,
 	updateMemberPermissionsUseCase,
 } from "../application";
 import {
@@ -43,15 +40,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 		"/",
 		async ({ auth, set, query }) => {
 			try {
-				// Validar contexto de organização
-				const { orgId } = requireOrgContext({ auth, set });
-
-				// Buscar restaurante pelo orgId
-				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
-
-				if (!restaurant) {
-					throw new NotFoundError("Restaurant");
-				}
+				const restaurant = await getActiveRestaurant(auth());
 
 				// Extrair parâmetros de paginação
 				const page = query.page ?? 1;
@@ -111,23 +100,10 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 		"/:id",
 		async ({ auth, params, set }) => {
 			try {
-				// Validar contexto de organização
-				const { orgId } = requireOrgContext({ auth, set });
+				const restaurant = await getActiveRestaurant(auth());
 
-				// Buscar restaurante pelo orgId
-				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
-
-				if (!restaurant) {
-					throw new NotFoundError("Restaurant");
-				}
-
-				// Buscar todos os membros e filtrar pelo ID
-				const members = await listRestaurantMembersUseCase(restaurant.id);
-				const member = members.find((m) => m.id === params.id);
-
-				if (!member) {
-					throw new NotFoundError("Member");
-				}
+				// Buscar membro específico (lança NotFoundError se não existir)
+				const member = await getMemberByIdUseCase(params.id, restaurant.id);
 
 				// Mapear para DTO (createdAt como string)
 				return {
@@ -189,42 +165,17 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 		"/invite",
 		async ({ auth, body, set }) => {
 			try {
-				// Validar contexto de organização
-				const authContext = requireOrgContext({ auth, set });
-				const { userId, orgId } = authContext;
+				const restaurant = await getActiveRestaurant(auth());
 
-				// Buscar restaurante pelo orgId
-				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
-
-				if (!restaurant) {
-					throw new NotFoundError("Restaurant");
-				}
-
-				// Verificar permissão: admin ou member com permissão de update em restaurants
-				if (!isAdmin(authContext)) {
-					await requirePermission(
-						authContext,
-						restaurant.id,
-						"restaurants",
-						"update",
-					);
-				}
-
-				// Buscar o usuário convidando
-				const inviter = await UserRepository.findByClerkUserId(userId);
-				if (!inviter) {
-					throw new NotFoundError("User");
-				}
-
-				// Criar convite via Clerk SDK
+				// Criar convite via Clerk SDK (valida permissões e existência internamente)
 				const invitation = await inviteMemberUseCase({
 					restaurantId: restaurant.id,
-					inviterUserId: inviter.id,
+					inviterClerkUserId: auth().userId,
 					emailAddress: body.emailAddress,
 					role: body.role || "member",
 					redirectUrl: body.redirectUrl,
+					authContext: auth(),
 				});
-
 				return invitation;
 			} catch (error) {
 				if (error instanceof AuthenticationError) {
@@ -290,38 +241,10 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 		"/:id",
 		async ({ auth, params, set }) => {
 			try {
-				// Validar contexto de organização
-				const authContext = requireOrgContext({ auth, set });
-				const { orgId } = authContext;
+				const restaurant = await getActiveRestaurant(auth());
 
-				// Buscar restaurante pelo orgId
-				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
-
-				if (!restaurant) {
-					throw new NotFoundError("Restaurant");
-				}
-
-				// Verificar se o membro existe no restaurante
-				const members = await listRestaurantMembersUseCase(restaurant.id);
-				const memberToDelete = members.find((m) => m.id === params.id);
-
-				if (!memberToDelete) {
-					throw new NotFoundError("Member");
-				}
-
-				// Verificar permissão: admin ou member com permissão de delete em restaurants
-				if (!isAdmin(authContext)) {
-					await requirePermission(
-						authContext,
-						restaurant.id,
-						"restaurants",
-						"delete",
-					);
-				}
-
-				// Deletar membro via Clerk SDK (webhook irá remover do DB)
-				await deleteMemberUseCase(params.id);
-
+				// Deletar membro via Clerk SDK (valida permissões e existência internamente)
+				await deleteMemberUseCase(params.id, restaurant.id, auth());
 				return {
 					message:
 						"Member deleted successfully. Database will be updated via webhook.",
@@ -384,42 +307,15 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 		"/:id/permissions",
 		async ({ auth, params, body, set }) => {
 			try {
-				// Validar contexto de organização
-				const authContext = requireOrgContext({ auth, set });
-				const { orgId } = authContext;
+				const restaurant = await getActiveRestaurant(auth());
 
-				// Buscar restaurante pelo orgId
-				const restaurant = await getRestaurantByClerkOrgIdUseCase(orgId);
-
-				if (!restaurant) {
-					throw new NotFoundError("Restaurant");
-				}
-
-				// Verificar se o membro existe no restaurante
-				const members = await listRestaurantMembersUseCase(restaurant.id);
-				const memberToUpdate = members.find((m) => m.id === params.id);
-
-				if (!memberToUpdate) {
-					throw new NotFoundError("Member");
-				}
-
-				// Verificar permissão: admin ou member com permissão de update em restaurants
-				if (!isAdmin(authContext)) {
-					// Member precisa ter permissão para atualizar restaurante (gerenciar membros)
-					await requirePermission(
-						authContext,
-						restaurant.id,
-						"restaurants",
-						"update",
-					);
-				}
-
-				// Atualizar permissões do membro
+				// Atualizar permissões (valida permissões e existência internamente)
 				const updatedMember = await updateMemberPermissionsUseCase(
 					params.id,
+					restaurant.id,
 					body.permissions,
+					auth(),
 				);
-
 				return updatedMember;
 			} catch (error) {
 				if (error instanceof AuthenticationError) {

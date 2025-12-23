@@ -1,4 +1,5 @@
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
+import { NotFoundError } from "@/modules/shared/infra/errors";
 import type { User } from "../domain/user.entity";
 import { UserRepository } from "../infra/user.repository";
 import type { UpdateUserProfileInput } from "./user.dto";
@@ -18,42 +19,37 @@ import type { UpdateUserProfileInput } from "./user.dto";
  * @param userId ID interno do usuário
  * @param input Dados para atualização (campos Clerk e/ou app)
  * @returns Promise<User> Usuário atualizado
- * @throws Error se usuário não existir
+ * @throws NotFoundError se usuário não existir
  */
 export const updateUserProfileUseCase = async (
 	userId: string,
 	input: UpdateUserProfileInput,
 ): Promise<User> => {
-	try {
-		const user = await UserRepository.findById(userId);
-		if (!user) {
-			throw new Error("User not found");
-		}
-
-		const promises: Promise<unknown>[] = [];
-
-		// Atualizar campos do Clerk
-		if (input.clerkFields && Object.keys(input.clerkFields).length > 0) {
-			promises.push(
-				clerkClient.users.updateUser(user.clerkUserId, input.clerkFields),
-			);
-		}
-
-		// Atualizar campos do app
-		if (input.appFields && Object.keys(input.appFields).length > 0) {
-			promises.push(UserRepository.update(userId, input.appFields));
-		}
-
-		await Promise.all(promises);
-
-		// Buscar usuário atualizado
-		const updatedUser = await UserRepository.findById(userId);
-		if (!updatedUser) {
-			throw new Error("Failed to retrieve updated user");
-		}
-		return updatedUser;
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		throw new Error(`Failed to update user profile: ${message}`);
+	const user = await UserRepository.findById(userId);
+	if (!user) {
+		throw new NotFoundError("User");
 	}
+
+	const promises: Promise<unknown>[] = [];
+
+	// Atualizar campos do Clerk
+	if (input.clerkFields && Object.keys(input.clerkFields).length > 0) {
+		promises.push(
+			clerkClient.users.updateUser(user.clerkUserId, input.clerkFields),
+		);
+	}
+
+	// Atualizar campos do app
+	if (input.appFields && Object.keys(input.appFields).length > 0) {
+		promises.push(UserRepository.update(userId, input.appFields));
+	}
+
+	await Promise.all(promises);
+
+	// Buscar usuário atualizado
+	const updatedUser = await UserRepository.findById(userId);
+	if (!updatedUser) {
+		throw new NotFoundError("User");
+	}
+	return updatedUser;
 };
