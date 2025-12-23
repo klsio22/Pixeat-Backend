@@ -13,10 +13,15 @@ import { UserRepository } from "@/modules/users/infra/user.repository";
 import {
 	deleteMemberUseCase,
 	inviteMemberUseCase,
+	listRestaurantMembersPaginatedUseCase,
 	listRestaurantMembersUseCase,
 	updateMemberPermissionsUseCase,
 } from "../application";
-import { RestaurantMemberDTO } from "../application/restaurant-member.dto";
+import {
+	PaginatedRestaurantMembersDTO,
+	PaginationQueryDTO,
+	RestaurantMemberDTO,
+} from "../application/restaurant-member.dto";
 import { RestaurantMemberEntity } from "../domain/restaurant-member.entity";
 
 /**
@@ -33,10 +38,10 @@ import { RestaurantMemberEntity } from "../domain/restaurant-member.entity";
  */
 export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	.use(authPlugin)
-	// ✅ MVP - Rota essencial: Listar membros do restaurante ativo
+	// ✅ MVP - Rota essencial: Listar membros do restaurante ativo (com paginação)
 	.get(
 		"/",
-		async ({ auth, set }) => {
+		async ({ auth, set, query }) => {
 			try {
 				// Validar contexto de organização
 				const { orgId } = requireOrgContext({ auth, set });
@@ -48,19 +53,16 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 					throw new NotFoundError("Restaurant");
 				}
 
-				// Listar todos os membros do restaurante
-				const members = await listRestaurantMembersUseCase(restaurant.id);
+				// Extrair parâmetros de paginação
+				const page = query.page ?? 1;
+				const limit = query.limit ?? 10;
 
-				// Mapear para DTO (createdAt como string)
-				return members.map((member) => ({
-					id: member.id,
-					restaurantId: member.restaurantId,
-					userId: member.userId,
-					role: member.role,
-					permissions: member.permissions,
-					isActive: member.isActive,
-					createdAt: member.createdAt.toISOString(),
-				}));
+				// Listar membros com paginação
+				return await listRestaurantMembersPaginatedUseCase(
+					restaurant.id,
+					page,
+					limit,
+				);
 			} catch (error) {
 				if (error instanceof AuthenticationError) {
 					set.status = 401;
@@ -79,8 +81,9 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 			}
 		},
 		{
+			query: PaginationQueryDTO,
 			response: {
-				200: t.Array(RestaurantMemberDTO),
+				200: PaginatedRestaurantMembersDTO,
 				400: t.Object({
 					message: t.String({
 						example:
@@ -96,9 +99,9 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 			},
 			detail: {
 				tags: ["Restaurant Members"],
-				summary: "List restaurant members",
+				summary: "List restaurant members (paginated)",
 				description:
-					"Returns all members of the currently active restaurant. Requires authenticated user with active organization context.",
+					"Returns paginated members of the currently active restaurant. Requires authenticated user with active organization context. Use query parameters 'page' (default: 1) and 'limit' (default: 10, max: 100).",
 				security: [{ bearerAuth: [] }],
 			},
 		},

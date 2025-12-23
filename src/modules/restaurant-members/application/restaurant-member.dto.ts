@@ -71,3 +71,27 @@ export const UpdateRestaurantMemberDTO = t.Object({
 export type UpdateRestaurantMemberInput = Static<
 	typeof UpdateRestaurantMemberDTO
 >;
+
+/**
+ * DTO para paginação de membros
+ */
+export const PaginationQueryDTO = t.Object({
+	page: t.Optional(t.Number({ minimum: 1, default: 1 })),
+	limit: t.Optional(t.Number({ minimum: 1, maximum: 100, default: 10 })),
+});
+
+export type PaginationQuery = Static<typeof PaginationQueryDTO>;
+
+export const PaginatedRestaurantMembersDTO = t.Object({
+	data: t.Array(RestaurantMemberDTO),
+	meta: t.Object({
+		total: t.Number(),
+		page: t.Number(),
+		limit: t.Number(),
+		totalPages: t.Number(),
+	}),
+});
+
+export type PaginatedRestaurantMembers = Static<
+	typeof PaginatedRestaurantMembersDTO
+>;

@@ -64,6 +64,40 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 		return members as RestaurantMember[];
 	}
 
+	async findByRestaurantIdPaginated(
+		restaurantId: string,
+		limit: number,
+		offset: number,
+	): Promise<RestaurantMember[]> {
+		const members = await db
+			.select()
+			.from(restaurantMembers)
+			.where(
+				and(
+					eq(restaurantMembers.restaurantId, restaurantId),
+					eq(restaurantMembers.isActive, true),
+				),
+			)
+			.limit(limit)
+			.offset(offset);
+
+		return members as RestaurantMember[];
+	}
+
+	async countByRestaurantId(restaurantId: string): Promise<number> {
+		const result = await db
+			.select()
+			.from(restaurantMembers)
+			.where(
+				and(
+					eq(restaurantMembers.restaurantId, restaurantId),
+					eq(restaurantMembers.isActive, true),
+				),
+			);
+
+		return result.length;
+	}
+
 	async findByRestaurantIdAndRole(
 		restaurantId: string,
 		role: string,

@@ -19,6 +19,7 @@ export { inviteMemberUseCase } from "./invite-member.use-case";
 // ========== READ OPERATIONS ==========
 export {
 	listRestaurantMembersByRoleUseCase,
+	listRestaurantMembersPaginatedUseCase,
 	listRestaurantMembersUseCase,
 } from "./list-restaurant-members.use-case";
 // ========== DTOs ==========
