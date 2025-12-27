@@ -4,7 +4,6 @@ import {
 	AuthenticationError,
 	NotFoundError,
 } from "@/modules/shared/infra/errors";
-import { requireAuth } from "@/modules/shared/infra/validation.middleware";
 import { deleteUserFromClerkUseCase } from "../application/delete-user-from-clerk.use-case";
 import { getUserByClerkIdUseCase } from "../application/get-user-by-clerk-id.use-case";
 import { updateUserProfileUseCase } from "../application/update-user-profile.use-case";
@@ -26,11 +25,8 @@ export const UserController = new Elysia({ prefix: "/users" })
 		"/me",
 		async ({ auth, set }) => {
 			try {
-				// Validar autenticação
-				const { userId } = requireAuth({ auth, set });
-
-				// Buscar usuário (lança NotFoundError se não existir)
-				return await getUserByClerkIdUseCase(userId);
+				// Buscar usuário (validações e autenticação na use-case)
+				return await getUserByClerkIdUseCase(auth());
 			} catch (error) {
 				if (error instanceof AuthenticationError) {
 					set.status = 401;
@@ -66,14 +62,8 @@ export const UserController = new Elysia({ prefix: "/users" })
 		"/me",
 		async ({ auth, body, set }) => {
 			try {
-				// Validar autenticação
-				const { userId } = requireAuth({ auth, set });
-
-				// Buscar usuário para obter o ID interno (lança NotFoundError se não existir)
-				const user = await getUserByClerkIdUseCase(userId);
-
-				// Atualizar perfil
-				return await updateUserProfileUseCase(user.id, body);
+				// Atualizar perfil (validações e autenticação na use-case)
+				return await updateUserProfileUseCase(auth(), body);
 			} catch (error) {
 				if (error instanceof AuthenticationError) {
 					set.status = 401;
@@ -131,16 +121,8 @@ export const UserController = new Elysia({ prefix: "/users" })
 		"/me",
 		async ({ auth, set }) => {
 			try {
-				// Validar autenticação
-				// Validar autenticação
-				const { userId } = requireAuth({ auth, set });
-
-				// Validar que usuário existe (lança NotFoundError se não existir)
-				await getUserByClerkIdUseCase(userId);
-
-				// Deletar usuário via Clerk SDK (webhook irá remover do DB)
-				await deleteUserFromClerkUseCase({ clerkUserId: userId });
-
+				// Deletar usuário via Clerk SDK (validações na use-case)
+				await deleteUserFromClerkUseCase(auth());
 				return {
 					message:
 						"User account deleted successfully. Database will be updated via webhook.",

@@ -1,7 +1,11 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import type { Operation } from "@/modules/restaurant-members/domain/restaurant-member.entity";
 import { RestaurantMemberRepository } from "@/modules/restaurant-members/infra/restaurant-member.repository";
-import { OrganizationError, PermissionError } from "./errors";
+import {
+	AuthenticationError,
+	OrganizationError,
+	PermissionError,
+} from "./errors";
 
 /**
  * Sistema de Autorização simplificado
@@ -10,6 +14,18 @@ import { OrganizationError, PermissionError } from "./errors";
  * Este módulo verifica apenas as permissões granulares para members
  * Admins têm permissão total automaticamente
  */
+
+/**
+ * Garante que o usuário está autenticado
+ * @throws AuthenticationError se userId não estiver presente
+ * @returns userId como string (narrowing)
+ */
+export const ensureAuthenticated = (auth: SessionAuthObject): string => {
+	if (!auth.userId) {
+		throw new AuthenticationError();
+	}
+	return auth.userId;
+};
 
 /**
  * Verifica se o usuário é admin (baseado no orgRole do JWT)
@@ -105,8 +121,3 @@ export const requirePermission = async (
 		);
 	}
 };
-
-/**
- * @deprecated Use ensureAdmin instead
- */
-export const requireAdmin = ensureAdmin;

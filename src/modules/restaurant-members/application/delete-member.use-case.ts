@@ -1,7 +1,8 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { RestaurantRepository } from "@/modules/restaurants/infra/restaurant.repository";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
-import { NotFoundError, PermissionError } from "@/modules/shared/infra/errors";
+import { NotFoundError } from "@/modules/shared/infra/errors";
+import { requirePermission } from "@/modules/shared/infra/permissions";
 import { RestaurantMemberRepository } from "../infra/restaurant-member.repository";
 
 /**
@@ -26,22 +27,8 @@ export const deleteMemberUseCase = async (
 	restaurantId: string,
 	authContext: SessionAuthObject,
 ): Promise<void> => {
-	// Validar permissões: admin ou member com permissão de delete
-	if (authContext.orgRole !== "admin") {
-		if (!authContext.userId) {
-			throw new PermissionError("User ID is required");
-		}
-
-		const executingMember =
-			await RestaurantMemberRepository.findByRestaurantAndUser(
-				restaurantId,
-				authContext.userId,
-			);
-
-		if (!executingMember || !executingMember.permissions?.restaurants?.delete) {
-			throw new PermissionError("You do not have permission to delete members");
-		}
-	}
+	// Validar permissões usando helper centralizado
+	await requirePermission(authContext, restaurantId, "restaurants", "delete");
 
 	// Buscar o membro e validar que pertence ao restaurante
 	const member = await RestaurantMemberRepository.findByIdAndRestaurantId(

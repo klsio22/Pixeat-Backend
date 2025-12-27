@@ -1,6 +1,7 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
-import { NotFoundError, PermissionError } from "@/modules/shared/infra/errors";
+import { NotFoundError } from "@/modules/shared/infra/errors";
+import { requirePermission } from "@/modules/shared/infra/permissions";
 
 /**
  * Dados para criar um convite de membro
@@ -43,26 +44,13 @@ export interface InviteMemberOutput {
 export async function inviteMemberUseCase(
 	input: InviteMemberInput,
 ): Promise<InviteMemberOutput> {
-	// Validar permissões: admin ou member com permissão de update
-	if (input.authContext.orgRole !== "admin") {
-		if (!input.authContext.userId) {
-			throw new PermissionError("User ID is required");
-		}
-
-		const { RestaurantMemberRepository } = await import(
-			"../infra/restaurant-member.repository"
-		);
-
-		const executingMember =
-			await RestaurantMemberRepository.findByRestaurantAndUser(
-				input.restaurantId,
-				input.authContext.userId,
-			);
-
-		if (!executingMember || !executingMember.permissions?.restaurants?.update) {
-			throw new PermissionError("You do not have permission to invite members");
-		}
-	}
+	// Validar permissões usando helper centralizado
+	await requirePermission(
+		input.authContext,
+		input.restaurantId,
+		"restaurants",
+		"update",
+	);
 
 	// Busca o restaurante para obter clerkOrgId
 	const { RestaurantRepository } = await import(
@@ -78,6 +66,11 @@ export async function inviteMemberUseCase(
 	const { UserRepository } = await import(
 		"@/modules/users/infra/user.repository"
 	);
+
+	if (!input.inviterClerkUserId) {
+		throw new NotFoundError("Inviter user ID is required");
+	}
+
 	const inviter = await UserRepository.findByClerkUserId(
 		input.inviterClerkUserId,
 	);

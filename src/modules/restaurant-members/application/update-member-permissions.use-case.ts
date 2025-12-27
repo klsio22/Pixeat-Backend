@@ -1,5 +1,6 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { NotFoundError, PermissionError } from "@/modules/shared/infra/errors";
+import { NotFoundError } from "@/modules/shared/infra/errors";
+import { requirePermission } from "@/modules/shared/infra/permissions";
 import type { RestaurantMember } from "../domain/restaurant-member.entity";
 import { RestaurantMemberRepository } from "../infra/restaurant-member.repository";
 
@@ -26,24 +27,8 @@ export const updateMemberPermissionsUseCase = async (
 	permissions: RestaurantMember["permissions"],
 	authContext: SessionAuthObject,
 ): Promise<RestaurantMember> => {
-	// Validar permissões: admin ou member com permissão de update
-	if (authContext.orgRole !== "admin") {
-		if (!authContext.userId) {
-			throw new PermissionError("User ID is required");
-		}
-
-		const executingMember =
-			await RestaurantMemberRepository.findByRestaurantAndUser(
-				restaurantId,
-				authContext.userId,
-			);
-
-		if (!executingMember || !executingMember.permissions?.restaurants?.update) {
-			throw new PermissionError(
-				"You do not have permission to manage member permissions",
-			);
-		}
-	}
+	// Validar permissões usando helper centralizado
+	await requirePermission(authContext, restaurantId, "restaurants", "update");
 
 	// Validar que o membro existe e pertence ao restaurante
 	const member = await RestaurantMemberRepository.findByIdAndRestaurantId(
