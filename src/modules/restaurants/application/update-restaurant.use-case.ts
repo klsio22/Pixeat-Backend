@@ -1,7 +1,7 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { RestaurantMemberRepository } from "@/modules/restaurant-members/infra/restaurant-member.repository";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
-import { NotFoundError, PermissionError } from "@/modules/shared/infra/errors";
+import { NotFoundError } from "@/modules/shared/infra/errors";
+import { requirePermission } from "@/modules/shared/infra/permissions";
 import type { Restaurant } from "../domain/restaurant.entity";
 import { RestaurantRepository } from "../infra/restaurant.repository";
 import type { UpdateRestaurantInput } from "./restaurant.dto";
@@ -36,23 +36,8 @@ export const updateRestaurantUseCase = async (
 		throw new NotFoundError("Restaurant");
 	}
 
-	// Validar permissões: admin tem acesso total, member precisa ter permissão
-	if (authContext.orgRole !== "admin") {
-		if (!authContext.userId) {
-			throw new PermissionError("User ID is required");
-		}
-
-		const member = await RestaurantMemberRepository.findByRestaurantAndUser(
-			restaurantId,
-			authContext.userId,
-		);
-
-		if (!member || !member.permissions?.restaurants?.update) {
-			throw new PermissionError(
-				"You do not have permission to update restaurants",
-			);
-		}
-	}
+	// Validar permissões usando helper centralizado
+	await requirePermission(authContext, restaurantId, "restaurants", "update");
 
 	const promises: Promise<unknown>[] = [];
 

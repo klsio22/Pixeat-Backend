@@ -164,14 +164,8 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 		"/me",
 		async ({ auth, set }) => {
 			try {
-				// Validar que o restaurante existe antes de deletar
-				await getActiveRestaurant(auth());
-
-				// Deletar organização via Clerk SDK (valida permissões internamente)
-				await deleteRestaurantFromClerkUseCase({
-					clerkOrgId: auth().orgId,
-					authContext: auth(),
-				});
+				// Deletar organização via Clerk SDK (valida permissões e orgId internamente)
+				await deleteRestaurantFromClerkUseCase(auth());
 				return {
 					message:
 						"Restaurant deleted successfully. Database will be updated via webhook.",

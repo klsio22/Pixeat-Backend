@@ -1,5 +1,7 @@
+import type { SessionAuthObject } from "elysia-clerk";
 import type { Operation } from "@/modules/restaurant-members/domain/restaurant-member.entity";
 import { RestaurantMemberRepository } from "@/modules/restaurant-members/infra/restaurant-member.repository";
+import { OrganizationError, PermissionError } from "./errors";
 
 /**
  * Sistema de Autorização simplificado
@@ -9,19 +11,39 @@ import { RestaurantMemberRepository } from "@/modules/restaurant-members/infra/r
  * Admins têm permissão total automaticamente
  */
 
-export interface AuthContext {
-	userId: string;
-	orgId?: string;
-	sessionId?: string;
-	orgRole?: string | null; // 'admin' | 'member' - vem do JWT
-	orgSlug?: string;
-}
-
 /**
  * Verifica se o usuário é admin (baseado no orgRole do JWT)
  */
-export const isAdmin = (auth: AuthContext): boolean => {
+export const isAdmin = (auth: SessionAuthObject): boolean => {
 	return auth.orgRole === "admin";
+};
+
+/**
+ * Garante que há organização ativa
+ * @throws OrganizationError se não houver organização ativa
+ * @returns orgId como string (narrowing)
+ */
+export const ensureActiveOrganization = (
+	orgId: string | null | undefined,
+): string => {
+	if (!orgId) {
+		throw new OrganizationError(
+			"No active organization. Please select a restaurant first.",
+		);
+	}
+	return orgId;
+};
+
+/**
+ * Garante que o usuário é admin
+ * @throws PermissionError se não for admin
+ */
+export const ensureAdmin = (auth: SessionAuthObject): void => {
+	if (!isAdmin(auth)) {
+		throw new PermissionError(
+			"Only organization admins can perform this action",
+		);
+	}
 };
 
 /**
@@ -30,7 +52,7 @@ export const isAdmin = (auth: AuthContext): boolean => {
  * - Member: verifica permissões granulares no banco
  */
 export const hasPermission = async (
-	auth: AuthContext,
+	auth: SessionAuthObject,
 	restaurantId: string,
 	entity: string,
 	operation: Operation,
@@ -38,6 +60,11 @@ export const hasPermission = async (
 	// Admin tem permissão total
 	if (isAdmin(auth)) {
 		return true;
+	}
+
+	// Validar userId presente
+	if (!auth.userId) {
+		return false;
 	}
 
 	// Member precisa verificar permissões granulares
@@ -62,10 +89,10 @@ export const hasPermission = async (
 
 /**
  * Garante que o usuário tem permissão para realizar uma operação
- * @throws Error se não tiver permissão
+ * @throws PermissionError se não tiver permissão
  */
 export const requirePermission = async (
-	auth: AuthContext,
+	auth: SessionAuthObject,
 	restaurantId: string,
 	entity: string,
 	operation: Operation,
@@ -73,16 +100,13 @@ export const requirePermission = async (
 	const allowed = await hasPermission(auth, restaurantId, entity, operation);
 
 	if (!allowed) {
-		throw new Error(`Você não tem permissão para ${operation} em ${entity}`);
+		throw new PermissionError(
+			`You do not have permission to ${operation} ${entity}`,
+		);
 	}
 };
 
 /**
- * Garante que o usuário é admin
- * @throws Error se não for admin
+ * @deprecated Use ensureAdmin instead
  */
-export const requireAdmin = (auth: AuthContext): void => {
-	if (!isAdmin(auth)) {
-		throw new Error("Apenas admins podem realizar esta ação");
-	}
-};
+export const requireAdmin = ensureAdmin;
