@@ -163,20 +163,15 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	// ✅ MVP - Rota essencial: Criar convite para novo membro
 	.post(
 		"/invite",
-		async ({ auth, body, set }) => {
-			try {
-				const restaurant = await getActiveRestaurant(auth());
-
-				// Criar convite via Clerk SDK (valida permissões e existência internamente)
-				const invitation = await inviteMemberUseCase({
-					restaurantId: restaurant.id,
-					inviterClerkUserId: auth().userId,
-					emailAddress: body.emailAddress,
-					role: body.role || "member",
-					redirectUrl: body.redirectUrl,
-					authContext: auth(),
-				});
-				return invitation;
+			async ({ auth, body, set }) => {
+				try {
+					// Criar convite via Clerk SDK (valida permissões e existência internamente)
+					const invitation = await inviteMemberUseCase(auth(), {
+						emailAddress: body.emailAddress,
+						role: body.role || "member",
+						redirectUrl: body.redirectUrl,
+					});
+					return invitation;
 			} catch (error) {
 				if (error instanceof AuthenticationError) {
 					set.status = 401;
@@ -240,15 +235,13 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	.delete(
 		"/:id",
 		async ({ auth, params, set }) => {
-			try {
-				const restaurant = await getActiveRestaurant(auth());
-
-				// Deletar membro via Clerk SDK (valida permissões e existência internamente)
-				await deleteMemberUseCase(params.id, restaurant.id, auth());
-				return {
-					message:
-						"Member deleted successfully. Database will be updated via webhook.",
-				};
+				try {
+					// Deletar membro via Clerk SDK (valida permissões e existência internamente)
+					await deleteMemberUseCase(params.id, auth());
+					return {
+						message:
+							"Member deleted successfully. Database will be updated via webhook.",
+					};
 			} catch (error) {
 				if (error instanceof AuthenticationError) {
 					set.status = 401;

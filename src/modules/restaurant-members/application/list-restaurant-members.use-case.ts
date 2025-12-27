@@ -5,6 +5,7 @@ import type { PaginatedRestaurantMembers } from "./restaurant-member.dto";
 
 /**
  * Use Case: Listar todos os membros de um restaurante
+ * Qualquer membro do restaurante pode visualizar outros membros
  */
 export const listRestaurantMembersUseCase = async (
 	restaurantId: string,
@@ -14,6 +15,7 @@ export const listRestaurantMembersUseCase = async (
 
 /**
  * Use Case: Listar membros com paginação
+ * Qualquer membro do restaurante pode visualizar outros membros
  */
 export const listRestaurantMembersPaginatedUseCase = async (
 	restaurantId: string,
@@ -54,6 +56,7 @@ export const listRestaurantMembersPaginatedUseCase = async (
 
 /**
  * Lista membros filtrados por role específico
+ * Qualquer membro do restaurante pode visualizar outros membros
  */
 export const listRestaurantMembersByRoleUseCase = async (
 	restaurantId: string,
@@ -67,6 +70,7 @@ export const listRestaurantMembersByRoleUseCase = async (
 
 /**
  * Busca um membro específico de um restaurante
+ * Qualquer membro do restaurante pode visualizar outros membros
  * @throws NotFoundError se o membro não existir ou não pertencer ao restaurante
  */
 export const getMemberByIdUseCase = async (

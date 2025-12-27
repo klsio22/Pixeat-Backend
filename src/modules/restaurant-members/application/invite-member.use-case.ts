@@ -1,18 +1,19 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
-import { NotFoundError } from "@/modules/shared/infra/errors";
-import { requirePermission } from "@/modules/shared/infra/permissions";
+import {
+	ensureActiveOrganization,
+	ensureAuthenticated,
+	requirePermission,
+} from "@/modules/shared/infra/permissions";
+import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 
 /**
  * Dados para criar um convite de membro
  */
 export interface InviteMemberInput {
-	restaurantId: string; // UUID do restaurante no DB
-	inviterClerkUserId: string | string | null; // Clerk User ID do usuário convidando
 	emailAddress: string; // Email do convidado
-	role: string; // Role a ser atribuído (owner, admin, manager, staff, member)
+	role: string; // Role a ser atribuído (admin, member, etc.)
 	redirectUrl?: string; // URL de redirecionamento após aceitar
-	authContext: SessionAuthObject; // Contexto de autenticação do usuário
 }
 
 /**
@@ -32,57 +33,37 @@ export interface InviteMemberOutput {
  * o registro de membership no banco de dados
  *
  * Este use case é responsável por:
- * 1. Validar permissões (admin ou member com restaurants.update)
- * 2. Verificar existência do restaurante e usuário convidando
+ * 1. Validar autenticação e organização ativa
+ * 2. Validar permissões (admin ou member com restaurants.create)
  * 3. Criar convite via Clerk SDK
  *
- * @param input - Dados do convite
+ * @param authContext Contexto de autenticação do usuário
+ * @param input Dados do convite (email, role, redirectUrl)
  * @returns Dados do convite criado
- * @throws NotFoundError se restaurante ou usuário convidando não existir
+ * @throws AuthenticationError se usuário não autenticado
+ * @throws OrganizationError se não houver organização ativa
+ * @throws NotFoundError se restaurante não existir
  * @throws PermissionError se usuário não tiver permissão
  */
 export async function inviteMemberUseCase(
+	authContext: SessionAuthObject,
 	input: InviteMemberInput,
 ): Promise<InviteMemberOutput> {
-	// Validar permissões usando helper centralizado
-	await requirePermission(
-		input.authContext,
-		input.restaurantId,
-		"restaurants",
-		"update",
-	);
+	// Validar autenticação e obter userId
+	const inviterUserId = ensureAuthenticated(authContext);
 
-	// Busca o restaurante para obter clerkOrgId
-	const { RestaurantRepository } = await import(
-		"@/modules/restaurants/infra/restaurant.repository"
-	);
+	// Validar organização ativa e obter orgId
+	const orgId = ensureActiveOrganization(authContext.orgId);
 
-	const restaurant = await RestaurantRepository.findById(input.restaurantId);
-	if (!restaurant) {
-		throw new NotFoundError("Restaurant");
-	}
-
-	// Busca o usuário convidando para obter clerkUserId
-	const { UserRepository } = await import(
-		"@/modules/users/infra/user.repository"
-	);
-
-	if (!input.inviterClerkUserId) {
-		throw new NotFoundError("Inviter user ID is required");
-	}
-
-	const inviter = await UserRepository.findByClerkUserId(
-		input.inviterClerkUserId,
-	);
-	if (!inviter) {
-		throw new NotFoundError("User");
-	}
+	// Buscar restaurante e validar permissões (admin ou member com restaurants.create)
+	const restaurant = await getActiveRestaurant(authContext);
+	await requirePermission(authContext, restaurant.id, "restaurants", "create");
 
 	// Cria convite via Clerk SDK
 	const invitation =
 		await clerkClient.organizations.createOrganizationInvitation({
-			organizationId: restaurant.clerkOrgId,
-			inviterUserId: inviter.clerkUserId,
+			organizationId: orgId,
+			inviterUserId: inviterUserId,
 			emailAddress: input.emailAddress,
 			role: input.role,
 			redirectUrl: input.redirectUrl,
