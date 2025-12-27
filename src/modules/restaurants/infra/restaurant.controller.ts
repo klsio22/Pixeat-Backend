@@ -78,14 +78,8 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 		"/me",
 		async ({ auth, body, set }) => {
 			try {
-				const restaurant = await getActiveRestaurant(auth());
-
 				// Atualizar restaurante (valida permissões internamente)
-				const updated = await updateRestaurantUseCase(
-					restaurant.id,
-					body,
-					auth(),
-				);
+				const updated = await updateRestaurantUseCase(auth(), body);
 				return updated;
 			} catch (error) {
 				if (error instanceof AuthenticationError) {

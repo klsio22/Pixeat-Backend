@@ -62,7 +62,6 @@ export type UpdateRestaurantInput = Static<typeof UpdateRestaurantDTO>;
 export const CreateRestaurantDTO = t.Object({
 	name: t.String({ minLength: 2, maxLength: 100 }),
 	slug: t.Optional(t.Nullable(t.String({ minLength: 2, maxLength: 50 }))),
-	createdBy: t.String(), // Clerk User ID
 	email: t.Optional(t.Nullable(t.String({ format: "email" }))),
 	phone: t.Optional(t.String({ pattern: "^\\+55\\d{10,11}$" })),
 	address: t.Optional(t.Nullable(t.Record(t.String(), t.Unknown()))),

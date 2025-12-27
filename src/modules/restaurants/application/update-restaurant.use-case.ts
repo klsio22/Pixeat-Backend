@@ -1,7 +1,10 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import { NotFoundError } from "@/modules/shared/infra/errors";
-import { requirePermission } from "@/modules/shared/infra/permissions";
+import {
+	ensureActiveOrganization,
+	requirePermission,
+} from "@/modules/shared/infra/permissions";
 import type { Restaurant } from "../domain/restaurant.entity";
 import { RestaurantRepository } from "../infra/restaurant.repository";
 import type { UpdateRestaurantInput } from "./restaurant.dto";
@@ -10,34 +13,38 @@ import type { UpdateRestaurantInput } from "./restaurant.dto";
  * Use case para atualizar restaurante
  *
  * Este use case é responsável por:
- * 1. Verificar existência do restaurante
- * 2. Validar permissões do usuário (admin ou member com restaurants.update)
- * 3. Atualizar campos no Clerk (se fornecidos) - name, slug
- * 4. Atualizar campos no banco de dados (se fornecidos) - campos da aplicação
- * 5. Retornar restaurante atualizado
+ * 1. Validar organização ativa
+ * 2. Buscar restaurante pelo orgId do contexto
+ * 3. Validar permissões do usuário (admin ou member com restaurants.update)
+ * 4. Atualizar campos no Clerk (se fornecidos) - name, slug
+ * 5. Atualizar campos no banco de dados (se fornecidos) - campos da aplicação
+ * 6. Retornar restaurante atualizado
  *
  * Nota: Todas as validações de formato são feitas no DTO quando chamado via controller.
  * Este use case foca na orquestração das operações e validação de permissões.
  *
- * @param restaurantId ID interno do restaurante
- * @param input Dados para atualização (campos Clerk e/ou app)
  * @param authContext Contexto de autenticação do usuário
+ * @param input Dados para atualização (campos Clerk e/ou app)
  * @returns Promise<Restaurant> Restaurante atualizado
+ * @throws OrganizationError se não houver organização ativa
  * @throws NotFoundError se restaurante não existir
  * @throws PermissionError se usuário não tiver permissão
  */
 export const updateRestaurantUseCase = async (
-	restaurantId: string,
-	input: UpdateRestaurantInput,
 	authContext: SessionAuthObject,
+	input: UpdateRestaurantInput,
 ): Promise<Restaurant> => {
-	const restaurant = await RestaurantRepository.findById(restaurantId);
+	// Validar organização ativa e obter orgId
+	const orgId = ensureActiveOrganization(authContext.orgId);
+
+	// Buscar restaurante pelo orgId
+	const restaurant = await RestaurantRepository.findByClerkOrgId(orgId);
 	if (!restaurant) {
 		throw new NotFoundError("Restaurant");
 	}
 
 	// Validar permissões usando helper centralizado
-	await requirePermission(authContext, restaurantId, "restaurants", "update");
+	await requirePermission(authContext, restaurant.id, "restaurants", "update");
 
 	const promises: Promise<unknown>[] = [];
 
@@ -48,22 +55,19 @@ export const updateRestaurantUseCase = async (
 		if (input.clerkFields.slug) clerkUpdateData.slug = input.clerkFields.slug;
 
 		promises.push(
-			clerkClient.organizations.updateOrganization(
-				restaurant.clerkOrgId,
-				clerkUpdateData,
-			),
+			clerkClient.organizations.updateOrganization(orgId, clerkUpdateData),
 		);
 	}
 
 	// Atualizar campos do app
 	if (input.appFields && Object.keys(input.appFields).length > 0) {
-		promises.push(RestaurantRepository.update(restaurantId, input.appFields));
+		promises.push(RestaurantRepository.update(restaurant.id, input.appFields));
 	}
 
 	await Promise.all(promises);
 
 	// Buscar restaurante atualizado
-	const updatedRestaurant = await RestaurantRepository.findById(restaurantId);
+	const updatedRestaurant = await RestaurantRepository.findById(restaurant.id);
 	if (!updatedRestaurant) {
 		throw new NotFoundError("Restaurant");
 	}
