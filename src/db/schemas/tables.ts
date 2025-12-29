@@ -21,10 +21,10 @@ export const tables = pgTable(
 	"TABLES",
 	{
 		id: uuid().defaultRandom().primaryKey().notNull(),
-		restaurantId: uuid("restaurant_id"),
-		number: smallint(),
-		capacity: smallint(),
-		status: varchar().default("available"),
+		restaurantId: uuid("restaurant_id").notNull(),
+		number: smallint().notNull(),
+		capacity: smallint().notNull(),
+		status: varchar().default("available").notNull(),
 		location: jsonb(),
 		isActive: boolean("is_active").default(true).notNull(),
 		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
