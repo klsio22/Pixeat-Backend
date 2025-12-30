@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { restaurantMembers } from "@/db/schemas/restaurantMembers";
 import type { RestaurantMember } from "../domain/restaurant-member.entity";
@@ -87,34 +87,108 @@ class RestaurantMemberRepositoryImpl implements IRestaurantMemberRepository {
 		restaurantId: string,
 		limit: number,
 		offset: number,
+		filters?: {
+			name?: string;
+			role?: string;
+			isActive?: boolean;
+		},
 	): Promise<RestaurantMember[]> {
+		const conditions = [
+			eq(restaurantMembers.restaurantId, restaurantId),
+			filters?.isActive !== undefined
+				? eq(restaurantMembers.isActive, filters.isActive)
+				: eq(restaurantMembers.isActive, true),
+		];
+
+		// Filtro por role
+		if (filters?.role) {
+			conditions.push(eq(restaurantMembers.role, filters.role));
+		}
+
+		// Se houver filtro por nome, fazer JOIN com users
+		if (filters?.name) {
+			const { users } = await import("@/db/schemas/users");
+			const membersWithUsers = await db
+				.select({
+					id: restaurantMembers.id,
+					restaurantId: restaurantMembers.restaurantId,
+					userId: restaurantMembers.userId,
+					role: restaurantMembers.role,
+					permissions: restaurantMembers.permissions,
+					isActive: restaurantMembers.isActive,
+					createdAt: restaurantMembers.createdAt,
+					updatedAt: restaurantMembers.updatedAt,
+					clerkMembershipId: restaurantMembers.clerkMembershipId,
+				})
+				.from(restaurantMembers)
+				.innerJoin(users, eq(restaurantMembers.userId, users.id))
+				.where(
+					and(
+						...conditions,
+						sql`LOWER(CONCAT(${users.firstName}, ' ', ${users.lastName})) LIKE LOWER(${"%" + filters.name + "%"})`,
+					),
+				)
+				.limit(limit)
+				.offset(offset);
+
+			return membersWithUsers as RestaurantMember[];
+		}
+
+		// Sem filtro de nome, consulta simples
 		const members = await db
 			.select()
 			.from(restaurantMembers)
-			.where(
-				and(
-					eq(restaurantMembers.restaurantId, restaurantId),
-					eq(restaurantMembers.isActive, true),
-				),
-			)
+			.where(and(...conditions))
 			.limit(limit)
 			.offset(offset);
 
 		return members as RestaurantMember[];
 	}
 
-	async countByRestaurantId(restaurantId: string): Promise<number> {
-		const result = await db
-			.select()
-			.from(restaurantMembers)
-			.where(
-				and(
-					eq(restaurantMembers.restaurantId, restaurantId),
-					eq(restaurantMembers.isActive, true),
-				),
-			);
+	async countByRestaurantId(
+		restaurantId: string,
+		filters?: {
+			name?: string;
+			role?: string;
+			isActive?: boolean;
+		},
+	): Promise<number> {
+		const conditions = [
+			eq(restaurantMembers.restaurantId, restaurantId),
+			filters?.isActive !== undefined
+				? eq(restaurantMembers.isActive, filters.isActive)
+				: eq(restaurantMembers.isActive, true),
+		];
 
-		return result.length;
+		// Filtro por role
+		if (filters?.role) {
+			conditions.push(eq(restaurantMembers.role, filters.role));
+		}
+
+		// Se houver filtro por nome, fazer JOIN com users
+		if (filters?.name) {
+			const { users } = await import("@/db/schemas/users");
+			const result = await db
+				.select({ count: count() })
+				.from(restaurantMembers)
+				.innerJoin(users, eq(restaurantMembers.userId, users.id))
+				.where(
+					and(
+						...conditions,
+						sql`LOWER(CONCAT(${users.firstName}, ' ', ${users.lastName})) LIKE LOWER(${"%" + filters.name + "%"})`,
+					),
+				);
+
+			return result[0]?.count ?? 0;
+		}
+
+		// Sem filtro de nome, contagem simples
+		const result = await db
+			.select({ count: count() })
+			.from(restaurantMembers)
+			.where(and(...conditions));
+
+		return result[0]?.count ?? 0;
 	}
 
 	async findByRestaurantIdAndRole(

@@ -1,6 +1,15 @@
 import { type Static, t } from "elysia";
 
 /**
+ * Filtros para listagem de membros
+ */
+export interface ListMembersFilters {
+	name?: string;
+	role?: string;
+	isActive?: boolean;
+}
+
+/**
  * DTO para retorno de dados de RestaurantMember via API
  */
 export const RestaurantMemberDTO = t.Object({
@@ -73,11 +82,15 @@ export type UpdateRestaurantMemberInput = Static<
 >;
 
 /**
- * DTO para paginação de membros
+ * DTO para paginação e filtros de membros
  */
 export const PaginationQueryDTO = t.Object({
 	page: t.Optional(t.Number({ minimum: 1, default: 1 })),
 	limit: t.Optional(t.Number({ minimum: 1, maximum: 100, default: 10 })),
+	// Filtros
+	name: t.Optional(t.String({ minLength: 1 })),
+	role: t.Optional(t.String()),
+	isActive: t.Optional(t.Boolean()),
 });
 
 export type PaginationQuery = Static<typeof PaginationQueryDTO>;

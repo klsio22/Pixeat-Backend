@@ -1,7 +1,10 @@
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import type { RestaurantMember } from "../domain/restaurant-member.entity";
 import { RestaurantMemberRepository } from "../infra/restaurant-member.repository";
-import type { PaginatedRestaurantMembers } from "./restaurant-member.dto";
+import type {
+	ListMembersFilters,
+	PaginatedRestaurantMembers,
+} from "./restaurant-member.dto";
 
 /**
  * Use Case: Listar todos os membros de um restaurante
@@ -14,13 +17,14 @@ export const listRestaurantMembersUseCase = async (
 };
 
 /**
- * Use Case: Listar membros com paginação
+ * Use Case: Listar membros com paginação e filtros
  * Qualquer membro do restaurante pode visualizar outros membros
  */
 export const listRestaurantMembersPaginatedUseCase = async (
 	restaurantId: string,
 	page = 1,
 	limit = 10,
+	filters?: ListMembersFilters,
 ): Promise<PaginatedRestaurantMembers> => {
 	const offset = (page - 1) * limit;
 
@@ -29,8 +33,9 @@ export const listRestaurantMembersPaginatedUseCase = async (
 			restaurantId,
 			limit,
 			offset,
+			filters,
 		),
-		RestaurantMemberRepository.countByRestaurantId(restaurantId),
+		RestaurantMemberRepository.countByRestaurantId(restaurantId, filters),
 	]);
 
 	const totalPages = Math.ceil(total / limit);
