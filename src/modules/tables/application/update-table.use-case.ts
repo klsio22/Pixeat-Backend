@@ -1,0 +1,67 @@
+import type { SessionAuthObject } from "elysia-clerk";
+import { NotFoundError } from "@/modules/shared/infra/errors";
+import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
+import { TableRepository } from "@/modules/tables/infra/table.repository";
+import type { Table } from "../domain/table.entity";
+import type { UpdateTableInput } from "./table.dto";
+
+/**
+ * Use case para atualizar uma mesa
+ *
+ * Este use case é responsável por:
+ * 1. Validar organização ativa e buscar restaurante
+ * 2. Verificar se mesa existe e pertence ao restaurante
+ * 3. Se mudando o número, validar que não está em uso
+ * 4. Atualizar a mesa no banco de dados
+ *
+ * Regras de negócio:
+ * - Mesa deve pertencer ao restaurante ativo
+ * - Número da mesa deve continuar único por restaurante
+ * - Não pode alterar restaurantId
+ * - updatedAt é atualizado automaticamente
+ *
+ * @param authContext Contexto de autenticação com orgId
+ * @param tableId ID da mesa a ser atualizada
+ * @param data Dados a serem atualizados
+ * @returns Promise<Table> Mesa atualizada
+ * @throws OrganizationError se não houver organização ativa
+ * @throws NotFoundError se restaurante ou mesa não for encontrada
+ * @throws Error se número da mesa já existir
+ */
+export const updateTableUseCase = async (
+	authContext: SessionAuthObject,
+	tableId: string,
+	data: UpdateTableInput,
+): Promise<Table> => {
+	// Validar organização ativa e buscar restaurante
+	const restaurant = await getActiveRestaurant(authContext);
+
+	// Verificar se mesa existe e pertence ao restaurante
+	const existingTable = await TableRepository.findByIdAndRestaurantId(
+		tableId,
+		restaurant.id,
+	);
+
+	if (!existingTable) {
+		throw new NotFoundError("Table");
+	}
+
+	// Se está mudando o número, verificar se não está em uso
+	if (data.number && data.number !== existingTable.number) {
+		const tableWithNumber = await TableRepository.findByRestaurantAndNumber(
+			restaurant.id,
+			data.number,
+		);
+
+		if (tableWithNumber) {
+			throw new Error(
+				`Table number ${data.number} already exists in this restaurant`,
+			);
+		}
+	}
+
+	// Atualizar mesa
+	const updatedTable = await TableRepository.update(tableId, data);
+
+	return updatedTable;
+};

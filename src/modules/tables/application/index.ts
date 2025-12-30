@@ -1,4 +1,5 @@
 export { createTableUseCase } from "./create-table.use-case";
+export { deleteTableUseCase } from "./delete-table.use-case";
 export type {
 	ListTablesFilters,
 	ListTablesPagination,
@@ -7,3 +8,4 @@ export type {
 export { listTablesUseCase } from "./list-tables.use-case";
 export type { CreateTableInput, UpdateTableInput } from "./table.dto";
 export { CreateTableDTO, UpdateTableDTO } from "./table.dto";
+export { updateTableUseCase } from "./update-table.use-case";
