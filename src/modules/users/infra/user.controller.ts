@@ -1,9 +1,6 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
-import {
-	AuthenticationError,
-	NotFoundError,
-} from "@/modules/shared/infra/errors";
+import { errorHandler } from "@/modules/shared/infra/error-handler.middleware";
 import { deleteUserFromClerkUseCase } from "../application/delete-user-from-clerk.use-case";
 import { getUserByClerkIdUseCase } from "../application/get-user-by-clerk-id.use-case";
 import { updateUserProfileUseCase } from "../application/update-user-profile.use-case";
@@ -20,24 +17,12 @@ import { UserSchema } from "../domain/user.entity";
  */
 export const UserController = new Elysia({ prefix: "/users" })
 	.use(authPlugin)
+	.use(errorHandler)
 	// ✅ MVP - Rota essencial: Obter perfil do usuário autenticado
 	.get(
 		"/me",
-		async ({ auth, set }) => {
-			try {
-				// Buscar usuário (validações e autenticação na use-case)
-				return await getUserByClerkIdUseCase(auth());
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				throw error;
-			}
+		async ({ auth }) => {
+			return await getUserByClerkIdUseCase(auth());
 		},
 		{
 			response: {
@@ -60,22 +45,8 @@ export const UserController = new Elysia({ prefix: "/users" })
 	// ✅ MVP - Rota essencial: Atualizar perfil do usuário autenticado
 	.patch(
 		"/me",
-		async ({ auth, body, set }) => {
-			try {
-				// Atualizar perfil (validações e autenticação na use-case)
-				return await updateUserProfileUseCase(auth(), body);
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				console.error("Error updating user profile:", error);
-				throw error;
-			}
+		async ({ auth, body }) => {
+			return await updateUserProfileUseCase(auth(), body);
 		},
 		{
 			body: UpdateUserProfileDTO,
@@ -119,26 +90,12 @@ export const UserController = new Elysia({ prefix: "/users" })
 	// ✅ MVP - Rota essencial: Deletar conta do usuário autenticado
 	.delete(
 		"/me",
-		async ({ auth, set }) => {
-			try {
-				// Deletar usuário via Clerk SDK (validações na use-case)
-				await deleteUserFromClerkUseCase(auth());
-				return {
-					message:
-						"User account deleted successfully. Database will be updated via webhook.",
-				};
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				console.error("Error deleting user:", error);
-				throw error;
-			}
+		async ({ auth }) => {
+			await deleteUserFromClerkUseCase(auth());
+			return {
+				message:
+					"User account deleted successfully. Database will be updated via webhook.",
+			};
 		},
 		{
 			response: {

@@ -1,11 +1,6 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
-import {
-	AuthenticationError,
-	NotFoundError,
-	OrganizationError,
-	PermissionError,
-} from "@/modules/shared/infra/errors";
+import { errorHandler } from "@/modules/shared/infra/error-handler.middleware";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import {
 	deleteMemberUseCase,
@@ -35,39 +30,21 @@ import { RestaurantMemberEntity } from "../domain/restaurant-member.entity";
  */
 export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	.use(authPlugin)
+	.use(errorHandler)
 	// ✅ MVP - Rota essencial: Listar membros do restaurante ativo (com paginação)
 	.get(
 		"/",
-		async ({ auth, set, query }) => {
-			try {
-				const restaurant = await getActiveRestaurant(auth());
+		async ({ auth, query }) => {
+			const restaurant = await getActiveRestaurant(auth());
 
-				// Extrair parâmetros de paginação
-				const page = query.page ?? 1;
-				const limit = query.limit ?? 10;
+			const page = query.page ?? 1;
+			const limit = query.limit ?? 10;
 
-				// Listar membros com paginação
-				return await listRestaurantMembersPaginatedUseCase(
-					restaurant.id,
-					page,
-					limit,
-				);
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				console.error("Error listing members:", error);
-				throw error;
-			}
+			return await listRestaurantMembersPaginatedUseCase(
+				restaurant.id,
+				page,
+				limit,
+			);
 		},
 		{
 			query: PaginationQueryDTO,
@@ -98,39 +75,20 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	// ✅ MVP - Rota essencial: Obter detalhes de um membro específico
 	.get(
 		"/:id",
-		async ({ auth, params, set }) => {
-			try {
-				const restaurant = await getActiveRestaurant(auth());
+		async ({ auth, params }) => {
+			const restaurant = await getActiveRestaurant(auth());
 
-				// Buscar membro específico (lança NotFoundError se não existir)
-				const member = await getMemberByIdUseCase(params.id, restaurant.id);
+			const member = await getMemberByIdUseCase(params.id, restaurant.id);
 
-				// Mapear para DTO (createdAt como string)
-				return {
-					id: member.id,
-					restaurantId: member.restaurantId,
-					userId: member.userId,
-					role: member.role,
-					permissions: member.permissions,
-					isActive: member.isActive,
-					createdAt: member.createdAt.toISOString(),
-				};
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				console.error("Error fetching member:", error);
-				throw error;
-			}
+			return {
+				id: member.id,
+				restaurantId: member.restaurantId,
+				userId: member.userId,
+				role: member.role,
+				permissions: member.permissions,
+				isActive: member.isActive,
+				createdAt: member.createdAt.toISOString(),
+			};
 		},
 		{
 			params: t.Object({
@@ -163,35 +121,12 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	// ✅ MVP - Rota essencial: Criar convite para novo membro
 	.post(
 		"/invite",
-		async ({ auth, body, set }) => {
-			try {
-				// Criar convite via Clerk SDK (valida permissões e existência internamente)
-				const invitation = await inviteMemberUseCase(auth(), {
-					emailAddress: body.emailAddress,
-					role: body.role || "member",
-					redirectUrl: body.redirectUrl,
-				});
-				return invitation;
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				if (error instanceof PermissionError) {
-					set.status = 403;
-					return { message: error.message };
-				}
-				console.error("Error creating invitation:", error);
-				throw error;
-			}
+		async ({ auth, body }) => {
+			return await inviteMemberUseCase(auth(), {
+				emailAddress: body.emailAddress,
+				role: body.role || "member",
+				redirectUrl: body.redirectUrl,
+			});
 		},
 		{
 			body: t.Object({
@@ -234,34 +169,12 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	// ✅ MVP - Rota essencial: Remover membro do restaurante
 	.delete(
 		"/:id",
-		async ({ auth, params, set }) => {
-			try {
-				// Deletar membro via Clerk SDK (valida permissões e existência internamente)
-				await deleteMemberUseCase(params.id, auth());
-				return {
-					message:
-						"Member deleted successfully. Database will be updated via webhook.",
-				};
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				if (error instanceof PermissionError) {
-					set.status = 403;
-					return { message: error.message };
-				}
-				console.error("Error deleting member:", error);
-				throw error;
-			}
+		async ({ auth, params }) => {
+			await deleteMemberUseCase(params.id, auth());
+			return {
+				message:
+					"Member deleted successfully. Database will be updated via webhook.",
+			};
 		},
 		{
 			params: t.Object({
@@ -298,38 +211,15 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	// ✅ MVP - Rota essencial: Atualizar permissões de um membro (admin ou com permissão)
 	.patch(
 		"/:id/permissions",
-		async ({ auth, params, body, set }) => {
-			try {
-				const restaurant = await getActiveRestaurant(auth());
+		async ({ auth, params, body }) => {
+			const restaurant = await getActiveRestaurant(auth());
 
-				// Atualizar permissões (valida permissões e existência internamente)
-				const updatedMember = await updateMemberPermissionsUseCase(
-					params.id,
-					restaurant.id,
-					body.permissions,
-					auth(),
-				);
-				return updatedMember;
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				if (error instanceof PermissionError) {
-					set.status = 403;
-					return { message: error.message };
-				}
-				console.error("Error updating member permissions:", error);
-				throw error;
-			}
+			return await updateMemberPermissionsUseCase(
+				params.id,
+				restaurant.id,
+				body.permissions,
+				auth(),
+			);
 		},
 		{
 			params: t.Object({

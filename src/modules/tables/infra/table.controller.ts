@@ -1,10 +1,6 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
-import {
-	AuthenticationError,
-	NotFoundError,
-	OrganizationError,
-} from "@/modules/shared/infra/errors";
+import { errorHandler } from "@/modules/shared/infra/error-handler.middleware";
 import {
 	CreateTableDTO,
 	createTableUseCase,
@@ -28,45 +24,29 @@ import { TableEntity } from "../domain/table.entity";
  */
 export const TableController = new Elysia({ prefix: "/tables" })
 	.use(authPlugin)
+	.use(errorHandler)
 	// ✅ MVP - Rota essencial: Listar mesas do restaurante ativo (com paginação e filtros)
 	.get(
 		"/",
-		async ({ auth, set, query }) => {
-			try {
-				const page = query.page ?? 1;
-				const limit = query.limit ?? 10;
+		async ({ auth, query }) => {
+			const page = query.page ?? 1;
+			const limit = query.limit ?? 10;
 
-				// Extrair filtros
-				const filters: {
-					status?: "available" | "occupied" | "reserved" | "maintenance";
-					zone?: string;
-				} = {};
+			// Extrair filtros
+			const filters: {
+				status?: "available" | "occupied" | "reserved" | "maintenance";
+				zone?: string;
+			} = {};
 
-				if (query.status) filters.status = query.status;
-				if (query.zone) filters.zone = query.zone;
+			if (query.status) filters.status = query.status;
+			if (query.zone) filters.zone = query.zone;
 
-				// Listar mesas com paginação e filtros
-				return await listTablesUseCase(
-					auth(),
-					{ page, limit },
-					Object.keys(filters).length > 0 ? filters : undefined,
-				);
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				console.error("Error listing tables:", error);
-				throw error;
-			}
+			// Listar mesas com paginação e filtros
+			return await listTablesUseCase(
+				auth(),
+				{ page, limit },
+				Object.keys(filters).length > 0 ? filters : undefined,
+			);
 		},
 		{
 			query: t.Object({
@@ -108,25 +88,8 @@ export const TableController = new Elysia({ prefix: "/tables" })
 	// ✅ MVP - Rota essencial: Obter detalhes de uma mesa específica
 	.get(
 		"/:id",
-		async ({ auth, params, set }) => {
-			try {
-				return await getTableByIdUseCase(auth(), params.id);
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				console.error("Error fetching table:", error);
-				throw error;
-			}
+		async ({ auth, params }) => {
+			return await getTableByIdUseCase(auth(), params.id);
 		},
 		{
 			params: t.Object({
@@ -149,33 +112,8 @@ export const TableController = new Elysia({ prefix: "/tables" })
 	// ✅ MVP - Rota essencial: Criar nova mesa
 	.post(
 		"/",
-		async ({ auth, body, set }) => {
-			try {
-				const table = await createTableUseCase(auth(), body);
-				return table;
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				if (
-					error instanceof Error &&
-					error.message.includes("already exists")
-				) {
-					set.status = 409;
-					return { message: error.message };
-				}
-				console.error("Error creating table:", error);
-				throw error;
-			}
+		async ({ auth, body }) => {
+			return await createTableUseCase(auth(), body);
 		},
 		{
 			body: CreateTableDTO,
@@ -198,33 +136,8 @@ export const TableController = new Elysia({ prefix: "/tables" })
 	// ✅ MVP - Rota essencial: Atualizar mesa
 	.patch(
 		"/:id",
-		async ({ auth, params, body, set }) => {
-			try {
-				const table = await updateTableUseCase(auth(), params.id, body);
-				return table;
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				if (
-					error instanceof Error &&
-					error.message.includes("already exists")
-				) {
-					set.status = 409;
-					return { message: error.message };
-				}
-				console.error("Error updating table:", error);
-				throw error;
-			}
+		async ({ auth, params, body }) => {
+			return await updateTableUseCase(auth(), params.id, body);
 		},
 		{
 			params: t.Object({
@@ -249,26 +162,9 @@ export const TableController = new Elysia({ prefix: "/tables" })
 	// ✅ MVP - Rota essencial: Deletar mesa (soft delete)
 	.delete(
 		"/:id",
-		async ({ auth, params, set }) => {
-			try {
-				await deleteTableUseCase(auth(), params.id);
-				return { message: "Table deleted successfully" };
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				console.error("Error deleting table:", error);
-				throw error;
-			}
+		async ({ auth, params }) => {
+			await deleteTableUseCase(auth(), params.id);
+			return { message: "Table deleted successfully" };
 		},
 		{
 			params: t.Object({

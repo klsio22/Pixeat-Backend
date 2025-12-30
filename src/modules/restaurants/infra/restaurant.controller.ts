@@ -1,11 +1,6 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
-import {
-	AuthenticationError,
-	NotFoundError,
-	OrganizationError,
-	PermissionError,
-} from "@/modules/shared/infra/errors";
+import { errorHandler } from "@/modules/shared/infra/error-handler.middleware";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import {
 	deleteRestaurantFromClerkUseCase,
@@ -24,29 +19,12 @@ import { RestaurantEntity } from "../domain/restaurant.entity";
  */
 export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	.use(authPlugin)
+	.use(errorHandler)
 	// ✅ MVP - Rota essencial: Obter restaurante ativo do usuário autenticado
 	.get(
 		"/me",
-		async ({ auth, set }) => {
-			try {
-				const restaurant = await getActiveRestaurant(auth());
-				return restaurant;
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				console.error("Error fetching restaurant:", error);
-				throw error;
-			}
+		async ({ auth }) => {
+			return await getActiveRestaurant(auth());
 		},
 		{
 			response: {
@@ -76,31 +54,8 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	// ✅ MVP - Rota essencial: Atualizar restaurante do usuário autenticado
 	.patch(
 		"/me",
-		async ({ auth, body, set }) => {
-			try {
-				// Atualizar restaurante (valida permissões internamente)
-				const updated = await updateRestaurantUseCase(auth(), body);
-				return updated;
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				if (error instanceof PermissionError) {
-					set.status = 403;
-					return { message: error.message };
-				}
-				console.error("Error updating restaurant:", error);
-				throw error;
-			}
+		async ({ auth, body }) => {
+			return await updateRestaurantUseCase(auth(), body);
 		},
 		{
 			body: UpdateRestaurantDTO,
@@ -156,34 +111,12 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	// ✅ MVP - Rota essencial: Deletar restaurante ativo (somente admin)
 	.delete(
 		"/me",
-		async ({ auth, set }) => {
-			try {
-				// Deletar organização via Clerk SDK (valida permissões e orgId internamente)
-				await deleteRestaurantFromClerkUseCase(auth());
-				return {
-					message:
-						"Restaurant deleted successfully. Database will be updated via webhook.",
-				};
-			} catch (error) {
-				if (error instanceof AuthenticationError) {
-					set.status = 401;
-					return { message: error.message };
-				}
-				if (error instanceof OrganizationError) {
-					set.status = 400;
-					return { message: error.message };
-				}
-				if (error instanceof PermissionError) {
-					set.status = 403;
-					return { message: error.message };
-				}
-				if (error instanceof NotFoundError) {
-					set.status = 404;
-					return { message: error.message };
-				}
-				console.error("Error deleting restaurant:", error);
-				throw error;
-			}
+		async ({ auth }) => {
+			await deleteRestaurantFromClerkUseCase(auth());
+			return {
+				message:
+					"Restaurant deleted successfully. Database will be updated via webhook.",
+			};
 		},
 		{
 			response: {
