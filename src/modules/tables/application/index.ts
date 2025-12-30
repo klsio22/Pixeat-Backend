@@ -1,5 +1,6 @@
 export { createTableUseCase } from "./create-table.use-case";
 export { deleteTableUseCase } from "./delete-table.use-case";
+export { getTableByIdUseCase } from "./get-table-by-id.use-case";
 export type {
 	ListTablesFilters,
 	ListTablesPagination,
