@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { createRestaurantFromClerkUseCase } from "../../src/modules/restaurants/application/create-restaurant-from-clerk.use-case";
 import { deleteRestaurantFromClerkUseCase } from "../../src/modules/restaurants/application/delete-restaurant-from-clerk.use-case";
 import { getRestaurantByClerkOrgIdUseCase } from "../../src/modules/restaurants/application/get-restaurant-by-clerk-org-id.use-case";
-import { createMockAuthContext } from "../helpers/auth.helper";
+import { createMockAuthContext, getTestUserId } from "../helpers/auth.helper";
 
 /**
  * Testes de integração de Restaurants usando Use Cases
@@ -17,15 +17,15 @@ import { createMockAuthContext } from "../helpers/auth.helper";
  * - Clerk API configurada (CLERK_SECRET_KEY)
  * - Database disponível
  * - Webhook configurado e acessível
+ * - CLERK_TEST_TOKEN com userId válido no Clerk
  * - Estes testes são LENTOS (aguardam webhook)
- * - Usuário de teste deve existir no Clerk
  *
  * Para rodar apenas testes de integração:
  * bun test test/restaurants/restaurants.webhooks.test.ts
  */
 describe("Restaurant Use Cases Integration", () => {
-	// Clerk User ID do usuário de teste (não o UUID do database)
-	const CLERK_TEST_USER_ID = process.env.CLERK_TEST_USER_ID || "user_35AVFan06rbkC9GsB4iggeCfQBj";
+	// Clerk User ID extraído do token de teste
+	const CLERK_TEST_USER_ID = getTestUserId();
 	const testRestaurantSlug = `test-restaurant-${Date.now()}`;
 	let createdClerkOrgId: string | null = null;
 

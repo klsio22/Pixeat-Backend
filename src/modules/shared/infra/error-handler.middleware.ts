@@ -39,7 +39,7 @@ export const errorHandler = new Elysia({ name: "error-handler" }).onError(
 
 		// Erros de organização/restaurante
 		if (error instanceof OrganizationError) {
-			set.status = 400;
+			set.status = 401;
 			return { message: error.message };
 		}
 

@@ -1,6 +1,7 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import type { Operation } from "@/modules/restaurant-members/domain/restaurant-member.entity";
 import { RestaurantMemberRepository } from "@/modules/restaurant-members/infra/restaurant-member.repository";
+import { UserRepository } from "@/modules/users/infra/user.repository";
 import {
 	AuthenticationError,
 	OrganizationError,
@@ -17,11 +18,13 @@ import {
 
 /**
  * Garante que o usuário está autenticado
- * @throws AuthenticationError se userId não estiver presente
+ * @throws AuthenticationError se auth for undefined ou userId não estiver presente
  * @returns userId como string (narrowing)
  */
-export const ensureAuthenticated = (auth: SessionAuthObject): string => {
-	if (!auth.userId) {
+export const ensureAuthenticated = (
+	auth: SessionAuthObject | undefined | null,
+): string => {
+	if (!auth || !auth.userId) {
 		throw new AuthenticationError();
 	}
 	return auth.userId;
@@ -30,8 +33,8 @@ export const ensureAuthenticated = (auth: SessionAuthObject): string => {
 /**
  * Verifica se o usuário é admin (baseado no orgRole do JWT)
  */
-export const isAdmin = (auth: SessionAuthObject): boolean => {
-	return auth.orgRole === "admin";
+export const isAdmin = (auth: SessionAuthObject | undefined | null): boolean => {
+	return auth?.orgRole === "admin";
 };
 
 /**
@@ -52,9 +55,15 @@ export const ensureActiveOrganization = (
 
 /**
  * Garante que o usuário é admin
+ * @throws AuthenticationError se auth for undefined
  * @throws PermissionError se não for admin
  */
-export const ensureAdmin = (auth: SessionAuthObject): void => {
+export const ensureAdmin = (
+	auth: SessionAuthObject | undefined | null,
+): void => {
+	if (!auth || !auth.userId) {
+		throw new AuthenticationError();
+	}
 	if (!isAdmin(auth)) {
 		throw new PermissionError(
 			"Only organization admins can perform this action",
@@ -66,27 +75,37 @@ export const ensureAdmin = (auth: SessionAuthObject): void => {
  * Verifica se o usuário tem permissão para realizar uma operação
  * - Admin: sempre retorna true
  * - Member: verifica permissões granulares no banco
+ * 
+ * NOTA: auth.userId é o Clerk User ID, mas a tabela RESTAURANT_MEMBERS.user_id
+ * é o UUID interno da tabela USERS. Por isso, primeiro buscamos o usuário pelo
+ * clerkUserId para obter o id interno.
  */
 export const hasPermission = async (
-	auth: SessionAuthObject,
+	auth: SessionAuthObject | undefined | null,
 	restaurantId: string,
 	entity: string,
 	operation: Operation,
 ): Promise<boolean> => {
+	// Validar auth e userId presente
+	if (!auth || !auth.userId) {
+		return false;
+	}
+
 	// Admin tem permissão total
 	if (isAdmin(auth)) {
 		return true;
 	}
 
-	// Validar userId presente
-	if (!auth.userId) {
+	// Buscar usuário pelo clerk_user_id para obter o id interno (UUID)
+	const user = await UserRepository.findByClerkUserId(auth.userId);
+	if (!user) {
 		return false;
 	}
 
 	// Member precisa verificar permissões granulares
 	const member = await RestaurantMemberRepository.findByRestaurantAndUser(
 		restaurantId,
-		auth.userId,
+		user.id, // Usar o UUID interno, não o clerk_user_id
 	);
 
 	if (!member || !member.permissions) {
@@ -105,14 +124,19 @@ export const hasPermission = async (
 
 /**
  * Garante que o usuário tem permissão para realizar uma operação
+ * @throws AuthenticationError se auth for undefined
  * @throws PermissionError se não tiver permissão
  */
 export const requirePermission = async (
-	auth: SessionAuthObject,
+	auth: SessionAuthObject | undefined | null,
 	restaurantId: string,
 	entity: string,
 	operation: Operation,
 ): Promise<void> => {
+	if (!auth || !auth.userId) {
+		throw new AuthenticationError();
+	}
+
 	const allowed = await hasPermission(auth, restaurantId, entity, operation);
 
 	if (!allowed) {

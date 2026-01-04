@@ -1,6 +1,6 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { getRestaurantByClerkOrgIdUseCase } from "@/modules/restaurants/application";
-import { NotFoundError, OrganizationError } from "./errors";
+import { AuthenticationError, NotFoundError, OrganizationError } from "./errors";
 
 /**
  * Helper para obter restaurante ativo do contexto de autenticação
@@ -8,10 +8,18 @@ import { NotFoundError, OrganizationError } from "./errors";
  *
  * @param authContext - Contexto de autenticação do Clerk (resultado de auth())
  * @returns Restaurant entity
+ * @throws AuthenticationError se authContext for undefined (token inválido)
  * @throws OrganizationError se não houver orgId ativo
  * @throws NotFoundError se restaurante não for encontrado
  */
-export async function getActiveRestaurant(authContext: SessionAuthObject) {
+export async function getActiveRestaurant(
+	authContext: SessionAuthObject | undefined | null,
+) {
+	// Verificar se authContext existe (token válido)
+	if (!authContext || !authContext.userId) {
+		throw new AuthenticationError();
+	}
+
 	const orgId = authContext.orgId;
 
 	if (!orgId) {

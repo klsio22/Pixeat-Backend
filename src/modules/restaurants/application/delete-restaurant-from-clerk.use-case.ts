@@ -22,8 +22,8 @@ import {
 export const deleteRestaurantFromClerkUseCase = async (
 	authContext: SessionAuthObject,
 ): Promise<boolean> => {
-	ensureAdmin(authContext);
 	const validOrgId = ensureActiveOrganization(authContext.orgId);
+	ensureAdmin(authContext);
 
 	await clerkClient.organizations.deleteOrganization(validOrgId);
 	return true;
