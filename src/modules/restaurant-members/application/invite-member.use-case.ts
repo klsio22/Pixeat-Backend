@@ -57,7 +57,7 @@ export async function inviteMemberUseCase(
 
 	// Buscar restaurante e validar permissões (admin ou member com restaurants.create)
 	const restaurant = await getActiveRestaurant(authContext);
-	await requirePermission(authContext, restaurant.id, "restaurants", "create");
+	await requirePermission(authContext, restaurant.id, "restaurantMembers", "create");
 
 	// Cria convite via Clerk SDK
 	const invitation =

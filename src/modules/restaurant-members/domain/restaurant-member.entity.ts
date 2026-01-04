@@ -1,4 +1,5 @@
 import { type Static, t } from "elysia";
+import { restaurantMembers } from '../../../db/schemas/restaurantMembers';
 
 /**
  * Entidade RestaurantMember seguindo Domain-Driven Design
@@ -11,15 +12,6 @@ import { type Static, t } from "elysia";
  * Campos gerenciados pela Aplicação:
  * - permissions: Permissões granulares por entidade e operação (JSONB)
  * - isActive: Flag de ativação (soft delete)
- *
- * Estrutura de permissions:
- * {
- *   restaurants: { update: true, delete: false },
- *   menuItems: { create: true, update: true, delete: false },
- *   orders: { create: true, update: true, delete: false },
- *   tables: { create: true, update: true, delete: false },
- *   // ... outras entidades
- * }
  *
  * Nota: Clerk não expõe API direta para criar/deletar memberships.
  * Memberships são criados via:
@@ -88,6 +80,13 @@ export const RestaurantMemberEntity = t.Object({
 					delete: t.Boolean(),
 				}),
 			),
+			restaurantMembers: t.Optional(
+				t.Object({
+					create: t.Boolean(),
+					update: t.Boolean(),
+					delete: t.Boolean(),
+				}),
+			),
 		}),
 	),
 	isActive: t.Boolean({ default: true }),
@@ -114,6 +113,7 @@ export const DEFAULT_MEMBER_PERMISSIONS = {
 	tables: { create: false, update: false, delete: false },
 	qrCodes: { create: false, update: false, delete: false },
 	reservations: { create: true, update: true, delete: false },
+	restaurantMembers: { create: false, update: false, delete: false },
 } as const;
 
 /**
@@ -127,6 +127,7 @@ export const DEFAULT_ADMIN_PERMISSIONS = {
 	tables: { create: true, update: true, delete: true },
 	qrCodes: { create: true, update: true, delete: true },
 	reservations: { create: true, update: true, delete: true },
+	restaurantMembers: { create: true, update: true, delete: true },
 } as const;
 
 /**
