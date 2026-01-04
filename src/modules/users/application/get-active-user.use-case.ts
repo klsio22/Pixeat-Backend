@@ -17,7 +17,7 @@ import { UserRepository } from "../infra/user.repository";
  * @throws AuthenticationError se usuário não autenticado
  * @throws NotFoundError se usuário não for encontrado
  */
-export const getUserByClerkIdUseCase = async (
+export const getActiveUserUseCase = async (
 	authContext: SessionAuthObject,
 ): Promise<User> => {
 	// Validar autenticação usando helper centralizado

@@ -1,7 +1,7 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
 import { deleteUserFromClerkUseCase } from "../application/delete-user-from-clerk.use-case";
-import { getUserByClerkIdUseCase } from "../application/get-user-by-clerk-id.use-case";
+import { getActiveUserUseCase } from "../application/get-active-user.use-case";
 import { updateUserProfileUseCase } from "../application/update-user-profile.use-case";
 import { UpdateUserProfileDTO } from "../application/user.dto";
 import { UserSchema } from "../domain/user.entity";
@@ -20,7 +20,7 @@ export const UserController = new Elysia({ prefix: "/users" })
 	.get(
 		"/me",
 		async ({ auth }) => {
-			return await getUserByClerkIdUseCase(auth());
+			return await getActiveUserUseCase(auth());
 		},
 		{
 			response: {

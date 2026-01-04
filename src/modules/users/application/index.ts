@@ -12,11 +12,10 @@
 export { createUserFromClerkUseCase } from "./create-user-from-clerk.use-case";
 
 // ========== DELETE OPERATIONS (Clerk SDK - Testes) ==========
-export type { DeleteUserFromClerkInput } from "./delete-user-from-clerk.use-case";
 export { deleteUserFromClerkUseCase } from "./delete-user-from-clerk.use-case";
 
 // ========== READ OPERATIONS ==========
-export { getUserByClerkIdUseCase } from "./get-user-by-clerk-id.use-case";
+export { getActiveUserUseCase } from "./get-active-user.use-case";
 export { getUserByEmailUseCase } from "./get-user-by-email.use-case";
 
 // ========== UPDATE OPERATIONS ==========

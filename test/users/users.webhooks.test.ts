@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { createUserFromClerkUseCase } from "../../src/modules/users/application/create-user-from-clerk.use-case";
 import { deleteUserFromClerkUseCase } from "../../src/modules/users/application/delete-user-from-clerk.use-case";
-import { getUserByClerkIdUseCase } from "../../src/modules/users/application/get-user-by-clerk-id.use-case";
+import { getActiveUserUseCase } from "../../src/modules/users/application/get-active-user.use-case";
 import { getUserByEmailUseCase } from "../../src/modules/users/application/get-user-by-email.use-case";
 import { createMockAuthContext } from "../helpers/auth.helper";
 
@@ -77,7 +77,7 @@ describe("User Use Cases Integration", () => {
 
 				for (let i = 0; i < maxRetries; i++) {
 					try {
-						dbUser = await getUserByClerkIdUseCase(
+						dbUser = await getActiveUserUseCase(
 							createMockAuthContext(user.clerkUserId),
 						);
 						console.log(`✅ User synced to DB after ${i + 1} attempts`);
@@ -109,7 +109,7 @@ describe("User Use Cases Integration", () => {
 					throw new Error("User not created in previous test");
 				}
 
-				const dbUser = await getUserByClerkIdUseCase(
+				const dbUser = await getActiveUserUseCase(
 					createMockAuthContext(createdClerkUserId),
 				);
 
@@ -143,7 +143,7 @@ describe("User Use Cases Integration", () => {
 				}
 
 				// 1. Confirmar que usuário existe no DB antes de deletar
-				const dbUser = await getUserByClerkIdUseCase(
+				const dbUser = await getActiveUserUseCase(
 					createMockAuthContext(createdClerkUserId),
 				);
 
@@ -160,7 +160,7 @@ describe("User Use Cases Integration", () => {
 
 				for (let i = 0; i < maxRetries; i++) {
 					try {
-						await getUserByClerkIdUseCase(
+						await getActiveUserUseCase(
 							createMockAuthContext(createdClerkUserId),
 						);
 						// Se chegou aqui, usuário ainda existe
@@ -206,7 +206,7 @@ describe("User Use Cases Integration", () => {
 				// Pode ou não estar sincronizado ainda
 				let dbUser = null;
 				try {
-					dbUser = await getUserByClerkIdUseCase(
+					dbUser = await getActiveUserUseCase(
 						createMockAuthContext(user.clerkUserId),
 					);
 				} catch {
