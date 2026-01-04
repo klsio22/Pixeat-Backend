@@ -1,6 +1,5 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
-import { errorHandler } from "@/modules/shared/infra/error-handler.middleware";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import {
 	deleteMemberUseCase,
@@ -30,7 +29,6 @@ import { RestaurantMemberEntity } from "../domain/restaurant-member.entity";
  */
 export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	.use(authPlugin)
-	.use(errorHandler)
 	// ✅ MVP - Rota essencial: Listar membros do restaurante ativo (com paginação)
 	.get(
 		"/",

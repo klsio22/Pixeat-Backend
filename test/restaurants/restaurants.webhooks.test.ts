@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { createRestaurantFromClerkUseCase } from "../../src/modules/restaurants/application/create-restaurant-from-clerk.use-case";
 import { deleteRestaurantFromClerkUseCase } from "../../src/modules/restaurants/application/delete-restaurant-from-clerk.use-case";
 import { getRestaurantByClerkOrgIdUseCase } from "../../src/modules/restaurants/application/get-restaurant-by-clerk-org-id.use-case";
+import { createMockAuthContext } from "../helpers/auth.helper";
 
 /**
  * Testes de integração de Restaurants usando Use Cases
@@ -24,8 +25,7 @@ import { getRestaurantByClerkOrgIdUseCase } from "../../src/modules/restaurants/
  */
 describe("Restaurant Use Cases Integration", () => {
 	// Clerk User ID do usuário de teste (não o UUID do database)
-	const CLERK_TEST_USER_ID =
-		process.env.CLERK_TEST_USER_ID || "user_35AVFan06rbkC9GsB4iggeCfQBj";
+	const CLERK_TEST_USER_ID = process.env.CLERK_TEST_USER_ID || "user_35AVFan06rbkC9GsB4iggeCfQBj";
 	const testRestaurantSlug = `test-restaurant-${Date.now()}`;
 	let createdClerkOrgId: string | null = null;
 
@@ -33,9 +33,9 @@ describe("Restaurant Use Cases Integration", () => {
 	afterAll(async () => {
 		if (createdClerkOrgId) {
 			try {
-				await deleteRestaurantFromClerkUseCase({
-					clerkOrgId: createdClerkOrgId,
-				});
+				await deleteRestaurantFromClerkUseCase(
+					createMockAuthContext(CLERK_TEST_USER_ID, createdClerkOrgId, "admin"),
+				);
 				console.log(`✅ Cleanup: Deleted test restaurant ${createdClerkOrgId}`);
 			} catch (err) {
 				console.warn("⚠️ Cleanup failed:", err);
@@ -55,11 +55,13 @@ describe("Restaurant Use Cases Integration", () => {
 				>;
 
 				try {
-					restaurant = await createRestaurantFromClerkUseCase({
-						name: "Integration Test Restaurant",
-						slug: testRestaurantSlug,
-						createdBy: CLERK_TEST_USER_ID, // Deve ser Clerk User ID
-					});
+					restaurant = await createRestaurantFromClerkUseCase(
+						createMockAuthContext(CLERK_TEST_USER_ID),
+						{
+							name: "Integration Test Restaurant",
+							slug: testRestaurantSlug,
+						},
+					);
 				} catch (error: unknown) {
 					console.error("❌ Use case error:", error);
 					throw error;
@@ -68,7 +70,7 @@ describe("Restaurant Use Cases Integration", () => {
 				expect(restaurant).toBeDefined();
 				expect(restaurant.id).toBeDefined();
 				expect(restaurant.clerkOrgId).toBeDefined();
-				createdClerkOrgId = restaurant.clerkOrgId;
+				createdClerkOrgId = restaurant.clerkOrgId ?? null;
 
 				console.log(`✅ Restaurant created: ${restaurant.id}`);
 				console.log(`✅ Clerk org ID: ${restaurant.clerkOrgId}`);
@@ -81,6 +83,9 @@ describe("Restaurant Use Cases Integration", () => {
 				const retryInterval = 1000; // 1 segundo entre tentativas
 
 				for (let i = 0; i < maxRetries; i++) {
+					if (!restaurant.clerkOrgId) {
+						throw new Error("Restaurant clerkOrgId is undefined");
+					}
 					dbRestaurant = await getRestaurantByClerkOrgIdUseCase(
 						restaurant.clerkOrgId,
 					);
@@ -117,9 +122,9 @@ describe("Restaurant Use Cases Integration", () => {
 				const dbRestaurant =
 					await getRestaurantByClerkOrgIdUseCase(createdClerkOrgId);
 
-				expect(dbRestaurant).toBeDefined();
-				expect(dbRestaurant.clerkOrgId).toBe(createdClerkOrgId);
-				expect(dbRestaurant.name).toBe("Integration Test Restaurant");
+				expect(dbRestaurant).not.toBeNull();
+				expect(dbRestaurant?.clerkOrgId).toBe(createdClerkOrgId);
+				expect(dbRestaurant?.name).toBe("Integration Test Restaurant");
 			},
 			{ timeout: 5000 },
 		);
@@ -141,9 +146,9 @@ describe("Restaurant Use Cases Integration", () => {
 				console.log("📤 Deleting restaurant via use case...");
 
 				// 2. Deletar via use case
-				const deleteResult = await deleteRestaurantFromClerkUseCase({
-					clerkOrgId: createdClerkOrgId,
-				});
+				const deleteResult = await deleteRestaurantFromClerkUseCase(
+					createMockAuthContext(CLERK_TEST_USER_ID, createdClerkOrgId, "admin"),
+				);
 				expect(deleteResult).toBe(true);
 				console.log(`✅ Restaurant deleted: ${createdClerkOrgId}`);
 
@@ -203,18 +208,20 @@ describe("Restaurant Use Cases Integration", () => {
 				// Criar outro restaurante para testar delay
 				console.log("📤 Creating restaurant for delay test...");
 				const slug = `delay-test-${Date.now()}`;
-				const restaurant = await createRestaurantFromClerkUseCase({
-					name: "Delay Test Restaurant",
-					slug,
-					createdBy: CLERK_TEST_USER_ID,
-				});
-
-				// Aguardar apenas 2 segundos (menos que o normal)
-				await new Promise((r) => setTimeout(r, 2000));
+				const restaurant = await createRestaurantFromClerkUseCase(
+					createMockAuthContext(CLERK_TEST_USER_ID),
+					{
+						name: "Delay Test Restaurant",
+						slug,
+					},
+				);
 
 				// Pode ou não estar sincronizado ainda
 				let dbRestaurant = null;
 				try {
+					if (!restaurant.clerkOrgId) {
+						throw new Error("Restaurant clerkOrgId is undefined");
+					}
 					dbRestaurant = await getRestaurantByClerkOrgIdUseCase(
 						restaurant.clerkOrgId,
 					);
@@ -223,9 +230,12 @@ describe("Restaurant Use Cases Integration", () => {
 				}
 
 				// Cleanup
-				await deleteRestaurantFromClerkUseCase({
-					clerkOrgId: restaurant.clerkOrgId,
-				});
+				if (!restaurant.clerkOrgId) {
+					throw new Error("Restaurant clerkOrgId is undefined");
+				}
+				await deleteRestaurantFromClerkUseCase(
+					createMockAuthContext(CLERK_TEST_USER_ID, restaurant.clerkOrgId, "admin"),
+				);
 
 				// Não falhar se não sincronizou ainda - apenas logar
 				if (dbRestaurant) {
@@ -249,25 +259,33 @@ describe("Restaurant Use Cases Integration", () => {
 				const duplicateSlug = `duplicate-${Date.now()}`;
 
 				// Criar primeiro restaurante
-				const firstRestaurant = await createRestaurantFromClerkUseCase({
-					name: "First Restaurant",
-					slug: duplicateSlug,
-					createdBy: CLERK_TEST_USER_ID,
-				});
+				const firstRestaurant = await createRestaurantFromClerkUseCase(
+					createMockAuthContext(CLERK_TEST_USER_ID),
+					{
+						name: "First Restaurant",
+						slug: duplicateSlug,
+					},
+				);
 
 				// Tentar criar com mesmo slug deve falhar
 				await expect(
-					createRestaurantFromClerkUseCase({
-						name: "Second Restaurant",
-						slug: duplicateSlug,
-						createdBy: CLERK_TEST_USER_ID,
-					}),
+					createRestaurantFromClerkUseCase(
+						createMockAuthContext(CLERK_TEST_USER_ID),
+						{
+							name: "Second Restaurant",
+							slug: duplicateSlug,
+						},
+					),
 				).rejects.toThrow();
 
 				// Cleanup
-				await deleteRestaurantFromClerkUseCase({
-					clerkOrgId: firstRestaurant.clerkOrgId,
-				});
+				await deleteRestaurantFromClerkUseCase(
+					createMockAuthContext(
+						CLERK_TEST_USER_ID,
+						firstRestaurant.clerkOrgId,
+						"admin",
+					),
+				);
 				console.log("✅ Duplicate slug correctly rejected");
 			},
 			{ timeout: 10000 },

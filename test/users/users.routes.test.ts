@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
+import { errorHandler } from "../../src/modules/shared/infra/error-handler.middleware";
 import { UserController } from "../../src/modules/users/infra/user.controller";
 
 describe("User Routes", () => {
-	let testApp: Elysia;
-	const CLERK_TEST_TOKEN = process.env.CLERK_TEST_TOKEN || "";
+	// biome-ignore lint/suspicious/noExplicitAny: typescript error
+	let testApp: any;
+	const CLERK_TEST_TOKEN = process.env.CLERK_TEST_TOKEN;
 
 	beforeEach(() => {
-		// Cria app de teste com UserController
-		testApp = new Elysia().use(UserController);
+		// Cria app de teste com UserController e errorHandler global
+		testApp = new Elysia().use(errorHandler).use(UserController);
 	});
 
 	describe("GET /users/me", () => {
@@ -26,6 +28,8 @@ describe("User Routes", () => {
 			);
 
 			console.log(`✅ Response status: ${response.status}`);
+			console.log(response);
+
 			expect(response.status).toBe(200);
 
 			const data = await response.json();
@@ -49,7 +53,7 @@ describe("User Routes", () => {
 				}),
 			);
 
-			const data = await response.json();
+			const data = await response.text();
 			console.log(`📦 Response data: ${JSON.stringify(data, null, 2)}`);
 			console.log(`✅ Correctly rejected with status: ${response.status}`);
 			expect(response.status).toBe(401);

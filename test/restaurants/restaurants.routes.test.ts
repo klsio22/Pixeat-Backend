@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
 import { RestaurantController } from "../../src/modules/restaurants/infra/restaurant.controller";
+import { errorHandler } from "../../src/modules/shared/infra/error-handler.middleware";
 
 describe("Restaurant Routes", () => {
-	let testApp: Elysia;
+	// biome-ignore lint/suspicious/noExplicitAny: typescript error
+	let testApp: any;
 	const CLERK_TEST_TOKEN = process.env.CLERK_TEST_TOKEN || "";
 
 	beforeEach(() => {
-		// Cria app de teste com RestaurantController
-		testApp = new Elysia().use(RestaurantController);
+		// Cria app de teste com RestaurantController e errorHandler global
+		testApp = new Elysia().use(errorHandler).use(RestaurantController);
 	});
 
 	describe("GET /restaurants/me", () => {

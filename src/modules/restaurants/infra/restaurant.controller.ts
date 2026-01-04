@@ -1,6 +1,5 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
-import { errorHandler } from "@/modules/shared/infra/error-handler.middleware";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import {
 	deleteRestaurantFromClerkUseCase,
@@ -19,7 +18,6 @@ import { RestaurantEntity } from "../domain/restaurant.entity";
  */
 export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	.use(authPlugin)
-	.use(errorHandler)
 	// ✅ MVP - Rota essencial: Obter restaurante ativo do usuário autenticado
 	.get(
 		"/me",

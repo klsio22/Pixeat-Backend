@@ -1,8 +1,12 @@
 import openapi from "@elysiajs/openapi";
 import Elysia from "elysia";
 import { AppRoutes } from "./app.routes";
+import { errorHandler } from "./modules/shared/infra/error-handler.middleware";
 
-const app = new Elysia().use(openapi()).use(AppRoutes);
+const app = new Elysia()
+	.use(errorHandler)
+	.use(openapi())
+	.use(AppRoutes);
 
 app.listen({ port: 3000 });
 

@@ -1,6 +1,5 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
-import { errorHandler } from "@/modules/shared/infra/error-handler.middleware";
 import {
 	CreateTableDTO,
 	createTableUseCase,
@@ -24,7 +23,6 @@ import { TableEntity } from "../domain/table.entity";
  */
 export const TableController = new Elysia({ prefix: "/tables" })
 	.use(authPlugin)
-	.use(errorHandler)
 	// ✅ MVP - Rota essencial: Listar mesas do restaurante ativo (com paginação e filtros)
 	.get(
 		"/",

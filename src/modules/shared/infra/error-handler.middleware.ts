@@ -70,4 +70,4 @@ export const errorHandler = new Elysia({ name: "error-handler" }).onError(
 			}),
 		};
 	},
-);
+).as("global");

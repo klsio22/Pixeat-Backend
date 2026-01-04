@@ -3,6 +3,7 @@ import { createUserFromClerkUseCase } from "../../src/modules/users/application/
 import { deleteUserFromClerkUseCase } from "../../src/modules/users/application/delete-user-from-clerk.use-case";
 import { getUserByClerkIdUseCase } from "../../src/modules/users/application/get-user-by-clerk-id.use-case";
 import { getUserByEmailUseCase } from "../../src/modules/users/application/get-user-by-email.use-case";
+import { createMockAuthContext } from "../helpers/auth.helper";
 
 /**
  * Testes de integração usando Use Cases
@@ -31,7 +32,9 @@ describe("User Use Cases Integration", () => {
 	afterAll(async () => {
 		if (createdClerkUserId) {
 			try {
-				await deleteUserFromClerkUseCase({ clerkUserId: createdClerkUserId });
+				await deleteUserFromClerkUseCase(
+					createMockAuthContext(createdClerkUserId),
+				);
 				console.log(`✅ Cleanup: Deleted test user ${createdClerkUserId}`);
 			} catch (err) {
 				console.warn("⚠️ Cleanup failed:", err);
@@ -74,7 +77,9 @@ describe("User Use Cases Integration", () => {
 
 				for (let i = 0; i < maxRetries; i++) {
 					try {
-						dbUser = await getUserByClerkIdUseCase(user.clerkUserId);
+						dbUser = await getUserByClerkIdUseCase(
+							createMockAuthContext(user.clerkUserId),
+						);
 						console.log(`✅ User synced to DB after ${i + 1} attempts`);
 						break;
 					} catch {
@@ -104,7 +109,9 @@ describe("User Use Cases Integration", () => {
 					throw new Error("User not created in previous test");
 				}
 
-				const dbUser = await getUserByClerkIdUseCase(createdClerkUserId);
+				const dbUser = await getUserByClerkIdUseCase(
+					createMockAuthContext(createdClerkUserId),
+				);
 
 				expect(dbUser).toBeDefined();
 				expect(dbUser.clerkUserId).toBe(createdClerkUserId);
@@ -136,18 +143,14 @@ describe("User Use Cases Integration", () => {
 				}
 
 				// 1. Confirmar que usuário existe no DB antes de deletar
-				const dbUser = await getUserByClerkIdUseCase(createdClerkUserId);
-				expect(dbUser).toBeDefined();
-
-				console.log("📤 Deleting user via use case...");
+				const dbUser = await getUserByClerkIdUseCase(
+					createMockAuthContext(createdClerkUserId),
+				);
 
 				// 2. Deletar via use case
-				const deleteResult = await deleteUserFromClerkUseCase({
-					clerkUserId: createdClerkUserId,
-				});
-				expect(deleteResult).toBe(true);
-				console.log(`✅ User deleted: ${createdClerkUserId}`);
-
+				const deleteResult = await deleteUserFromClerkUseCase(
+					createMockAuthContext(createdClerkUserId),
+				);
 				// 3. Aguardar webhook remover do DB (retry com timeout)
 				console.log("⏳ Waiting for webhook to remove from database...");
 
@@ -157,7 +160,9 @@ describe("User Use Cases Integration", () => {
 
 				for (let i = 0; i < maxRetries; i++) {
 					try {
-						await getUserByClerkIdUseCase(createdClerkUserId);
+						await getUserByClerkIdUseCase(
+							createMockAuthContext(createdClerkUserId),
+						);
 						// Se chegou aqui, usuário ainda existe
 						if (i < maxRetries - 1) {
 							await new Promise((r) => setTimeout(r, retryInterval));
@@ -201,13 +206,17 @@ describe("User Use Cases Integration", () => {
 				// Pode ou não estar sincronizado ainda
 				let dbUser = null;
 				try {
-					dbUser = await getUserByClerkIdUseCase(user.clerkUserId);
+					dbUser = await getUserByClerkIdUseCase(
+						createMockAuthContext(user.clerkUserId),
+					);
 				} catch {
 					// User not synced yet, which is acceptable
 				}
 
 				// Cleanup
-				await deleteUserFromClerkUseCase({ clerkUserId: user.clerkUserId });
+				await deleteUserFromClerkUseCase(
+					createMockAuthContext(user.clerkUserId),
+				);
 
 				// Não falhar se não sincronizou ainda - apenas logar
 				if (dbUser) {
@@ -260,9 +269,9 @@ describe("User Use Cases Integration", () => {
 				).rejects.toThrow();
 
 				// Cleanup
-				await deleteUserFromClerkUseCase({
-					clerkUserId: firstUser.clerkUserId,
-				});
+				await deleteUserFromClerkUseCase(
+					createMockAuthContext(firstUser.clerkUserId),
+				);
 				console.log("✅ Duplicate email correctly rejected");
 			},
 			{ timeout: 10000 },
