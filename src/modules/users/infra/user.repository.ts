@@ -63,7 +63,7 @@ class UserRepositoryImpl implements IUserRepository {
 			.where(eq(users.id, id))
 			.returning();
 
-		if (!result || !result[0]) {
+		if (!result?.[0]) {
 			throw new Error("User not found");
 		}
 
