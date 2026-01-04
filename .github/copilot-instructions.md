@@ -1,0 +1,915 @@
+# GitHub Copilot Instructions - Pixeat Backend
+
+## Project Overview
+
+Pixeat is a **B2B SaaS self-service ordering platform** for restaurants, built with Clean Architecture principles. The system enables restaurants to offer QR code-based self-ordering, table reservations, and order management.
+
+### Core Business Model
+
+**Self-Service Ordering Flow:**
+1. Restaurant registers tables and generates QR codes
+2. QR codes are printed and placed on tables (or on order slips/"comandas")
+3. Customers scan QR codes to access the digital menu
+4. Orders are placed and linked to the specific table or order slip
+5. Kitchen receives and prepares orders for delivery to the table
+
+**Key Features:**
+- **Table Management**: Register tables, generate unique QR codes per table
+- **Order Slip Mode**: Alternative to tables - QR codes on "comandas" for flexible ordering
+- **Table Reservations**: Customers can reserve tables in advance
+- **Self-Service Orders**: QR code scanning → menu browsing → order placement
+- **Future**: Loyalty program
+
+**Billing Model (Pay-as-you-go):**
+- Each plan includes a monthly quota of self-service orders
+- **Free plan**: 200 orders/month
+- When quota is reached, user is notified to upgrade
+- Smart billing: Even with a paid plan subscription, users are only charged if they exceed the free tier quota
+
+### External Integrations
+
+**Clerk Webhook Sync** (handled by Supabase Edge Function - external to this project):
+- Automatically syncs `users`, `restaurants`, and `restaurant_members` tables
+- This backend does NOT handle webhook processing directly
+- Clerk-managed fields are updated via Clerk API, then synced to DB via webhooks
+
+## Technology Stack
+
+- **Runtime**: Bun v1.3.2
+- **Framework**: Elysia (TypeScript-first web framework)
+- **Authentication**: Clerk (@clerk/backend, elysia-clerk)
+- **Database**: PostgreSQL via Supabase
+- **ORM**: Drizzle ORM
+- **Validation**: TypeBox (Elysia's built-in)
+- **Architecture**: Clean Architecture with DDD principles
+
+## Core Architecture Principles
+
+### Clean Architecture Structure
+
+Every module follows this strict three-layer architecture:
+
+```
+src/modules/{entity}/
+├── domain/          # Entities, interfaces, business rules (framework-independent)
+├── application/     # Use cases, DTOs, orchestration logic
+└── infra/          # Controllers, repositories, external integrations
+```
+
+**Key Rules:**
+- Domain layer has NO dependencies on other layers
+- Application layer depends ONLY on domain
+- Infrastructure layer depends on both but implements domain interfaces
+- Business logic lives in use cases, NOT in controllers or repositories
+
+### Module Organization
+
+Each entity module contains:
+
+1. **Domain Layer** (`domain/`)
+   - `{entity}.entity.ts` - TypeBox schema and type definition
+   - `{entity}.repository.ts` - Repository interface (contract)
+   
+2. **Application Layer** (`application/`)
+   - `{entity}.dto.ts` - Input/output DTOs for API
+   - Use cases files - One per operation (e.g., `create-{entity}.use-case.ts`)
+   - `index.ts` - Centralized exports
+
+3. **Infrastructure Layer** (`infra/`)
+   - `{entity}.controller.ts` - HTTP routes and request handling
+   - `{entity}.repository.ts` - Repository implementation (Drizzle ORM)
+
+## Naming Conventions
+
+### Files and Folders
+- Use kebab-case for all file names: `create-restaurant.use-case.ts`
+- Use PascalCase for class names and types: `RestaurantEntity`, `IUserRepository`
+- Use camelCase for variables, functions, and methods: `createRestaurant`, `userId`
+
+### Code Patterns
+- **Entities**: `{Entity}Entity` (e.g., `UserEntity`, `RestaurantEntity`)
+- **Repositories Interface**: `I{Entity}Repository`
+- **Repository Implementation**: `{Entity}RepositoryImpl` exported as `{Entity}Repository`
+- **DTOs**: `{Operation}{Entity}DTO` (e.g., `CreateRestaurantDTO`, `UpdateUserProfileDTO`)
+- **Use Cases**: `{operation}{Entity}UseCase` (e.g., `createRestaurantUseCase`)
+- **Controllers**: `{Entity}Controller`
+
+### Database Conventions
+- **Code**: camelCase (TypeScript)
+- **Database**: snake_case (PostgreSQL)
+- Drizzle ORM handles automatic conversion
+- Example: `clerkUserId` (code) → `clerk_user_id` (DB)
+
+## Authentication & Authorization
+
+### Authentication Flow
+1. Client sends JWT token via `Authorization: Bearer <token>` header
+2. `authPlugin` (elysia-clerk) validates token and extracts session
+3. Controllers access `auth()` to get `SessionAuthObject`
+4. Use cases receive `authContext: SessionAuthObject` parameter
+
+### Session Context Structure
+```typescript
+interface SessionAuthObject {
+  userId: string;           // Clerk User ID
+  orgId?: string;          // Clerk Organization ID (restaurant)
+  orgRole?: "admin" | "member";
+  // ... other session data
+}
+```
+
+### Authorization System (Two-Level)
+
+**Level 1: Role-Based (RBAC)**
+- `admin` - Full access to all resources
+- `member` - Controlled access via granular permissions
+
+**Level 2: Granular Permissions (JSONB)**
+```typescript
+permissions: {
+  restaurants: { update: true, delete: false },
+  menuItems: { create: true, update: true, delete: false },
+  orders: { create: true, update: true, delete: true },
+  // ... other entities
+}
+```
+
+### Permission Helpers (ALWAYS USE THESE)
+
+**Location**: `src/modules/shared/infra/permissions.ts`
+
+```typescript
+// Validate authentication
+const userId = ensureAuthenticated(authContext);
+
+// Validate active organization
+const orgId = ensureActiveOrganization(authContext.orgId);
+
+// Check if user is admin
+if (isAdmin(authContext)) { /* admin logic */ }
+
+// Require admin role
+ensureAdmin(authContext);
+
+// Check specific permission
+const canUpdate = await hasPermission(authContext, restaurantId, "restaurants", "update");
+
+// Require specific permission (throws if not allowed)
+await requirePermission(authContext, restaurantId, "restaurants", "update");
+```
+
+### Common Authorization Patterns
+
+**Pattern 1: Admin-only operations**
+```typescript
+export const deleteRestaurantUseCase = async (
+  authContext: SessionAuthObject
+): Promise<boolean> => {
+  ensureAdmin(authContext);
+  const orgId = ensureActiveOrganization(authContext.orgId);
+  // ... deletion logic
+};
+```
+
+**Pattern 2: Admin or authorized members**
+```typescript
+export const updateRestaurantUseCase = async (
+  authContext: SessionAuthObject,
+  input: UpdateRestaurantInput
+): Promise<Restaurant> => {
+  const orgId = ensureActiveOrganization(authContext.orgId);
+  const restaurant = await RestaurantRepository.findByClerkOrgId(orgId);
+  
+  // Validate permissions
+  await requirePermission(authContext, restaurant.id, "restaurants", "update");
+  // ... update logic
+};
+```
+
+## Clerk Integration & Webhooks
+
+### Dual Data Management Strategy
+
+**Clerk manages (via Organization/User API):**
+- User: firstName, lastName, email, avatarUrl
+- Restaurant: name, slug, avatarUrl
+
+**Application manages (direct DB updates):**
+- User: phone, metadata
+- Restaurant: email, phone, address, subscription details, settings
+
+### Update Pattern (CRITICAL)
+
+**ALWAYS separate Clerk and App fields in DTOs:**
+
+```typescript
+export const UpdateRestaurantDTO = t.Object({
+  // Clerk fields - sync via Clerk API, webhook updates DB
+  clerkFields: t.Optional(t.Object({
+    name: t.Optional(t.String()),
+    slug: t.Optional(t.String()),
+  })),
+  
+  // App fields - direct DB update
+  appFields: t.Optional(t.Object({
+    email: t.Optional(t.String()),
+    phone: t.Optional(t.String()),
+    // ... other app-specific fields
+  })),
+});
+```
+
+### Use Case Update Pattern
+
+```typescript
+export const updateRestaurantUseCase = async (
+  authContext: SessionAuthObject,
+  input: UpdateRestaurantInput
+): Promise<Restaurant> => {
+  // Validation logic...
+  
+  const promises: Promise<unknown>[] = [];
+  
+  // Update Clerk fields (if provided)
+  if (input.clerkFields && Object.keys(input.clerkFields).length > 0) {
+    promises.push(
+      clerkClient.organizations.updateOrganization(orgId, input.clerkFields)
+    );
+  }
+  
+  // Update App fields (if provided)
+  if (input.appFields && Object.keys(input.appFields).length > 0) {
+    promises.push(
+      RestaurantRepository.update(restaurant.id, input.appFields)
+    );
+  }
+  
+  await Promise.all(promises);
+  
+  // Return updated entity
+  const updated = await RestaurantRepository.findById(restaurant.id);
+  return updated;
+};
+```
+
+### Webhook Synchronization
+
+**NEVER manually sync Clerk → DB in use cases**. Webhooks handle this automatically:
+
+- `user.created` → Creates user in DB
+- `user.updated` → Updates user fields in DB
+- `user.deleted` → Removes user from DB
+- `organization.created` → Creates restaurant in DB
+- `organization.updated` → Updates restaurant fields in DB
+- `organization.deleted` → Removes restaurant (cascade delete)
+- `organizationMembership.created` → Creates member
+- `organizationMembership.updated` → Updates member role
+- `organizationMembership.deleted` → Removes member
+
+## Error Handling
+
+### Custom Error Classes
+
+**Location**: `src/modules/shared/infra/errors.ts`
+
+```typescript
+// User not authenticated
+throw new AuthenticationError();
+
+// Missing active organization
+throw new OrganizationError("No active organization");
+
+// Insufficient permissions
+throw new PermissionError("You do not have permission to delete restaurants");
+
+// Resource not found
+throw new NotFoundError("Restaurant");
+```
+
+### Error Handler Middleware
+
+Errors are automatically caught and converted to appropriate HTTP responses:
+
+- `AuthenticationError` → 401
+- `PermissionError` → 403
+- `NotFoundError` → 404
+- `OrganizationError` → 400
+- Messages with "already exists" → 409
+- Validation errors → 400
+- Others → 500
+
+**Controllers should NOT manually catch errors** - let the global error handler manage them.
+
+## Repository Implementation
+
+### Standard Repository Pattern
+
+```typescript
+import { and, eq } from "drizzle-orm";
+import { db } from "@/db/connection";
+import { restaurants } from "@/db/schemas/restaurants";
+import type { Restaurant } from "../domain/restaurant.entity";
+import type { IRestaurantRepository } from "../domain/restaurant.repository";
+
+class RestaurantRepositoryImpl implements IRestaurantRepository {
+  async findById(id: string): Promise<Restaurant | null> {
+    const result = await db
+      .select()
+      .from(restaurants)
+      .where(eq(restaurants.id, id))
+      .limit(1);
+    
+    return (result[0] as Restaurant) || null;
+  }
+  
+  async update(id: string, data: Partial<Restaurant>): Promise<Restaurant> {
+    const result = await db
+      .update(restaurants)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(restaurants.id, id))
+      .returning();
+    
+    if (!result || !result[0]) {
+      throw new Error("Restaurant not found");
+    }
+    
+    return result[0] as Restaurant;
+  }
+}
+
+export const RestaurantRepository = new RestaurantRepositoryImpl();
+```
+
+### Key Patterns
+- Export repository as const singleton instance
+- Cast Drizzle results to domain types: `as Restaurant`
+- Always update `updatedAt` field
+- Return `null` for not found, throw `Error` for update failures
+- Use `returning()` for updates to get fresh data
+
+## Use Case Implementation
+
+### Standard Use Case Structure
+
+```typescript
+import type { SessionAuthObject } from "elysia-clerk";
+import { NotFoundError } from "@/modules/shared/infra/errors";
+import { requirePermission } from "@/modules/shared/infra/permissions";
+import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
+
+/**
+ * Use case documentation
+ * 
+ * Responsibilities:
+ * 1. First responsibility
+ * 2. Second responsibility
+ * 
+ * Business rules:
+ * - Rule 1
+ * - Rule 2
+ * 
+ * @param authContext Authentication context
+ * @param data Input data
+ * @returns Output type
+ * @throws ErrorType if condition
+ */
+export const createEntityUseCase = async (
+  authContext: SessionAuthObject,
+  data: CreateEntityInput
+): Promise<Entity> => {
+  // 1. Validate active restaurant (if restaurant-scoped)
+  const restaurant = await getActiveRestaurant(authContext);
+  
+  // 2. Check permissions
+  await requirePermission(authContext, restaurant.id, "entities", "create");
+  
+  // 3. Business logic validation
+  const existing = await EntityRepository.findByName(data.name);
+  if (existing) {
+    throw new Error("Entity with this name already exists");
+  }
+  
+  // 4. Create entity
+  const entity = await EntityRepository.create({
+    restaurantId: restaurant.id,
+    ...data,
+  });
+  
+  return entity;
+};
+```
+
+### Use Case Best Practices
+
+1. **Single Responsibility**: One use case = one operation
+2. **Documentation**: Always document responsibilities, business rules, parameters, and exceptions
+3. **Validation Order**:
+   - Authentication
+   - Organization context
+   - Permissions
+   - Business rules
+   - Data operations
+4. **Error Handling**: Throw specific error types, let global handler manage HTTP responses
+5. **Return Types**: Return domain entities, not DTOs (DTOs are controller responsibility)
+
+## Controller Implementation
+
+### Standard Controller Pattern
+
+```typescript
+import Elysia, { t } from "elysia";
+import { authPlugin } from "@/modules/shared/infra/auth.middleware";
+import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
+import { CreateEntityDTO, createEntityUseCase } from "../application";
+import { EntityEntity } from "../domain/entity.entity";
+
+export const EntityController = new Elysia({ prefix: "/entities" })
+  .use(authPlugin)
+  
+  // Create
+  .post(
+    "/",
+    async ({ auth, body }) => {
+      return await createEntityUseCase(auth(), body);
+    },
+    {
+      body: CreateEntityDTO,
+      response: {
+        200: EntityEntity,
+        400: t.Object({ message: t.String() }),
+        401: t.Object({ message: t.String() }),
+        403: t.Object({ message: t.String() }),
+        404: t.Object({ message: t.String() }),
+      },
+      detail: {
+        tags: ["Entities"],
+        summary: "Create new entity",
+        description: "Creates a new entity in the active restaurant.",
+        security: [{ bearerAuth: [] }],
+      },
+    }
+  )
+  
+  // List with pagination
+  .get(
+    "/",
+    async ({ auth, query }) => {
+      const restaurant = await getActiveRestaurant(auth());
+      const page = query.page ?? 1;
+      const limit = query.limit ?? 10;
+      
+      return await listEntitiesUseCase(restaurant.id, { page, limit });
+    },
+    {
+      query: t.Object({
+        page: t.Optional(t.Number({ minimum: 1, default: 1 })),
+        limit: t.Optional(t.Number({ minimum: 1, maximum: 100, default: 10 })),
+      }),
+      response: {
+        200: t.Object({
+          data: t.Array(EntityEntity),
+          meta: t.Object({
+            total: t.Number(),
+            page: t.Number(),
+            limit: t.Number(),
+            totalPages: t.Number(),
+          }),
+        }),
+      },
+      detail: {
+        tags: ["Entities"],
+        summary: "List entities",
+        description: "Returns paginated entities.",
+        security: [{ bearerAuth: [] }],
+      },
+    }
+  );
+```
+
+### Controller Best Practices
+
+1. **Use authPlugin**: Always include `authPlugin` for authenticated routes
+2. **Call Use Cases**: Controllers orchestrate, use cases implement logic
+3. **Access Auth**: Use `auth()` to get session context
+4. **Define Responses**: Specify all possible response schemas (200, 400, 401, 403, 404, etc.)
+5. **OpenAPI Documentation**: Always include `detail` with tags, summary, description, security
+6. **Pagination**: Default page=1, limit=10, max limit=100
+
+## Common Helper Functions
+
+### Restaurant Context Helper
+
+```typescript
+import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
+
+// Usage in use cases
+const restaurant = await getActiveRestaurant(authContext);
+// Automatically validates orgId and fetches restaurant from DB
+// Throws OrganizationError or NotFoundError if invalid
+```
+
+### Clerk Client
+
+```typescript
+import { clerkClient } from "@/modules/shared/infra/clerkClient";
+
+// Usage for Clerk API operations
+await clerkClient.users.updateUser(userId, data);
+await clerkClient.organizations.updateOrganization(orgId, data);
+await clerkClient.organizations.createOrganizationInvitation({ ... });
+```
+
+## Testing Patterns
+
+### Integration Tests Structure
+
+**Location**: `test/{module}/{module}.routes.test.ts`
+
+```typescript
+import { beforeEach, describe, expect, test } from "bun:test";
+import { Elysia } from "elysia";
+import { EntityController } from "../../src/modules/entities/infra/entity.controller";
+import { errorHandler } from "../../src/modules/shared/infra/error-handler.middleware";
+
+describe("Entity Routes", () => {
+  let testApp: any;
+  const CLERK_TEST_TOKEN = process.env.CLERK_TEST_TOKEN || "";
+  
+  beforeEach(() => {
+    testApp = new Elysia().use(errorHandler).use(EntityController);
+  });
+  
+  describe("GET /entities", () => {
+    test("should return entities with valid token", async () => {
+      const response = await testApp.handle(
+        new Request("http://localhost/entities", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${CLERK_TEST_TOKEN}`,
+          },
+        }),
+      );
+      
+      expect(response.status).toBe(200);
+      const data = await response.json();
+      expect(data).toHaveProperty("data");
+      expect(data).toHaveProperty("meta");
+    });
+  });
+});
+```
+
+### Webhook Integration Tests
+
+**Location**: `test/{module}/{module}.webhooks.test.ts`
+
+For operations that create/delete via Clerk SDK and wait for webhook sync:
+
+```typescript
+test("should create entity and sync via webhook", async () => {
+  // 1. Create via use case
+  const entity = await createEntityFromClerkUseCase(authContext, data);
+  
+  // 2. Wait for webhook sync (with retry)
+  let dbEntity = null;
+  for (let i = 0; i < 20; i++) {
+    dbEntity = await getEntityByClerkIdUseCase(entity.clerkId);
+    if (dbEntity) break;
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  
+  // 3. Validate sync
+  expect(dbEntity).not.toBeNull();
+}, { timeout: 30000 });
+```
+
+## Creating New Modules
+
+When creating a new module, follow this checklist:
+
+### 1. Domain Layer
+- [ ] Create `{entity}.entity.ts` with TypeBox schema
+- [ ] Create `{entity}.repository.ts` interface
+- [ ] Define entity types and business rules
+
+### 2. Application Layer
+- [ ] Create `{entity}.dto.ts` with input/output DTOs
+- [ ] Create use case files (one per operation)
+- [ ] Create `index.ts` with centralized exports
+- [ ] Document all use cases with JSDoc
+
+### 3. Infrastructure Layer
+- [ ] Implement repository in `{entity}.repository.ts`
+- [ ] Create controller in `{entity}.controller.ts`
+- [ ] Add routes to `src/app.routes.ts`
+
+### 4. Database Schema
+- [ ] Create schema in `src/db/schemas/{entities}.ts`
+- [ ] Define relationships with other tables
+- [ ] Add indexes for performance
+- [ ] Run migrations: `bun run db:push`
+
+### 5. Testing
+- [ ] Create route tests in `test/{module}/{module}.routes.test.ts`
+- [ ] Create webhook tests if using Clerk sync
+
+## TypeBox Validation Patterns
+
+### Entity Schemas
+
+```typescript
+import { type Static, t } from "elysia";
+
+export const EntityEntity = t.Object({
+  id: t.String({ format: "uuid" }),
+  restaurantId: t.String({ format: "uuid" }),
+  name: t.String(),
+  description: t.Nullable(t.String()),
+  isActive: t.Boolean({ default: true }),
+  createdAt: t.Date(),
+  updatedAt: t.Nullable(t.Date()),
+});
+
+export type Entity = Static<typeof EntityEntity>;
+```
+
+### Input DTOs
+
+```typescript
+export const CreateEntityDTO = t.Object({
+  name: t.String({ minLength: 2, maxLength: 100 }),
+  description: t.Optional(t.String({ maxLength: 500 })),
+  price: t.Number({ minimum: 0 }),
+  tags: t.Optional(t.Array(t.String())),
+});
+
+export type CreateEntityInput = Static<typeof CreateEntityDTO>;
+```
+
+### Common Validations
+
+```typescript
+// Email
+t.String({ format: "email" })
+
+// Phone (Brazilian format)
+t.String({ pattern: "^\\+55\\d{10,11}$" })
+
+// UUID
+t.String({ format: "uuid" })
+
+// URL
+t.String({ format: "uri" })
+
+// Date/Time
+t.String({ format: "date-time" })
+
+// Nullable field
+t.Nullable(t.String())
+
+// Optional field
+t.Optional(t.String())
+
+// Union (enum-like)
+t.Union([t.Literal("active"), t.Literal("inactive")])
+
+// Numeric constraints
+t.Number({ minimum: 0, maximum: 100 })
+
+// String length
+t.String({ minLength: 2, maxLength: 50 })
+
+// Array
+t.Array(t.String())
+
+// JSONB object
+t.Record(t.String(), t.Unknown())
+```
+
+## Database Relationships with Drizzle
+
+### Defining Relationships
+
+```typescript
+import { relations } from "drizzle-orm/relations";
+import { restaurants } from "./restaurants";
+import { menuItems } from "./menuItems";
+
+export const menuItemsRelations = relations(menuItems, ({ one, many }) => ({
+  // Many-to-one
+  restaurant: one(restaurants, {
+    fields: [menuItems.restaurantId],
+    references: [restaurants.id],
+  }),
+  
+  // One-to-many
+  orderItems: many(orderItems),
+}));
+```
+
+### Common Query Patterns
+
+```typescript
+// Simple select
+const users = await db.select().from(users).where(eq(users.id, id));
+
+// With join
+const items = await db
+  .select()
+  .from(menuItems)
+  .innerJoin(categories, eq(menuItems.categoryId, categories.id))
+  .where(eq(menuItems.restaurantId, restaurantId));
+
+// Pagination
+const items = await db
+  .select()
+  .from(menuItems)
+  .limit(limit)
+  .offset(offset)
+  .orderBy(menuItems.createdAt);
+
+// Count
+const result = await db
+  .select({ count: count() })
+  .from(menuItems)
+  .where(eq(menuItems.restaurantId, restaurantId));
+
+// Multiple conditions
+const items = await db
+  .select()
+  .from(menuItems)
+  .where(and(
+    eq(menuItems.restaurantId, restaurantId),
+    eq(menuItems.isActive, true),
+    eq(menuItems.status, "available")
+  ));
+
+// Update with returning
+const updated = await db
+  .update(menuItems)
+  .set({ name: "New Name", updatedAt: new Date() })
+  .where(eq(menuItems.id, id))
+  .returning();
+```
+
+## Environment Variables
+
+Required environment variables:
+
+```bash
+# Database
+DATABASE_URL="postgresql://user:password@host:port/database"
+
+# Clerk Authentication
+CLERK_PUBLISHABLE_KEY="pk_test_..."
+CLERK_SECRET_KEY="sk_test_..."
+CLERK_WEBHOOK_SECRET="whsec_..."
+
+# Supabase (for webhooks)
+SUPABASE_URL="https://xxx.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="eyJ..."
+
+# Testing (optional)
+CLERK_TEST_TOKEN="your-test-jwt-token"
+CLERK_TEST_USER_ID="user_xxxxx"
+```
+
+## Common Pitfalls to Avoid
+
+### 1. DO NOT Update DB Directly for Clerk-Managed Fields
+
+❌ Wrong:
+```typescript
+await UserRepository.update(id, { firstName: "John" });
+```
+
+✅ Correct:
+```typescript
+await clerkClient.users.updateUser(clerkUserId, { firstName: "John" });
+// Webhook will sync to DB automatically
+```
+
+### 2. DO NOT Skip Permission Checks
+
+❌ Wrong:
+```typescript
+export const deleteRestaurantUseCase = async (restaurantId: string) => {
+  await RestaurantRepository.delete(restaurantId);
+};
+```
+
+✅ Correct:
+```typescript
+export const deleteRestaurantUseCase = async (
+  authContext: SessionAuthObject
+) => {
+  ensureAdmin(authContext);
+  const orgId = ensureActiveOrganization(authContext.orgId);
+  // ... deletion logic
+};
+```
+
+### 3. DO NOT Put Business Logic in Controllers
+
+❌ Wrong:
+```typescript
+.post("/", async ({ auth, body }) => {
+  const restaurant = await getActiveRestaurant(auth());
+  const existing = await EntityRepository.findByName(body.name);
+  if (existing) throw new Error("Already exists");
+  return await EntityRepository.create({ ...body, restaurantId: restaurant.id });
+});
+```
+
+✅ Correct:
+```typescript
+.post("/", async ({ auth, body }) => {
+  return await createEntityUseCase(auth(), body);
+});
+```
+
+### 4. DO NOT Forget to Export from index.ts
+
+Always export use cases and DTOs from `application/index.ts`:
+
+```typescript
+// application/index.ts
+export { createEntityUseCase } from "./create-entity.use-case";
+export { updateEntityUseCase } from "./update-entity.use-case";
+export type { CreateEntityInput, UpdateEntityInput } from "./entity.dto";
+export { CreateEntityDTO, UpdateEntityDTO } from "./entity.dto";
+```
+
+### 5. DO NOT Mix Domain Types with DTOs
+
+❌ Wrong:
+```typescript
+export const createEntityUseCase = async (
+  authContext: SessionAuthObject,
+  data: CreateEntityDTO // DTO schema, not type
+): Promise<Entity> => { ... };
+```
+
+✅ Correct:
+```typescript
+export const createEntityUseCase = async (
+  authContext: SessionAuthObject,
+  data: CreateEntityInput // Extracted type from DTO
+): Promise<Entity> => { ... };
+```
+
+## Quick Reference: File Templates
+
+### Use Case Template
+
+```typescript
+import type { SessionAuthObject } from "elysia-clerk";
+import { requirePermission } from "@/modules/shared/infra/permissions";
+import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
+import type { Entity } from "../domain/entity.entity";
+import type { CreateEntityInput } from "./entity.dto";
+
+export const createEntityUseCase = async (
+  authContext: SessionAuthObject,
+  data: CreateEntityInput
+): Promise<Entity> => {
+  const restaurant = await getActiveRestaurant(authContext);
+  await requirePermission(authContext, restaurant.id, "entities", "create");
+  
+  // Business logic here
+  
+  return entity;
+};
+```
+
+### Controller Template
+
+```typescript
+import Elysia, { t } from "elysia";
+import { authPlugin } from "@/modules/shared/infra/auth.middleware";
+import { CreateEntityDTO, createEntityUseCase } from "../application";
+import { EntityEntity } from "../domain/entity.entity";
+
+export const EntityController = new Elysia({ prefix: "/entities" })
+  .use(authPlugin)
+  .post(
+    "/",
+    async ({ auth, body }) => await createEntityUseCase(auth(), body),
+    {
+      body: CreateEntityDTO,
+      response: { 200: EntityEntity },
+      detail: {
+        tags: ["Entities"],
+        summary: "Create entity",
+        security: [{ bearerAuth: [] }],
+      },
+    }
+  );
+```
+
+---
+
+## Questions or Clarifications?
+
+If you need clarification on any pattern or have questions about implementing a specific feature, feel free to ask. This project values consistency and maintainability, so following these patterns helps keep the codebase clean and predictable.
