@@ -6,22 +6,22 @@
 		"dev": "bun run --watch src/app.ts"
 	},
 	"dependencies": {
-		"@clerk/backend": "^2.22.0",
-		"@elysiajs/eden": "^1.4.5",
-		"@elysiajs/openapi": "^1.4.11",
+		"@clerk/backend": "^2.29.0",
+		"@elysiajs/eden": "^1.4.6",
+		"@elysiajs/openapi": "^1.4.13",
 		"dotenv": "^17.2.3",
 		"drizzle-orm": "^0.44.7",
 		"elysia": "latest",
-		"elysia-clerk": "^0.13.1",
-		"libphonenumber-js": "^1.12.29",
+		"elysia-clerk": "^0.13.2",
+		"libphonenumber-js": "^1.12.33",
 		"postgres": "^3.4.7"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.3.5",
 		"bun-types": "latest",
-		"drizzle-kit": "^0.31.6",
-		"supabase": "^2.58.5",
-		"tsx": "^4.20.6"
+		"drizzle-kit": "^0.31.8",
+		"supabase": "^2.70.5",
+		"tsx": "^4.21.0"
 	},
 	"module": "src/index.js"
 }
