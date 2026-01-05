@@ -4,19 +4,17 @@ import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { TableRepository } from "@/modules/tables/infra/table.repository";
 
 /**
- * Use case para deletar uma mesa (soft delete)
+ * Use case para deletar uma mesa (hard delete)
  *
  * Este use case é responsável por:
  * 1. Validar organização ativa e buscar restaurante
  * 2. Verificar se mesa existe e pertence ao restaurante
- * 3. Deletar mesa (soft delete - marca isActive como false)
+ * 3. Deletar mesa permanentemente do banco de dados
  *
  * Regras de negócio:
  * - Mesa deve pertencer ao restaurante ativo
- * - Soft delete: mesa não é removida fisicamente
- * - isActive é marcado como false
- * - Dados históricos são preservados
- * - updatedAt é atualizado automaticamente
+ * - Hard delete: mesa é removida permanentemente
+ * - Dados são removidos do banco para economia de espaço
  *
  * @param authContext Contexto de autenticação com orgId
  * @param tableId ID da mesa a ser deletada
@@ -41,6 +39,6 @@ export const deleteTableUseCase = async (
 		throw new NotFoundError("Table");
 	}
 
-	// Deletar mesa (soft delete)
+	// Deletar mesa permanentemente
 	await TableRepository.delete(tableId);
 };

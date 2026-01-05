@@ -347,6 +347,28 @@ export const RestaurantRepository = new RestaurantRepositoryImpl();
 - Return `null` for not found, throw `Error` for update failures
 - Use `returning()` for updates to get fresh data
 
+### Delete Policy (HARD DELETE ONLY)
+
+**IMPORTANT**: This application uses **hard deletes** (permanent removal) for all entities to save database storage costs in the cloud.
+
+```typescript
+// ✅ CORRECT - Hard delete (permanent removal)
+async delete(id: string): Promise<boolean> {
+  const result = await db
+    .delete(tables)
+    .where(eq(tables.id, id))
+    .returning();
+  return result.length > 0;
+}
+
+// ❌ WRONG - Do NOT use soft delete
+async delete(id: string): Promise<boolean> {
+  await db.update(tables).set({ isActive: false }).where(eq(tables.id, id));
+}
+```
+
+**Note**: The `isActive` field exists in entities but is used for **business logic only** (e.g., reservation management, temporarily disabling items), NOT for soft deletes.
+
 ## Use Case Implementation
 
 ### Standard Use Case Structure

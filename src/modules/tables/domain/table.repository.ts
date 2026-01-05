@@ -9,7 +9,7 @@ import type { Table } from "./table.entity";
  * - Buscar mesa específica por ID
  * - Criar nova mesa
  * - Atualizar mesa existente
- * - Deletar mesa (soft delete)
+ * - Deletar mesa (hard delete)
  * - Buscar mesa por número (único por restaurante)
  * - Atualizar status da mesa
  */
@@ -80,7 +80,7 @@ export interface TableRepository {
 	): Promise<Table>;
 
 	/**
-	 * Deleta mesa (soft delete - marca isActive como false)
+	 * Deleta mesa permanentemente do banco de dados
 	 * @param id ID da mesa
 	 * @returns Promise<boolean>
 	 */

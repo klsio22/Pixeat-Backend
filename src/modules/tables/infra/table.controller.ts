@@ -157,7 +157,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Deletar mesa (soft delete)
+	// ✅ MVP - Rota essencial: Deletar mesa
 	.delete(
 		"/:id",
 		async ({ auth, params }) => {
@@ -178,7 +178,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 				tags: ["Tables"],
 				summary: "Delete table",
 				description:
-					"Soft deletes a table (sets isActive to false). The table data is preserved in the database.",
+					"Permanently deletes a table from the database.",
 				security: [{ bearerAuth: [] }],
 			},
 		},

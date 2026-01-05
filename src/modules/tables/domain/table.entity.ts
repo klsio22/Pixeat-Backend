@@ -9,7 +9,7 @@ import { type Static, t } from "elysia";
  * - capacity: Capacidade máxima de pessoas
  * - status: Status atual da mesa (available, occupied, reserved, maintenance)
  * - location: Localização da mesa no restaurante (JSONB) - ex: { zone: "patio", section: "A", floor: 1 }
- * - isActive: Flag de ativação (soft delete)
+ * - isActive: Flag de ativação (para gerenciamento de reservas)
  *
  * Regras de negócio:
  * - Número da mesa deve ser único por restaurante

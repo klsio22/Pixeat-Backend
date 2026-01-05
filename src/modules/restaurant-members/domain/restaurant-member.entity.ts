@@ -11,7 +11,7 @@ import { restaurantMembers } from '../../../db/schemas/restaurantMembers';
  *
  * Campos gerenciados pela Aplicação:
  * - permissions: Permissões granulares por entidade e operação (JSONB)
- * - isActive: Flag de ativação (soft delete)
+ * - isActive: Flag de ativação (para controle de acesso)
  *
  * Nota: Clerk não expõe API direta para criar/deletar memberships.
  * Memberships são criados via:

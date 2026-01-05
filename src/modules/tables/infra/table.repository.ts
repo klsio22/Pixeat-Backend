@@ -182,11 +182,7 @@ export const TableRepository: ITableRepository = {
 
 	async delete(id: string): Promise<boolean> {
 		const result = await db
-			.update(tables)
-			.set({
-				isActive: false,
-				updatedAt: new Date(),
-			})
+			.delete(tables)
 			.where(eq(tables.id, id))
 			.returning();
 

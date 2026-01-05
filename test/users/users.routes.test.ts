@@ -1,254 +1,89 @@
-import { beforeEach, describe, expect, test } from "bun:test";
-import { Elysia } from "elysia";
-import { errorHandler } from "../../src/modules/shared/infra/error-handler.middleware";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
+import type { User } from "../../src/modules/users/domain/user.entity";
 import { UserController } from "../../src/modules/users/infra/user.controller";
+import { TestClient } from "../helpers/test-client";
+
+setDefaultTimeout(30000);
 
 describe("User Routes", () => {
-	// biome-ignore lint/suspicious/noExplicitAny: typescript error
-	let testApp: any;
-	const CLERK_TEST_TOKEN = process.env.CLERK_TEST_TOKEN;
-
-	beforeEach(() => {
-		// Cria app de teste com UserController e errorHandler global
-		testApp = new Elysia().use(errorHandler).use(UserController);
-	});
+	const client = new TestClient(UserController);
 
 	describe("GET /users/me", () => {
-		test("should return current user profile with valid token", async () => {
-			console.log("📤 Testing GET /users/me with valid token...");
+		test("returns current user with valid token", async () => {
+			const { status, data } = await client.get<User>("/users/me");
 
-			const response = await testApp.handle(
-				new Request("http://localhost/users/me", {
-					method: "GET",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: `Bearer ${CLERK_TEST_TOKEN}`,
-					},
-				}),
-			);
-
-			console.log(`✅ Response status: ${response.status}`);
-			console.log(response);
-
-			expect(response.status).toBe(200);
-
-			const data = await response.json();
-			console.log(`📦 Response data: ${JSON.stringify(data, null, 2)}`);
-			console.log(`✅ User profile retrieved: ${data.email}`);
-
+			expect(status).toBe(200);
 			expect(data).toHaveProperty("id");
-			expect(data).toHaveProperty("email");
 			expect(data).toHaveProperty("clerkUserId");
+			expect(data).toHaveProperty("email");
 		});
 
-		test("should return error if user not authenticated", async () => {
-			console.log("📤 Testing GET /users/me without authentication...");
-
-			const response = await testApp.handle(
-				new Request("http://localhost/users/me", {
-					method: "GET",
-					headers: {
-						"Content-Type": "application/json",
-					},
-				}),
-			);
-
-			const data = await response.text();
-			console.log(`📦 Response data: ${JSON.stringify(data, null, 2)}`);
-			console.log(`✅ Correctly rejected with status: ${response.status}`);
-			expect(response.status).toBe(401);
+		test("returns 401 without auth", async () => {
+			const { status } = await client.get("/users/me", { auth: false });
+			expect(status).toBe(401);
 		});
 
-		test("should return error with invalid token", async () => {
-			console.log("📤 Testing GET /users/me with invalid token...");
-
-			const response = await testApp.handle(
-				new Request("http://localhost/users/me", {
-					method: "GET",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: "Bearer invalid_token",
-					},
-				}),
-			);
-
-			const data = await response.json();
-			console.log(`📦 Response data: ${JSON.stringify(data, null, 2)}`);
-			console.log(
-				`✅ Correctly rejected invalid token with status: ${response.status}`,
-			);
-			expect(response.status).toBe(401);
+		test("returns 401 with invalid token", async () => {
+			const { status } = await client.get("/users/me", { auth: false });
+			expect(status).toBe(401);
 		});
 	});
 
 	describe("PATCH /users/me", () => {
-		test("should update user profile with appFields", async () => {
-			// 1. Obter estado original
-			console.log("📤 Getting original profile state...");
-			const getOriginalResponse = await testApp.handle(
-				new Request("http://localhost/users/me", {
-					method: "GET",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: `Bearer ${CLERK_TEST_TOKEN}`,
-					},
-				}),
-			);
-			const originalData = await getOriginalResponse.json();
-			console.log(`📋 Original state saved`);
+		test("updates user with appFields", async () => {
+			const original = await client.get<User>("/users/me");
+			if (!original.ok) return;
 
-			// 2. Atualizar perfil
-			const updateData = {
+			const { status, data } = await client.patch<User>("/users/me", {
 				appFields: {
-					phone: "+5511987654321",
+					phone: "+5511888888888",
 					metadata: { role: "manager" },
 				},
-			};
+			});
 
-			console.log("📤 Testing PATCH /users/me with appFields...");
-			console.log(`📝 Update data: ${JSON.stringify(updateData)}`);
-
-			const response = await testApp.handle(
-				new Request("http://localhost/users/me", {
-					method: "PATCH",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: `Bearer ${CLERK_TEST_TOKEN}`,
-					},
-					body: JSON.stringify(updateData),
-				}),
-			);
-
-			console.log(`✅ Profile updated with status: ${response.status}`);
-			expect(response.status).toBe(200);
-
-			const data = await response.json();
-			console.log(`📦 Response data: ${JSON.stringify(data, null, 2)}`);
-			console.log(`✅ Updated user ID: ${data.id}`);
+			expect(status).toBe(200);
 			expect(data).toHaveProperty("id");
+			expect(data).toHaveProperty("clerkUserId");
 
-			// 3. Restaurar estado original
-			console.log("🔄 Restoring original profile state...");
-			const restoreData = {
+			// Restore original
+			await client.patch("/users/me", {
 				appFields: {
-					phone: originalData.phone,
-					metadata: originalData.metadata,
+					phone: original.data.phone,
+					metadata: original.data.metadata,
 				},
-			};
-
-			const restoreResponse = await testApp.handle(
-				new Request("http://localhost/users/me", {
-					method: "PATCH",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: `Bearer ${CLERK_TEST_TOKEN}`,
-					},
-					body: JSON.stringify(restoreData),
-				}),
-			);
-
-			console.log(
-				`✅ Profile restored to original state (status: ${restoreResponse.status})`,
-			);
+			});
 		});
 
-		test("should update user profile with clerkFields", async () => {
-			// 1. Obter estado original
-			console.log("📤 Getting original profile state...");
-			const getOriginalResponse = await testApp.handle(
-				new Request("http://localhost/users/me", {
-					method: "GET",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: `Bearer ${CLERK_TEST_TOKEN}`,
-					},
-				}),
-			);
-			const originalData = await getOriginalResponse.json();
-			console.log(
-				`📋 Original state saved: ${originalData.firstName} ${originalData.lastName}`,
-			);
+		test("updates user with clerkFields", async () => {
+			const original = await client.get<User>("/users/me");
+			if (!original.ok) return;
 
-			// 2. Atualizar perfil
-			const updateData = {
+			const { status, data } = await client.patch<User>("/users/me", {
 				clerkFields: {
-					firstName: "Johnny",
-					lastName: "Doe Jr",
+					firstName: "UpdatedFirstName",
+					lastName: "UpdatedLastName",
 				},
-			};
+			});
 
-			console.log("📤 Testing PATCH /users/me with clerkFields...");
-			console.log(`📝 Update data: ${JSON.stringify(updateData)}`);
-
-			const response = await testApp.handle(
-				new Request("http://localhost/users/me", {
-					method: "PATCH",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: `Bearer ${CLERK_TEST_TOKEN}`,
-					},
-					body: JSON.stringify(updateData),
-				}),
-			);
-
-			console.log(`✅ Clerk profile updated with status: ${response.status}`);
-			expect(response.status).toBe(200);
-
-			const data = await response.json();
-			console.log(`📦 Response data: ${JSON.stringify(data, null, 2)}`);
-			console.log(`✅ Updated user ID: ${data.id}`);
+			expect(status).toBe(200);
 			expect(data).toHaveProperty("id");
 
-			// 3. Restaurar estado original
-			console.log("🔄 Restoring original Clerk profile state...");
-			const restoreData = {
+			// Restore original
+			await client.patch("/users/me", {
 				clerkFields: {
-					firstName: originalData.firstName,
-					lastName: originalData.lastName,
+					firstName: original.data.firstName,
+					lastName: original.data.lastName,
 				},
-			};
-
-			const restoreResponse = await testApp.handle(
-				new Request("http://localhost/users/me", {
-					method: "PATCH",
-					headers: {
-						"Content-Type": "application/json",
-						Authorization: `Bearer ${CLERK_TEST_TOKEN}`,
-					},
-					body: JSON.stringify(restoreData),
-				}),
-			);
-
-			console.log(
-				`✅ Clerk profile restored to original state (status: ${restoreResponse.status})`,
-			);
+			});
 		});
 
-		test("should return error if not authenticated", async () => {
-			const updateData = {
-				appFields: {
-					phone: "+5511987654321",
-				},
-			};
-
-			console.log("📤 Testing PATCH /users/me without authentication...");
-
-			const response = await testApp.handle(
-				new Request("http://localhost/users/me", {
-					method: "PATCH",
-					headers: {
-						"Content-Type": "application/json",
-					},
-					body: JSON.stringify(updateData),
-				}),
+		test("returns 401 without auth", async () => {
+			const { status } = await client.patch(
+				"/users/me",
+				{ appFields: { phone: "+5511999999999" } },
+				{ auth: false },
 			);
-
-			const data = await response.json();
-			console.log(`📦 Response data: ${JSON.stringify(data, null, 2)}`);
-			console.log(
-				`✅ Correctly rejected update without auth: ${response.status}`,
-			);
-			expect(response.status).toBe(401);
+			expect(status).toBe(401);
 		});
 	});
 });

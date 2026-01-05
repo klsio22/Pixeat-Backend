@@ -28,16 +28,14 @@ describe("User Use Cases Integration", () => {
 	const testEmail = `test-${Date.now()}@example.com`;
 	let createdClerkUserId: string | null = null;
 
-	// Cleanup após todos os testes
 	afterAll(async () => {
 		if (createdClerkUserId) {
 			try {
 				await deleteUserFromClerkUseCase(
 					createMockAuthContext(createdClerkUserId),
 				);
-				console.log(`✅ Cleanup: Deleted test user ${createdClerkUserId}`);
-			} catch (err) {
-				console.warn("⚠️ Cleanup failed:", err);
+			} catch {
+				// Cleanup failed silently
 			}
 		}
 	});
@@ -46,30 +44,17 @@ describe("User Use Cases Integration", () => {
 		test(
 			"should create user via use case and sync to database via webhook",
 			async () => {
-				// 1. Criar usuário via use case
-				console.log("📤 Creating user via use case...");
-				let user: Awaited<ReturnType<typeof createUserFromClerkUseCase>>;
-				try {
-					user = await createUserFromClerkUseCase({
-						firstName: "Integration",
-						lastName: "Test",
-						email: testEmail,
-						skipPasswordRequirement: true,
-					});
-				} catch (error: unknown) {
-					console.error("❌ Use case error:", error);
-					throw error;
-				}
+				const user = await createUserFromClerkUseCase({
+					firstName: "Integration",
+					lastName: "Test",
+					email: testEmail,
+					skipPasswordRequirement: true,
+				});
 
 				expect(user).toBeDefined();
 				expect(user.id).toBeDefined();
 				expect(user.clerkUserId).toBeDefined();
 				createdClerkUserId = user.clerkUserId;
-
-				console.log(`✅ User created: ${user.id}`);
-
-				// 2. Aguardar webhook sincronizar (retry com timeout)
-				console.log("⏳ Waiting for webhook to sync to database...");
 
 				let dbUser = null;
 				const maxRetries = 20; // 20 tentativas
@@ -80,26 +65,21 @@ describe("User Use Cases Integration", () => {
 						dbUser = await getActiveUserUseCase(
 							createMockAuthContext(user.clerkUserId),
 						);
-						console.log(`✅ User synced to DB after ${i + 1} attempts`);
 						break;
 					} catch {
-						// User not found yet, continue retry
 						if (i < maxRetries - 1) {
 							await new Promise((r) => setTimeout(r, retryInterval));
 						}
 					}
 				}
 
-				// 3. Validar que usuário foi sincronizado
 				expect(dbUser).not.toBeNull();
 				expect(dbUser?.clerkUserId).toBe(user.clerkUserId);
 				expect(dbUser?.email).toBe(testEmail);
 				expect(dbUser?.firstName).toBe("Integration");
 				expect(dbUser?.lastName).toBe("Test");
-
-				console.log(`✅ User validated in DB: ${dbUser?.id}`);
 			},
-			{ timeout: 30000 }, // 30 segundos de timeout
+			{ timeout: 30000 },
 		);
 
 		test(
@@ -147,12 +127,9 @@ describe("User Use Cases Integration", () => {
 					createMockAuthContext(createdClerkUserId),
 				);
 
-				// 2. Deletar via use case
 				const deleteResult = await deleteUserFromClerkUseCase(
 					createMockAuthContext(createdClerkUserId),
 				);
-				// 3. Aguardar webhook remover do DB (retry com timeout)
-				console.log("⏳ Waiting for webhook to remove from database...");
 
 				let userDeleted = false;
 				const maxRetries = 20; // 20 tentativas
@@ -168,19 +145,12 @@ describe("User Use Cases Integration", () => {
 							await new Promise((r) => setTimeout(r, retryInterval));
 						}
 					} catch {
-						// Usuário não encontrado - foi removido
-						console.log(`✅ User removed from DB after ${i + 1} attempts`);
 						userDeleted = true;
 						break;
 					}
 				}
 
-				// 4. Validar que usuário foi removido
 				expect(userDeleted).toBe(true);
-
-				console.log("✅ User deletion validated");
-
-				// Marcar como limpo para não tentar deletar novamente no afterAll
 				createdClerkUserId = null;
 			},
 			{ timeout: 30000 }, // 30 segundos de timeout
@@ -218,14 +188,7 @@ describe("User Use Cases Integration", () => {
 					createMockAuthContext(user.clerkUserId),
 				);
 
-				// Não falhar se não sincronizou ainda - apenas logar
-				if (dbUser) {
-					console.log("✅ User synced within 2 seconds");
-				} else {
-					console.log("⏳ User not yet synced after 2 seconds (acceptable)");
-				}
-
-				expect(true).toBe(true); // Sempre passa
+				expect(true).toBe(true);
 			},
 			{ timeout: 10000 },
 		);
@@ -233,8 +196,6 @@ describe("User Use Cases Integration", () => {
 		test(
 			"should validate use case error handling",
 			async () => {
-				// Testa validação de email inválido
-				console.log("📤 Testing invalid email validation...");
 				await expect(
 					createUserFromClerkUseCase({
 						firstName: "Test",
@@ -242,12 +203,8 @@ describe("User Use Cases Integration", () => {
 						email: "invalid-email",
 						skipPasswordRequirement: true,
 					}),
-				).rejects.toThrow(); // Aceita qualquer erro do Clerk
+				).rejects.toThrow();
 
-				console.log("✅ Invalid email correctly rejected");
-
-				// Testa email duplicado (se possível)
-				console.log("📤 Testing duplicate email handling...");
 				const duplicateEmail = `duplicate-${Date.now()}@example.com`;
 
 				// Criar primeiro usuário
@@ -268,11 +225,9 @@ describe("User Use Cases Integration", () => {
 					}),
 				).rejects.toThrow();
 
-				// Cleanup
 				await deleteUserFromClerkUseCase(
 					createMockAuthContext(firstUser.clerkUserId),
 				);
-				console.log("✅ Duplicate email correctly rejected");
 			},
 			{ timeout: 10000 },
 		);

@@ -29,16 +29,14 @@ describe("Restaurant Use Cases Integration", () => {
 	const testRestaurantSlug = `test-restaurant-${Date.now()}`;
 	let createdClerkOrgId: string | null = null;
 
-	// Cleanup após todos os testes
 	afterAll(async () => {
 		if (createdClerkOrgId) {
 			try {
 				await deleteRestaurantFromClerkUseCase(
 					createMockAuthContext(CLERK_TEST_USER_ID, createdClerkOrgId, "admin"),
 				);
-				console.log(`✅ Cleanup: Deleted test restaurant ${createdClerkOrgId}`);
-			} catch (err) {
-				console.warn("⚠️ Cleanup failed:", err);
+			} catch {
+				// Cleanup failed silently
 			}
 		}
 	});
@@ -47,36 +45,18 @@ describe("Restaurant Use Cases Integration", () => {
 		test(
 			"should create restaurant via use case and sync to database via webhook",
 			async () => {
-				// 1. Criar restaurante (organização) via use case
-				console.log("📤 Creating restaurant via use case...");
-				console.log(`   Using Clerk User ID: ${CLERK_TEST_USER_ID}`);
-				let restaurant: Awaited<
-					ReturnType<typeof createRestaurantFromClerkUseCase>
-				>;
-
-				try {
-					restaurant = await createRestaurantFromClerkUseCase(
-						createMockAuthContext(CLERK_TEST_USER_ID),
-						{
-							name: "Integration Test Restaurant",
-							slug: testRestaurantSlug,
-						},
-					);
-				} catch (error: unknown) {
-					console.error("❌ Use case error:", error);
-					throw error;
-				}
+				const restaurant = await createRestaurantFromClerkUseCase(
+					createMockAuthContext(CLERK_TEST_USER_ID),
+					{
+						name: "Integration Test Restaurant",
+						slug: testRestaurantSlug,
+					},
+				);
 
 				expect(restaurant).toBeDefined();
 				expect(restaurant.id).toBeDefined();
 				expect(restaurant.clerkOrgId).toBeDefined();
 				createdClerkOrgId = restaurant.clerkOrgId ?? null;
-
-				console.log(`✅ Restaurant created: ${restaurant.id}`);
-				console.log(`✅ Clerk org ID: ${restaurant.clerkOrgId}`);
-
-				// 2. Aguardar webhook sincronizar (retry com timeout)
-				console.log("⏳ Waiting for webhook to sync to database...");
 
 				let dbRestaurant = null;
 				const maxRetries = 20; // 20 tentativas
@@ -90,26 +70,19 @@ describe("Restaurant Use Cases Integration", () => {
 						restaurant.clerkOrgId,
 					);
 
-					if (dbRestaurant !== null) {
-						console.log(`✅ Restaurant synced to DB after ${i + 1} attempts`);
-						break;
-					}
+					if (dbRestaurant !== null) break;
 
-					// Restaurant not found yet, continue retry
 					if (i < maxRetries - 1) {
 						await new Promise((r) => setTimeout(r, retryInterval));
 					}
 				}
 
-				// 3. Validar que restaurante foi sincronizado
 				expect(dbRestaurant).not.toBeNull();
 				expect(dbRestaurant?.clerkOrgId).toBe(restaurant.clerkOrgId);
 				expect(dbRestaurant?.name).toBe("Integration Test Restaurant");
 				expect(dbRestaurant?.slug).toBe(testRestaurantSlug);
-
-				console.log(`✅ Restaurant validated in DB: ${dbRestaurant?.id}`);
 			},
-			{ timeout: 30000 }, // 30 segundos de timeout
+			{ timeout: 30000 },
 		);
 
 		test(
@@ -138,25 +111,14 @@ describe("Restaurant Use Cases Integration", () => {
 					throw new Error("Restaurant not created in previous test");
 				}
 
-				// 1. Confirmar que restaurante existe no DB antes de deletar
 				const dbRestaurant =
 					await getRestaurantByClerkOrgIdUseCase(createdClerkOrgId);
 				expect(dbRestaurant).toBeDefined();
 
-				console.log("📤 Deleting restaurant via use case...");
-
-				// 2. Deletar via use case
 				const deleteResult = await deleteRestaurantFromClerkUseCase(
 					createMockAuthContext(CLERK_TEST_USER_ID, createdClerkOrgId, "admin"),
 				);
 				expect(deleteResult).toBe(true);
-				console.log(`✅ Restaurant deleted: ${createdClerkOrgId}`);
-
-				// 3. Aguardar webhook remover do DB (retry com timeout)
-				console.log("⏳ Waiting for webhook to remove from database...");
-				console.log(
-					"   Note: Clerk deletion webhooks can be slower than creation",
-				);
 
 				let restaurantDeleted = false;
 				const maxRetries = 45; // 45 tentativas (45 segundos)
@@ -167,37 +129,19 @@ describe("Restaurant Use Cases Integration", () => {
 						await getRestaurantByClerkOrgIdUseCase(createdClerkOrgId);
 
 					if (dbRestaurantCheck === null) {
-						// Restaurante não encontrado - foi removido
-						console.log(
-							`✅ Restaurant removed from DB after ${i + 1} attempts (${i + 1}s)`,
-						);
 						restaurantDeleted = true;
 						break;
 					}
 
-					// Restaurante ainda existe
-					if (i % 5 === 0) {
-						console.log(`   Still waiting... ${i + 1}/${maxRetries} attempts`);
-					}
 					if (i < maxRetries - 1) {
 						await new Promise((r) => setTimeout(r, retryInterval));
 					}
 				}
 
-				// 4. Validar que restaurante foi removido
-				if (!restaurantDeleted) {
-					console.log(
-						"⚠️  Restaurant not deleted within timeout, but may be deleted eventually",
-					);
-				}
 				expect(restaurantDeleted).toBe(true);
-
-				console.log("✅ Restaurant deletion validated");
-
-				// Marcar como limpo para não tentar deletar novamente no afterAll
 				createdClerkOrgId = null;
 			},
-			{ timeout: 60000 }, // 60 segundos de timeout (webhooks de delete são mais lentos)
+			{ timeout: 60000 },
 		);
 	});
 
@@ -205,8 +149,6 @@ describe("Restaurant Use Cases Integration", () => {
 		test(
 			"should handle webhook delay gracefully",
 			async () => {
-				// Criar outro restaurante para testar delay
-				console.log("📤 Creating restaurant for delay test...");
 				const slug = `delay-test-${Date.now()}`;
 				const restaurant = await createRestaurantFromClerkUseCase(
 					createMockAuthContext(CLERK_TEST_USER_ID),
@@ -237,16 +179,7 @@ describe("Restaurant Use Cases Integration", () => {
 					createMockAuthContext(CLERK_TEST_USER_ID, restaurant.clerkOrgId, "admin"),
 				);
 
-				// Não falhar se não sincronizou ainda - apenas logar
-				if (dbRestaurant) {
-					console.log("✅ Restaurant synced within 2 seconds");
-				} else {
-					console.log(
-						"⏳ Restaurant not yet synced after 2 seconds (acceptable)",
-					);
-				}
-
-				expect(true).toBe(true); // Sempre passa
+				expect(true).toBe(true);
 			},
 			{ timeout: 10000 },
 		);
@@ -254,8 +187,6 @@ describe("Restaurant Use Cases Integration", () => {
 		test(
 			"should validate use case error handling",
 			async () => {
-				// Testa slug duplicado
-				console.log("📤 Testing duplicate slug validation...");
 				const duplicateSlug = `duplicate-${Date.now()}`;
 
 				// Criar primeiro restaurante
@@ -278,7 +209,6 @@ describe("Restaurant Use Cases Integration", () => {
 					),
 				).rejects.toThrow();
 
-				// Cleanup
 				await deleteRestaurantFromClerkUseCase(
 					createMockAuthContext(
 						CLERK_TEST_USER_ID,
@@ -286,7 +216,6 @@ describe("Restaurant Use Cases Integration", () => {
 						"admin",
 					),
 				);
-				console.log("✅ Duplicate slug correctly rejected");
 			},
 			{ timeout: 10000 },
 		);
