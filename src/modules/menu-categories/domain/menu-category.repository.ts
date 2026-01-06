@@ -17,7 +17,10 @@ export interface IMenuCategoryRepository {
         restaurantId: string,
         page: number,
         limit: number,
-        activeOnly?: boolean,
+        filters?: {
+            isActive?: boolean;
+            name?: string;
+        },
     ): Promise<MenuCategory[]>;
 
     /**
@@ -31,7 +34,13 @@ export interface IMenuCategoryRepository {
     /**
      * Conta total de categorias de um restaurante
      */
-    count(restaurantId: string, activeOnly?: boolean): Promise<number>;
+    count(
+        restaurantId: string,
+        filters?: {
+            isActive?: boolean;
+            name?: string;
+        },
+    ): Promise<number>;
 
     /**
      * Cria uma nova categoria
