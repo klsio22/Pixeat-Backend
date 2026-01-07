@@ -6,7 +6,7 @@ type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 interface RequestOptions {
     body?: object;
     auth?: boolean;
-    query?: Record<string, string | number>;
+    query?: Record<string, string | number | boolean>;
 }
 
 interface Response<T = unknown> {
@@ -72,7 +72,7 @@ export class TestClient {
         this.cleanupPath = options?.cleanupPath;
     }
 
-    private buildUrl(path: string, query?: Record<string, string | number>): string {
+    private buildUrl(path: string, query?: Record<string, string | number | boolean>): string {
         const url = new URL(`http://localhost${path}`);
         if (query) {
             for (const [key, value] of Object.entries(query)) {
