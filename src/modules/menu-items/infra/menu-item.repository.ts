@@ -9,6 +9,9 @@ import type {
 
 /**
  * Implementação do Repositório de Itens de Menu usando Drizzle ORM
+ * 
+ * Nota: Este repositório trabalha com priceInCents (inteiro) no banco de dados,
+ * mas a API retorna price em reais (decimal) para facilitar o uso pelo frontend.
  */
 class MenuItemRepositoryImpl implements IMenuItemRepository {
     async findById(id: string): Promise<MenuItem | null> {
@@ -52,13 +55,15 @@ class MenuItemRepositoryImpl implements IMenuItemRepository {
             conditions.push(sql`${menuItems.name} ILIKE ${`%${filters.name}%`}`);
         }
         if (filters?.minPrice !== undefined) {
+            const minPriceInCents = Math.round(filters.minPrice * 100);
             conditions.push(
-                sql`CAST(${menuItems.price} AS NUMERIC) >= ${filters.minPrice}`,
+                sql`${menuItems.priceInCents} >= ${minPriceInCents}`,
             );
         }
         if (filters?.maxPrice !== undefined) {
+            const maxPriceInCents = Math.round(filters.maxPrice * 100);
             conditions.push(
-                sql`CAST(${menuItems.price} AS NUMERIC) <= ${filters.maxPrice}`,
+                sql`${menuItems.priceInCents} <= ${maxPriceInCents}`,
             );
         }
 
@@ -112,14 +117,9 @@ class MenuItemRepositoryImpl implements IMenuItemRepository {
     }
 
     async create(data: Partial<MenuItem>): Promise<MenuItem> {
-        const insertData = {
-            ...data,
-            price: data.price !== undefined ? data.price.toString() : undefined,
-        } as typeof menuItems.$inferInsert;
-
         const result = await db
             .insert(menuItems)
-            .values(insertData)
+            .values(data as typeof menuItems.$inferInsert)
             .returning();
 
         if (!result || !result[0]) {
@@ -130,11 +130,9 @@ class MenuItemRepositoryImpl implements IMenuItemRepository {
     }
 
     async update(id: string, data: Partial<MenuItem>): Promise<MenuItem> {
-        const updateData = this.mapToDatabase(data);
-
         const result = await db
             .update(menuItems)
-            .set({ ...updateData, updatedAt: new Date() })
+            .set({ ...data, updatedAt: new Date() })
             .where(eq(menuItems.id, id))
             .returning();
 
@@ -177,13 +175,15 @@ class MenuItemRepositoryImpl implements IMenuItemRepository {
             conditions.push(sql`${menuItems.name} ILIKE ${`%${filters.name}%`}`);
         }
         if (filters?.minPrice !== undefined) {
+            const minPriceInCents = Math.round(filters.minPrice * 100);
             conditions.push(
-                sql`CAST(${menuItems.price} AS NUMERIC) >= ${filters.minPrice}`,
+                sql`${menuItems.priceInCents} >= ${minPriceInCents}`,
             );
         }
         if (filters?.maxPrice !== undefined) {
+            const maxPriceInCents = Math.round(filters.maxPrice * 100);
             conditions.push(
-                sql`CAST(${menuItems.price} AS NUMERIC) <= ${filters.maxPrice}`,
+                sql`${menuItems.priceInCents} <= ${maxPriceInCents}`,
             );
         }
 
@@ -206,31 +206,15 @@ class MenuItemRepositoryImpl implements IMenuItemRepository {
 
     /**
      * Mapeia linha do banco de dados para entidade MenuItem
-     * Converte price de string (numeric) para number
+     * Converte priceInCents (integer) para price (decimal em reais) para uso na API
      */
     private mapToEntity(
-        row: Record<string, unknown> & { price: string },
+        row: Record<string, unknown> & { priceInCents: number },
     ): MenuItem {
         return {
             ...row,
-            price: Number.parseFloat(row.price),
+            priceInCents: row.priceInCents,
         } as MenuItem;
-    }
-
-    /**
-     * Mapeia entidade MenuItem para formato do banco de dados
-     * Converte price de number para string (numeric)
-     */
-    private mapToDatabase(
-        data: Partial<MenuItem>,
-    ): Record<string, unknown> & { price?: string } {
-        const mapped: Record<string, unknown> = { ...data };
-
-        if (data.price !== undefined) {
-            mapped.price = data.price.toString();
-        }
-
-        return mapped as Record<string, unknown> & { price?: string };
     }
 }
 

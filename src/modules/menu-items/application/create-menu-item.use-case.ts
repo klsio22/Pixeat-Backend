@@ -59,10 +59,12 @@ export const createMenuItemUseCase = async (
         );
     }
 
-    // 5. Criar item de menu
+    // 5. Converter preço de reais para centavos e criar item de menu
+    const priceInCents = Math.round(data.price * 100);
+
     const menuItem = await MenuItemRepository.create({
-        ...data,
         restaurantId: restaurant.id,
+        priceInCents,
         categoryId: data.categoryId ?? null,
         description: data.description ?? null,
         imageUrl: data.imageUrl ?? null,
@@ -74,6 +76,7 @@ export const createMenuItemUseCase = async (
         isFeatured: data.isFeatured ?? false,
         displayOrder: data.displayOrder ?? null,
         isActive: true,
+        name: data.name,
     });
 
     return menuItem;

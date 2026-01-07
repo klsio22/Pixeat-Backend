@@ -58,8 +58,14 @@ export const updateMenuItemUseCase = async (
         await validateCategoryOwnershipUseCase(data.categoryId, restaurant.id);
     }
 
-    // 5. Atualizar item de menu
-    const updated = await MenuItemRepository.update(id, data);
+    // 5. Converter preço de reais para centavos (se fornecido) e atualizar item de menu
+    const updateData = { ...data };
+    if (data.price !== undefined) {
+        (updateData as any).priceInCents = Math.round(data.price * 100);
+        delete (updateData as any).price;
+    }
+
+    const updated = await MenuItemRepository.update(id, updateData);
 
     return updated;
 };
