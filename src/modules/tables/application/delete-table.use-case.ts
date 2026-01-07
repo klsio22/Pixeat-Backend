@@ -1,5 +1,6 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { NotFoundError } from "@/modules/shared/infra/errors";
+import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { TableRepository } from "@/modules/tables/infra/table.repository";
 
@@ -9,7 +10,8 @@ import { TableRepository } from "@/modules/tables/infra/table.repository";
  * Este use case é responsável por:
  * 1. Validar organização ativa e buscar restaurante
  * 2. Verificar se mesa existe e pertence ao restaurante
- * 3. Deletar mesa permanentemente do banco de dados
+ * 3. Verificar permissão granular para deletar mesas
+ * 4. Deletar mesa permanentemente do banco de dados
  *
  * Regras de negócio:
  * - Mesa deve pertencer ao restaurante ativo
@@ -38,6 +40,9 @@ export const deleteTableUseCase = async (
 	if (!existingTable) {
 		throw new NotFoundError("Table");
 	}
+
+	// Verificar permissão para deletar mesas
+	await requirePermission(authContext, restaurant.id, "tables", "delete");
 
 	// Deletar mesa permanentemente
 	await TableRepository.delete(tableId);

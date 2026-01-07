@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { TableRepository } from "@/modules/tables/infra/table.repository";
 import type { Table } from "../domain/table.entity";
@@ -9,8 +10,9 @@ import type { CreateTableInput } from "./table.dto";
  *
  * Este use case é responsável por:
  * 1. Validar organização ativa e buscar restaurante (via helper shared)
- * 2. Validar que o número da mesa é único no restaurante
- * 3. Criar a mesa no banco de dados
+ * 2. Verificar permissão granular para criar mesas
+ * 3. Validar que o número da mesa é único no restaurante
+ * 4. Criar a mesa no banco de dados
  *
  * Regras de negócio:
  * - Número da mesa deve ser único por restaurante (constraint no DB)
@@ -31,6 +33,9 @@ export const createTableUseCase = async (
 ): Promise<Table> => {
 	// Validar organização ativa e buscar restaurante (helper compartilhado)
 	const restaurant = await getActiveRestaurant(authContext);
+
+	// Verificar permissão para criar mesas
+	await requirePermission(authContext, restaurant.id, "tables", "create");
 
 	// Verificar se já existe mesa com esse número no restaurante
 	const existingTable = await TableRepository.findByRestaurantAndNumber(

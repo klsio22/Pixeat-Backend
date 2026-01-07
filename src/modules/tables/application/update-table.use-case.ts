@@ -1,5 +1,6 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { NotFoundError } from "@/modules/shared/infra/errors";
+import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { TableRepository } from "@/modules/tables/infra/table.repository";
 import type { Table } from "../domain/table.entity";
@@ -11,8 +12,9 @@ import type { UpdateTableInput } from "./table.dto";
  * Este use case é responsável por:
  * 1. Validar organização ativa e buscar restaurante
  * 2. Verificar se mesa existe e pertence ao restaurante
- * 3. Se mudando o número, validar que não está em uso
- * 4. Atualizar a mesa no banco de dados
+ * 3. Verificar permissão granular para atualizar mesas
+ * 4. Se mudando o número, validar que não está em uso
+ * 5. Atualizar a mesa no banco de dados
  *
  * Regras de negócio:
  * - Mesa deve pertencer ao restaurante ativo
@@ -45,6 +47,9 @@ export const updateTableUseCase = async (
 	if (!existingTable) {
 		throw new NotFoundError("Table");
 	}
+
+	// Verificar permissão para atualizar mesas
+	await requirePermission(authContext, restaurant.id, "tables", "update");
 
 	// Se está mudando o número, verificar se não está em uso
 	if (data.number && data.number !== existingTable.number) {
