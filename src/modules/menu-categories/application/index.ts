@@ -14,3 +14,4 @@ export {
     type UpdateMenuCategoryInput,
 } from "./menu-category.dto";
 export { updateMenuCategoryUseCase } from "./update-menu-category.use-case";
+export { validateCategoryOwnershipUseCase } from "./validate-category-ownership.use-case";

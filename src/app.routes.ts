@@ -1,5 +1,6 @@
 import Elysia from "elysia";
 import { MenuCategoryController } from "./modules/menu-categories/infra/menu-category.controller";
+import { MenuItemController } from "./modules/menu-items/infra/menu-item.controller";
 import { RestaurantMemberController } from "./modules/restaurant-members/infra/restaurant-member.controller";
 import { RestaurantController } from "./modules/restaurants/infra/restaurant.controller";
 import { TableController } from "./modules/tables/infra/table.controller";
@@ -10,6 +11,7 @@ const routes = new Elysia({ prefix: "api/v1" })
 	.use(RestaurantController)
 	.use(RestaurantMemberController)
 	.use(TableController)
-	.use(MenuCategoryController);
+	.use(MenuCategoryController)
+	.use(MenuItemController);
 
 export { routes as AppRoutes };

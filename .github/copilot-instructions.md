@@ -266,6 +266,82 @@ export const updateRestaurantUseCase = async (
 - `organizationMembership.updated` → Updates member role
 - `organizationMembership.deleted` → Removes member
 
+## Cross-Entity Communication
+
+### Use Cases Must Call Other Use Cases (Not Repositories)
+
+**CRITICAL RULE**: When a use case needs data or validation from another entity, it must call that entity's **use case**, NOT its repository directly.
+
+**Why This Rule Exists:**
+1. **Encapsulation** - Respects entity boundaries and business rules
+2. **Maintainability** - Changes to business logic stay in one place
+3. **Testability** - Mock use cases, not repositories
+4. **Clean Architecture** - Application layer should not cross module boundaries at infrastructure level
+
+### Pattern: Cross-Entity Validation
+
+❌ **WRONG - Use case accessing another entity's repository:**
+```typescript
+// create-menu-item.use-case.ts
+import { MenuCategoryRepository } from "@/modules/menu-categories/infra/menu-category.repository";
+
+export const createMenuItemUseCase = async (authContext, data) => {
+  // ❌ BAD: Directly accessing another entity's repository
+  const category = await MenuCategoryRepository.findById(data.categoryId);
+  if (!category) throw new Error("Category not found");
+  if (category.restaurantId !== restaurant.id) throw new Error("Invalid category");
+  // ...
+};
+```
+
+✅ **CORRECT - Use case calling another entity's use case:**
+```typescript
+// menu-categories/application/validate-category-ownership.use-case.ts
+export const validateCategoryOwnershipUseCase = async (
+  categoryId: string,
+  restaurantId: string
+): Promise<MenuCategory> => {
+  const category = await MenuCategoryRepository.findById(categoryId);
+  if (!category) throw new NotFoundError("Menu category");
+  if (category.restaurantId !== restaurantId) {
+    throw new Error("Categoria não pertence a este restaurante");
+  }
+  return category;
+};
+
+// menu-items/application/create-menu-item.use-case.ts
+import { validateCategoryOwnershipUseCase } from "@/modules/menu-categories/application";
+
+export const createMenuItemUseCase = async (authContext, data) => {
+  // ✅ GOOD: Calling another entity's use case
+  if (data.categoryId) {
+    await validateCategoryOwnershipUseCase(data.categoryId, restaurant.id);
+  }
+  // ...
+};
+```
+
+### When to Create Helper Use Cases
+
+Create small, reusable validation/query use cases when:
+- Multiple entities need to validate relationships
+- Business logic needs to be shared across modules
+- You need to check ownership or permissions on another entity
+
+Examples:
+- `validateCategoryOwnershipUseCase` - Verify category exists and belongs to restaurant
+- `validateTableOwnershipUseCase` - Verify table exists and belongs to restaurant
+- `getActiveRestaurantUseCase` - Get restaurant for current org (already exists as helper)
+
+### Export Helper Use Cases
+
+Always export helper use cases from the module's `application/index.ts`:
+
+```typescript
+// menu-categories/application/index.ts
+export { validateCategoryOwnershipUseCase } from "./validate-category-ownership.use-case";
+```
+
 ## Error Handling
 
 ### Custom Error Classes
@@ -799,7 +875,36 @@ CLERK_TEST_USER_ID="user_xxxxx"
 
 ## Common Pitfalls to Avoid
 
-### 1. DO NOT Update DB Directly for Clerk-Managed Fields
+### 1. DO NOT Access Other Entity's Repository Directly
+
+❌ Wrong:
+```typescript
+// create-menu-item.use-case.ts
+import { MenuCategoryRepository } from "@/modules/menu-categories/infra/menu-category.repository";
+
+export const createMenuItemUseCase = async (authContext, data) => {
+  // ❌ BAD: Use case accessing another entity's repository
+  const category = await MenuCategoryRepository.findById(data.categoryId);
+  if (!category) throw new Error("Category not found");
+  // ...
+};
+```
+
+✅ Correct:
+```typescript
+// create-menu-item.use-case.ts
+import { validateCategoryOwnershipUseCase } from "@/modules/menu-categories/application";
+
+export const createMenuItemUseCase = async (authContext, data) => {
+  // ✅ GOOD: Use case calling another entity's use case
+  if (data.categoryId) {
+    await validateCategoryOwnershipUseCase(data.categoryId, restaurant.id);
+  }
+  // ...
+};
+```
+
+### 2. DO NOT Update DB Directly for Clerk-Managed Fields
 
 ❌ Wrong:
 ```typescript
@@ -812,7 +917,7 @@ await clerkClient.users.updateUser(clerkUserId, { firstName: "John" });
 // Webhook will sync to DB automatically
 ```
 
-### 2. DO NOT Skip Permission Checks
+### 3. DO NOT Skip Permission Checks
 
 ❌ Wrong:
 ```typescript
@@ -832,7 +937,7 @@ export const deleteRestaurantUseCase = async (
 };
 ```
 
-### 3. DO NOT Put Business Logic in Controllers
+### 4. DO NOT Put Business Logic in Controllers
 
 ❌ Wrong:
 ```typescript
@@ -851,7 +956,7 @@ export const deleteRestaurantUseCase = async (
 });
 ```
 
-### 4. DO NOT Forget to Export from index.ts
+### 5. DO NOT Forget to Export from index.ts
 
 Always export use cases and DTOs from `application/index.ts`:
 
@@ -863,7 +968,7 @@ export type { CreateEntityInput, UpdateEntityInput } from "./entity.dto";
 export { CreateEntityDTO, UpdateEntityDTO } from "./entity.dto";
 ```
 
-### 5. DO NOT Mix Domain Types with DTOs
+### 6. DO NOT Mix Domain Types with DTOs
 
 ❌ Wrong:
 ```typescript
