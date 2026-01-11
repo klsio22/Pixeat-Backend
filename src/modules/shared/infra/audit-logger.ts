@@ -11,8 +11,6 @@ export interface CreateAuditLogData {
     entityType: string;
     entityId: string;
     changes?: Record<string, unknown> | null;
-    ipAddress?: string | null;
-    userAgent?: string | null;
     metadata?: Record<string, unknown> | null;
 }
 
@@ -31,8 +29,6 @@ export interface CreateAuditLogData {
  *   entityType: "menuItems",
  *   entityId: menuItem.id,
  *   changes: { name: "Pizza Margherita", priceInCents: 2500 },
- *   ipAddress: request.ip,
- *   userAgent: request.headers["user-agent"],
  * });
  * ```
  *
@@ -49,8 +45,6 @@ export const logAuditEvent = async (
             entityType: data.entityType,
             entityId: data.entityId,
             changes: data.changes ?? null,
-            ipAddress: data.ipAddress ?? null,
-            userAgent: data.userAgent ?? null,
             metadata: data.metadata ?? null,
         });
     } catch (error) {

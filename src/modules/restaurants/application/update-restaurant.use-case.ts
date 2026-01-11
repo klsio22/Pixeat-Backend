@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import {
@@ -46,6 +47,10 @@ export const updateRestaurantUseCase = async (
 	// Validar permissões usando helper centralizado
 	await requirePermission(authContext, restaurant.id, "restaurants", "update");
 
+	// Capturar estado anterior para auditoria
+	const { name, slug, email, phone, address, subscriptionStatus, subscriptionPlan, subscriptionEndsAt, trialEndsAt, settings, isActive } = restaurant;
+	const beforeState = { name, slug, email, phone, address, subscriptionStatus, subscriptionPlan, subscriptionEndsAt, trialEndsAt, settings, isActive };
+
 	const promises: Promise<unknown>[] = [];
 
 	// Atualizar campos do Clerk
@@ -71,6 +76,22 @@ export const updateRestaurantUseCase = async (
 	if (!updatedRestaurant) {
 		throw new NotFoundError("Restaurant");
 	}
+
+	// Registrar auditoria com estado antes/depois
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: authContext.userId,
+		action: "update",
+		entityType: "restaurants",
+		entityId: restaurant.id,
+		changes: {
+			before: beforeState,
+			after: {
+				...input.clerkFields,
+				...input.appFields,
+			},
+		},
+	});
 
 	return updatedRestaurant;
 };

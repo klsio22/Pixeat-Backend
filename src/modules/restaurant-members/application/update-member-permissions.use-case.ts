@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import type { RestaurantMember } from "../domain/restaurant-member.entity";
@@ -40,9 +41,29 @@ export const updateMemberPermissionsUseCase = async (
 		throw new NotFoundError("Member");
 	}
 
+	// Capturar permissões anteriores para auditoria
+	const beforePermissions = member.permissions;
+
 	// Atualizar apenas as permissões
 	const updatedMember = await RestaurantMemberRepository.update(memberId, {
 		permissions,
+	});
+
+	// Registrar auditoria de mudança de permissões
+	await logAuditEvent({
+		restaurantId: restaurantId,
+		userId: authContext.userId,
+		action: "update",
+		entityType: "restaurant_members",
+		entityId: memberId,
+		changes: {
+			before: { permissions: beforePermissions },
+			after: { permissions },
+		},
+		metadata: {
+			memberUserId: member.userId,
+			memberRole: member.role,
+		},
 	});
 
 	return updatedMember;

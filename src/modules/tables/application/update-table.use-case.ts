@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
@@ -48,6 +49,10 @@ export const updateTableUseCase = async (
 		throw new NotFoundError("Table");
 	}
 
+	// Capturar estado anterior para auditoria
+	const { number, capacity, status, location, isActive } = existingTable;
+	const beforeState = { number, capacity, status, location, isActive };
+
 	// Verificar permissão para atualizar mesas
 	await requirePermission(authContext, restaurant.id, "tables", "update");
 
@@ -67,6 +72,19 @@ export const updateTableUseCase = async (
 
 	// Atualizar mesa
 	const updatedTable = await TableRepository.update(tableId, data);
+
+	// Registrar auditoria de atualização
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: authContext.userId,
+		action: "update",
+		entityType: "tables",
+		entityId: tableId,
+		changes: {
+			before: beforeState,
+			after: data,
+		},
+	});
 
 	return updatedTable;
 };

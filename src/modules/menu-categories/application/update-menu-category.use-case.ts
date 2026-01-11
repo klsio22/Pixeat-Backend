@@ -1,5 +1,6 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { MenuCategoryRepository } from "@/modules/menu-categories/infra/menu-category.repository";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
@@ -55,6 +56,10 @@ export const updateMenuCategoryUseCase = async (
         throw new NotFoundError("Menu Category");
     }
 
+    // Capturar estado anterior para auditoria
+    const { name, description, displayOrder, isActive } = existingCategory;
+    const beforeState = { name, description, displayOrder, isActive };
+
     // Se está mudando o nome, verificar se não está em uso
     if (data.name && data.name !== existingCategory.name) {
         const categoryWithName = await MenuCategoryRepository.findByName(
@@ -71,6 +76,19 @@ export const updateMenuCategoryUseCase = async (
 
     // Atualizar categoria
     const updatedCategory = await MenuCategoryRepository.update(categoryId, data);
+
+    // Registrar auditoria de atualização
+    await logAuditEvent({
+        restaurantId: restaurant.id,
+        userId: authContext.userId,
+        action: "update",
+        entityType: "menu_categories",
+        entityId: categoryId,
+        changes: {
+            before: beforeState,
+            after: data,
+        },
+    });
 
     return updatedCategory;
 };

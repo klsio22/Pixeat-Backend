@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
@@ -46,6 +47,22 @@ export const deleteMenuItemUseCase = async (
         throw new Error("Item de menu não pertence a este restaurante");
     }
 
+    // Capturar snapshot completo antes de deletar
+    const { id: itemId, name, priceInCents, categoryId, isAvailable, isFeatured, displayOrder } = existing;
+    const itemSnapshot = { id: itemId, name, priceInCents, categoryId, isAvailable, isFeatured, displayOrder };
+
     // 4. Exclusão permanente
-    return await MenuItemRepository.delete(id);
+    const result = await MenuItemRepository.delete(id);
+
+    // Registrar auditoria de exclusão
+    await logAuditEvent({
+        restaurantId: restaurant.id,
+        userId: authContext.userId,
+        action: "delete",
+        entityType: "menu_items",
+        entityId: id,
+        changes: itemSnapshot,
+    });
+
+    return result;
 };

@@ -1,5 +1,6 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { validateCategoryOwnershipUseCase } from "@/modules/menu-categories/application";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import type { MenuItem } from "../domain/menu-item.entity";
@@ -77,6 +78,22 @@ export const createMenuItemUseCase = async (
         displayOrder: data.displayOrder ?? null,
         isActive: true,
         name: data.name,
+    });
+
+    // Registrar auditoria de criação
+    await logAuditEvent({
+        restaurantId: restaurant.id,
+        userId: authContext.userId,
+        action: "create",
+        entityType: "menu_items",
+        entityId: menuItem.id,
+        changes: {
+            name: menuItem.name,
+            priceInCents: menuItem.priceInCents,
+            categoryId: menuItem.categoryId,
+            isAvailable: menuItem.isAvailable,
+            isFeatured: menuItem.isFeatured,
+        },
     });
 
     return menuItem;

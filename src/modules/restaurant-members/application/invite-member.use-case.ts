@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import {
 	ensureActiveOrganization,
@@ -57,7 +58,12 @@ export async function inviteMemberUseCase(
 
 	// Buscar restaurante e validar permissões (admin ou member com restaurants.create)
 	const restaurant = await getActiveRestaurant(authContext);
-	await requirePermission(authContext, restaurant.id, "restaurantMembers", "create");
+	await requirePermission(
+		authContext,
+		restaurant.id,
+		"restaurantMembers",
+		"create",
+	);
 
 	// Cria convite via Clerk SDK
 	const invitation =
@@ -68,6 +74,21 @@ export async function inviteMemberUseCase(
 			role: input.role,
 			redirectUrl: input.redirectUrl,
 		});
+
+	// Registrar auditoria de convite criado
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: authContext.userId,
+		action: "create",
+		entityType: "restaurant_members",
+		entityId: invitation.id,
+		changes: {
+			emailAddress: input.emailAddress,
+			role: input.role,
+			status: "pending",
+			inviterUserId: inviterUserId,
+		},
+	});
 
 	return {
 		invitationId: invitation.id,

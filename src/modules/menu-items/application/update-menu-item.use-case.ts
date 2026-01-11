@@ -1,5 +1,6 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { validateCategoryOwnershipUseCase } from "@/modules/menu-categories/application";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
@@ -53,6 +54,10 @@ export const updateMenuItemUseCase = async (
         throw new Error("Item de menu não pertence a este restaurante");
     }
 
+    // Capturar estado anterior para auditoria
+    const { name, priceInCents, categoryId, isAvailable, isFeatured, displayOrder } = existing;
+    const beforeState = { name, priceInCents, categoryId, isAvailable, isFeatured, displayOrder };
+
     // 4. Se categoryId está sendo atualizado, validar categoria
     if (data.categoryId !== undefined && data.categoryId !== null) {
         await validateCategoryOwnershipUseCase(data.categoryId, restaurant.id);
@@ -66,6 +71,19 @@ export const updateMenuItemUseCase = async (
     }
 
     const updated = await MenuItemRepository.update(id, updateData);
+
+    // Registrar auditoria de atualização
+    await logAuditEvent({
+        restaurantId: restaurant.id,
+        userId: authContext.userId,
+        action: "update",
+        entityType: "menu_items",
+        entityId: id,
+        changes: {
+            before: beforeState,
+            after: updateData,
+        },
+    });
 
     return updated;
 };

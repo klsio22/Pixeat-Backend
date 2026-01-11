@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
@@ -44,6 +45,20 @@ export const deleteTableUseCase = async (
 	// Verificar permissão para deletar mesas
 	await requirePermission(authContext, restaurant.id, "tables", "delete");
 
+	// Capturar snapshot completo antes de deletar
+	const { id: tableIdSnapshot, number, capacity, status, location, isActive } = existingTable;
+	const tableSnapshot = { id: tableIdSnapshot, number, capacity, status, location, isActive };
+
 	// Deletar mesa permanentemente
 	await TableRepository.delete(tableId);
+
+	// Registrar auditoria de exclusão
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: authContext.userId,
+		action: "delete",
+		entityType: "tables",
+		entityId: tableId,
+		changes: tableSnapshot,
+	});
 };

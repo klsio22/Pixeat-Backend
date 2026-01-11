@@ -3,7 +3,6 @@ import {
 	index,
 	jsonb,
 	pgTable,
-	text,
 	timestamp,
 	uuid,
 	varchar,
@@ -22,8 +21,6 @@ export const auditLog = pgTable(
 		entityType: varchar("entity_type"),
 		entityId: uuid("entity_id"),
 		changes: jsonb(),
-		ipAddress: varchar("ip_address"),
-		userAgent: text("user_agent"),
 		metadata: jsonb(),
 		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()

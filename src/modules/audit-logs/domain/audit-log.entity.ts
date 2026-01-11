@@ -14,8 +14,6 @@ export const AuditLogEntity = t.Object({
     entityType: t.Nullable(t.String()),
     entityId: t.Nullable(t.String({ format: "uuid" })),
     changes: t.Nullable(t.Record(t.String(), t.Unknown())),
-    ipAddress: t.Nullable(t.String()),
-    userAgent: t.Nullable(t.String()),
     metadata: t.Nullable(t.Record(t.String(), t.Unknown())),
     createdAt: t.Date(),
 });

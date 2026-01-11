@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { TableRepository } from "@/modules/tables/infra/table.repository";
@@ -57,6 +58,21 @@ export const createTableUseCase = async (
 		status: data.status ?? "available",
 		location: data.location ?? null,
 		isActive: true,
+	});
+
+	// Registrar auditoria de criação
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: authContext.userId,
+		action: "create",
+		entityType: "tables",
+		entityId: table.id,
+		changes: {
+			number: table.number,
+			capacity: table.capacity,
+			status: table.status,
+			location: table.location,
+		},
 	});
 
 	return table;

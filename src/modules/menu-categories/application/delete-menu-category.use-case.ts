@@ -1,5 +1,6 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { MenuCategoryRepository } from "@/modules/menu-categories/infra/menu-category.repository";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
@@ -48,6 +49,20 @@ export const deleteMenuCategoryUseCase = async (
         throw new NotFoundError("Menu Category");
     }
 
+    // Capturar snapshot completo antes de deletar
+    const { id: categoryIdSnapshot, name, description, displayOrder, isActive } = existingCategory;
+    const categorySnapshot = { id: categoryIdSnapshot, name, description, displayOrder, isActive };
+
     // Deletar categoria permanentemente
     await MenuCategoryRepository.delete(categoryId);
+
+    // Registrar auditoria de exclusão
+    await logAuditEvent({
+        restaurantId: restaurant.id,
+        userId: authContext.userId,
+        action: "delete",
+        entityType: "menu_categories",
+        entityId: categoryId,
+        changes: categorySnapshot,
+    });
 };

@@ -95,8 +95,6 @@ class AuditLogRepositoryImpl implements IAuditLogRepository {
             entityType: data.entityType ?? null,
             entityId: data.entityId ?? null,
             changes: data.changes ?? null,
-            ipAddress: data.ipAddress ?? null,
-            userAgent: data.userAgent ?? null,
             metadata: data.metadata ?? null,
         };
 

@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import {
@@ -54,10 +55,40 @@ export const deleteMemberUseCase = async (
 		"delete",
 	);
 
-	// 5. Deletar o membership via Clerk SDK
+	// 5. Capturar snapshot completo antes de deletar
+	const {
+		id,
+		userId,
+		clerkMembershipId,
+		restaurantId,
+		role,
+		permissions,
+		createdAt,
+	} = member;
+	const memberSnapshot = {
+		id,
+		userId,
+		clerkMembershipId,
+		restaurantId,
+		role,
+		permissions,
+		createdAt,
+	};
+
+	// 6. Deletar o membership via Clerk SDK
 	await clerkClient.organizations.deleteOrganizationMembership({
 		organizationId: orgId,
 		userId: member.clerkMembershipId,
+	});
+
+	// 7. Registrar auditoria de remoção
+	await logAuditEvent({
+		restaurantId: member.restaurantId,
+		userId: authContext.userId,
+		action: "delete",
+		entityType: "restaurant_members",
+		entityId: memberId,
+		changes: memberSnapshot,
 	});
 
 	// O webhook irá automaticamente remover o registro do banco de dados

@@ -1,5 +1,6 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { MenuCategoryRepository } from "@/modules/menu-categories/infra/menu-category.repository";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import type { MenuCategory } from "../domain/menu-category.entity";
@@ -62,6 +63,20 @@ export const createMenuCategoryUseCase = async (
         imageUrl: data.imageUrl ?? null,
         displayOrder: data.displayOrder ?? 0,
         isActive: true,
+    });
+
+    // Registrar auditoria de criação
+    await logAuditEvent({
+        restaurantId: restaurant.id,
+        userId: authContext.userId,
+        action: "create",
+        entityType: "menu_categories",
+        entityId: category.id,
+        changes: {
+            name: category.name,
+            description: category.description,
+            displayOrder: category.displayOrder,
+        },
     });
 
     return category;
