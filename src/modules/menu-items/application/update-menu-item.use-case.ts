@@ -64,10 +64,10 @@ export const updateMenuItemUseCase = async (
     }
 
     // 5. Converter preço de reais para centavos (se fornecido) e atualizar item de menu
-    const updateData = { ...data };
+    const updateData: Partial<Omit<MenuItem, 'id' | 'restaurantId' | 'createdAt' | 'updatedAt'>> & { price?: number } = { ...data };
     if (data.price !== undefined) {
-        (updateData as any).priceInCents = Math.round(data.price * 100);
-        delete (updateData as any).price;
+        updateData.priceInCents = Math.round(data.price * 100);
+        delete updateData.price;
     }
 
     const updated = await MenuItemRepository.update(id, updateData);

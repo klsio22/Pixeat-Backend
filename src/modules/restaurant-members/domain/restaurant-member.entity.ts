@@ -1,5 +1,4 @@
 import { type Static, t } from "elysia";
-import { restaurantMembers } from '../../../db/schemas/restaurantMembers';
 
 /**
  * Entidade RestaurantMember seguindo Domain-Driven Design
