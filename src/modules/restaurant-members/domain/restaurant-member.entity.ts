@@ -87,6 +87,11 @@ export const RestaurantMemberEntity = t.Object({
 					delete: t.Boolean(),
 				}),
 			),
+			auditLogs: t.Optional(
+				t.Object({
+					read: t.Boolean(),
+				}),
+			),
 		}),
 	),
 	isActive: t.Boolean({ default: true }),
@@ -114,6 +119,7 @@ export const DEFAULT_MEMBER_PERMISSIONS = {
 	qrCodes: { create: false, update: false, delete: false },
 	reservations: { create: true, update: true, delete: false },
 	restaurantMembers: { create: false, update: false, delete: false },
+	auditLogs: { read: false },
 } as const;
 
 /**
@@ -128,12 +134,13 @@ export const DEFAULT_ADMIN_PERMISSIONS = {
 	qrCodes: { create: true, update: true, delete: true },
 	reservations: { create: true, update: true, delete: true },
 	restaurantMembers: { create: true, update: true, delete: true },
+	auditLogs: { read: true },
 } as const;
 
 /**
  * Tipo para operações disponíveis
  */
-export type Operation = "create" | "update" | "delete";
+export type Operation = "create" | "update" | "delete" | "read";
 
 /**
  * Verifica se o usuário é admin
