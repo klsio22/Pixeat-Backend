@@ -5,7 +5,7 @@ import type { MenuItem } from "../domain/menu-item.entity";
 import { MenuItemRepository } from "../infra/menu-item.repository";
 
 /**
- * Caso de Uso: Obter Item de Menu
+ * Caso de Uso: Obter Item de Menu (Staff)
  *
  * Responsabilidades:
  * 1. Validar autenticação e restaurante ativo

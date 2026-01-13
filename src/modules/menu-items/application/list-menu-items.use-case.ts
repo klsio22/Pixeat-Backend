@@ -5,7 +5,7 @@ import type { ListMenuItemsFilters } from "../domain/menu-item.repository";
 import { MenuItemRepository } from "../infra/menu-item.repository";
 
 /**
- * Caso de Uso: Listar Itens de Menu
+ * Caso de Uso: Listar Itens de Menu (Staff)
  *
  * Responsabilidades:
  * 1. Validar autenticação e restaurante ativo
