@@ -116,9 +116,9 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Criar convite para novo membro
+	// ✅ MVP - Rota essencial: Criar (convidar) novo membro
 	.post(
-		"/invite",
+		"/",
 		async ({ auth, body }) => {
 			return await inviteMemberUseCase(auth(), {
 				emailAddress: body.emailAddress,
@@ -157,9 +157,9 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 			},
 			detail: {
 				tags: ["Restaurant Members"],
-				summary: "Invite new member",
+				summary: "Create member (invite)",
 				description:
-					"Creates an invitation for a new member to join the restaurant. Only admins or members with restaurants.update permission can invite. The webhook will automatically create the member record when the invitation is accepted.",
+					"Creates a new member by sending an invitation to join the restaurant. Only admins or members with restaurants.update permission can create members. The webhook will automatically create the member record when the invitation is accepted.",
 				security: [{ bearerAuth: [] }],
 			},
 		},

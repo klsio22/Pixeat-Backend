@@ -1,18 +1,15 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
 import {
-    CancelOrderDTO,
-    type CancelOrderInput,
     CreateOrderDTO,
     type CreateOrderInput,
-    cancelOrderUseCase,
     createOrderUseCase,
     getOrderUseCase,
     ListOrdersQueryDTO,
     listOrdersUseCase,
-    UpdateOrderStatusDTO,
-    type UpdateOrderStatusInput,
-    updateOrderStatusUseCase,
+    UpdateOrderDTO,
+    type UpdateOrderInput,
+    updateOrderUseCase,
 } from "../application";
 import { OrderEntity, OrderItemEntity } from "../domain/order.entity";
 import { OrderRepository } from "./order.repository";
@@ -27,8 +24,7 @@ import { OrderItemRepository } from "./order-item.repository";
  * PROTECTED ROUTES (authentication + permissions required):
  * - GET /orders - List orders with filters and pagination
  * - GET /orders/:id - Get single order with items
- * - PATCH /orders/:id/status - Update order status
- * - PATCH /orders/:id/cancel - Cancel order
+ * - PATCH /orders/:id - Update order (status, cancellation)
  */
 export const OrderController = new Elysia({ prefix: "/orders" })
     // ============================================================================
@@ -139,14 +135,14 @@ export const OrderController = new Elysia({ prefix: "/orders" })
         },
     )
 
-    // Update Order Status (Staff only)
+    // Update Order (Staff only) - Unified endpoint for status updates and cancellation
     .patch(
-        "/:id/status",
+        "/:id",
         async ({ auth, params, body }) => {
-            return await updateOrderStatusUseCase(
+            return await updateOrderUseCase(
                 auth(),
                 params.id,
-                body as UpdateOrderStatusInput,
+                body as UpdateOrderInput,
                 OrderRepository,
             );
         },
@@ -154,7 +150,7 @@ export const OrderController = new Elysia({ prefix: "/orders" })
             params: t.Object({
                 id: t.String({ format: "uuid" }),
             }),
-            body: UpdateOrderStatusDTO,
+            body: UpdateOrderDTO,
             response: {
                 200: OrderEntity,
                 400: t.Object({ message: t.String() }),
@@ -164,42 +160,9 @@ export const OrderController = new Elysia({ prefix: "/orders" })
             },
             detail: {
                 tags: ["Orders (Staff)"],
-                summary: "Update order status",
+                summary: "Update order",
                 description:
-                    "Update order status following state machine: pending → confirmed → preparing → ready → completed. Requires authentication and permissions.",
-                security: [{ bearerAuth: [] }],
-            },
-        },
-    )
-
-    // Cancel Order (Staff only)
-    .patch(
-        "/:id/cancel",
-        async ({ auth, params, body }) => {
-            return await cancelOrderUseCase(
-                auth(),
-                params.id,
-                body as CancelOrderInput,
-                OrderRepository,
-            );
-        },
-        {
-            params: t.Object({
-                id: t.String({ format: "uuid" }),
-            }),
-            body: CancelOrderDTO,
-            response: {
-                200: OrderEntity,
-                400: t.Object({ message: t.String() }),
-                401: t.Object({ message: t.String() }),
-                403: t.Object({ message: t.String() }),
-                404: t.Object({ message: t.String() }),
-            },
-            detail: {
-                tags: ["Orders (Staff)"],
-                summary: "Cancel order",
-                description:
-                    "Cancel an order. Only pending or confirmed orders can be cancelled. Requires authentication and permissions.",
+                    "Update order status or cancel. State machine: pending → confirmed → preparing → ready → completed. Use status 'cancelled' with optional cancellationReason to cancel. Requires authentication and permissions.",
                 security: [{ bearerAuth: [] }],
             },
         },

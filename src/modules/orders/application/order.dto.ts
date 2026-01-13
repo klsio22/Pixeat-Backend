@@ -69,22 +69,24 @@ export const CreateOrderDTO = t.Object({
 export type CreateOrderInput = Static<typeof CreateOrderDTO>;
 
 /**
- * Update Order Status DTO
+ * Update Order DTO
  *
- * Input for updating order status (staff only).
- * Validates state machine transitions.
+ * Unified input for updating order (staff only).
+ * Supports status transitions including cancellation.
+ * RESTful: PATCH /orders/:id
  */
-export const UpdateOrderStatusDTO = t.Object({
+export const UpdateOrderDTO = t.Object({
     status: t.Union(
         [
             t.Literal("confirmed"),
             t.Literal("preparing"),
             t.Literal("ready"),
             t.Literal("completed"),
+            t.Literal("cancelled"),
         ],
         {
             description:
-                "New status (pending → confirmed → preparing → ready → completed)",
+                "New status (pending → confirmed → preparing → ready → completed | cancelled)",
         },
     ),
     notes: t.Optional(
@@ -93,26 +95,15 @@ export const UpdateOrderStatusDTO = t.Object({
             description: "Internal notes about status change",
         }),
     ),
-});
-
-export type UpdateOrderStatusInput = Static<typeof UpdateOrderStatusDTO>;
-
-/**
- * Cancel Order DTO
- *
- * Input for cancelling an order (staff only).
- * Only allowed if order is pending or confirmed.
- */
-export const CancelOrderDTO = t.Object({
-    reason: t.Optional(
+    cancellationReason: t.Optional(
         t.String({
             maxLength: 500,
-            description: "Reason for cancellation",
+            description: "Reason for cancellation (only when status is 'cancelled')",
         }),
     ),
 });
 
-export type CancelOrderInput = Static<typeof CancelOrderDTO>;
+export type UpdateOrderInput = Static<typeof UpdateOrderDTO>;
 
 /**
  * List Orders Query DTO
