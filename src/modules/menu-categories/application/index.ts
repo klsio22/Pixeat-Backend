@@ -2,7 +2,9 @@
 export { createMenuCategoryUseCase } from "./create-menu-category.use-case";
 export { deleteMenuCategoryUseCase } from "./delete-menu-category.use-case";
 export { getMenuCategoryUseCase } from "./get-menu-category.use-case";
+export { getMenuCategoryPublicUseCase } from "./get-menu-category-public.use-case";
 export { listMenuCategoriesUseCase } from "./list-menu-categories.use-case";
+export { listMenuCategoriesPublicUseCase } from "./list-menu-categories-public.use-case";
 // DTOs
 export {
     CreateMenuCategoryDTO,
