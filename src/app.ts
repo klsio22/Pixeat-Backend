@@ -5,7 +5,19 @@ import { errorHandler } from "./modules/shared/infra/error-handler.middleware";
 
 const app = new Elysia()
 	.use(errorHandler)
-	.use(openapi())
+	.use(openapi({
+		documentation: {
+			components: {
+				securitySchemes: {
+					bearerAuth: {
+						type: 'http',
+						scheme: 'bearer',
+						bearerFormat: 'JWT'
+					}
+				}
+			}
+		}
+	}))
 	.use(AppRoutes);
 
 app.listen({ port: 3000 });
