@@ -70,13 +70,19 @@ export const OrderEntity = t.Object({
             maxLength: 500,
         }),
     ),
-    confirmedAt: t.Nullable(t.Date({ description: "When order was confirmed" })),
-    preparingAt: t.Nullable(t.Date({ description: "When order started preparing" })),
-    readyAt: t.Nullable(t.Date({ description: "When order became ready" })),
-    completedAt: t.Nullable(t.Date({ description: "When order was completed" })),
-    cancelledAt: t.Nullable(t.Date({ description: "When order was cancelled" })),
-    createdAt: t.Date(),
-    updatedAt: t.Nullable(t.Date()),
+    confirmedAt: t.Nullable(t.Date({ description: "Order confirmation timestamp" })),
+    preparingAt: t.Nullable(t.Date({ description: "Preparation start timestamp" })),
+    readyAt: t.Nullable(t.Date({ description: "Order ready timestamp" })),
+    completedAt: t.Nullable(t.Date({ description: "Order completion timestamp" })),
+    cancelledAt: t.Nullable(t.Date({ description: "Cancellation timestamp" })),
+    createdAt: t.Date({
+        description: "Record creation timestamp",
+    }),
+    updatedAt: t.Nullable(
+        t.Date({
+            description: "Last update timestamp",
+        }),
+    ),
 });
 
 export type Order = Static<typeof OrderEntity>;
@@ -89,19 +95,28 @@ export type Order = Static<typeof OrderEntity>;
  * for historical integrity (menu changes don't affect past orders).
  */
 export const OrderItemEntity = t.Object({
-    id: t.String({ format: "uuid" }),
-    orderId: t.String({ format: "uuid" }),
+    id: t.String({
+        format: "uuid",
+        description: "Unique order item ID",
+    }),
+    orderId: t.String({
+        format: "uuid",
+        description: "Order ID this item belongs to",
+    }),
     menuItemId: t.String({
         format: "uuid",
         description: "Reference to menu item (for current data)",
     }),
-    restaurantId: t.String({ format: "uuid" }),
+    restaurantId: t.String({
+        format: "uuid",
+        description: "Restaurant ID (for efficient queries)",
+    }),
     name: t.String({
         description: "Snapshot of item name at order time",
         maxLength: 200,
     }),
     priceInCents: t.Number({
-        description: "Snapshot of item price at order time in cents",
+        description: "Snapshot of price in cents at order time",
         minimum: 0,
     }),
     quantity: t.Number({
@@ -112,7 +127,7 @@ export const OrderItemEntity = t.Object({
     selectedOptions: t.Nullable(
         t.Record(t.String(), t.Unknown(), {
             description:
-                "JSONB with selected options/modifiers (e.g., size, extras, customizations)",
+                "Selected options/modifiers (e.g., size, extras, customizations)",
         }),
     ),
     notes: t.Nullable(
@@ -129,12 +144,18 @@ export const OrderItemEntity = t.Object({
             t.Literal("served"),
         ],
         {
-            description: "Item-level status for kitchen tracking",
+            description: "Individual item status for kitchen tracking",
             default: "pending",
         },
     ),
-    createdAt: t.Date(),
-    updatedAt: t.Nullable(t.Date()),
+    createdAt: t.Date({
+        description: "Record creation timestamp",
+    }),
+    updatedAt: t.Nullable(
+        t.Date({
+            description: "Last update timestamp",
+        }),
+    ),
 });
 
 export type OrderItem = Static<typeof OrderItemEntity>;

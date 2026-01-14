@@ -24,29 +24,97 @@ import { type Static, t } from "elysia";
  * - isActive: Flag de ativação
  */
 export const RestaurantEntity = t.Object({
-	id: t.String({ format: "uuid" }),
-	clerkOrgId: t.String(),
-	ownerId: t.String({ format: "uuid" }),
+	id: t.String({
+		format: "uuid",
+		description: "Unique restaurant ID in the system",
+	}),
+	clerkOrgId: t.String({
+		description: "Organization ID in Clerk",
+	}),
+	ownerId: t.String({
+		format: "uuid",
+		description: "User ID of the restaurant owner",
+	}),
 
 	// Campos sincronizados com Clerk (via Organization API)
-	name: t.String(),
-	slug: t.Nullable(t.String()),
-	avatarUrl: t.Nullable(t.String({ format: "uri" })),
+	name: t.String({
+		description: "Restaurant name",
+	}),
+	slug: t.Nullable(
+		t.String({
+			description: "Unique slug for friendly URLs",
+		}),
+	),
+	avatarUrl: t.Nullable(
+		t.String({
+			format: "uri",
+			description: "Restaurant logo URL",
+		}),
+	),
 
 	// Campos exclusivos da aplicação
-	email: t.Nullable(t.String({ format: "email" })),
-	phone: t.Nullable(t.String({ pattern: "^\\+55\\d{10,11}$" })),
-	address: t.Nullable(t.Record(t.String(), t.Unknown())),
-	subscriptionStatus: t.Nullable(t.String()),
-	subscriptionPlan: t.Nullable(t.String()),
-	subscriptionEndsAt: t.Nullable(t.String({ format: "date-time" })),
-	trialEndsAt: t.Nullable(t.String({ format: "date-time" })),
-	settings: t.Nullable(t.Record(t.String(), t.Unknown())),
-	metadata: t.Nullable(t.Record(t.String(), t.Unknown())),
-	isActive: t.Boolean({ default: true }),
+	email: t.Nullable(
+		t.String({
+			format: "email",
+			description: "Restaurant contact email",
+		}),
+	),
+	phone: t.Nullable(
+		t.String({
+			pattern: "^\\+55\\d{10,11}$",
+			description: "Contact phone number in Brazilian format (+55XXXXXXXXXXX)",
+		}),
+	),
+	address: t.Nullable(
+		t.Record(t.String(), t.Unknown(), {
+			description: "Complete restaurant address (JSONB)",
+		}),
+	),
+	subscriptionStatus: t.Nullable(
+		t.String({
+			description: "Subscription status (active, cancelled, past_due, etc.)",
+		}),
+	),
+	subscriptionPlan: t.Nullable(
+		t.String({
+			description: "Subscribed plan (free, basic, premium)",
+		}),
+	),
+	subscriptionEndsAt: t.Nullable(
+		t.String({
+			format: "date-time",
+			description: "Subscription end date",
+		}),
+	),
+	trialEndsAt: t.Nullable(
+		t.String({
+			format: "date-time",
+			description: "Trial period end date",
+		}),
+	),
+	settings: t.Nullable(
+		t.Record(t.String(), t.Unknown(), {
+			description: "Custom restaurant settings (JSONB)",
+		}),
+	),
+	metadata: t.Nullable(
+		t.Record(t.String(), t.Unknown(), {
+			description: "Additional metadata (JSONB)",
+		}),
+	),
+	isActive: t.Boolean({
+		default: true,
+		description: "Flag indicating if restaurant is active",
+	}),
 
-	createdAt: t.Date(),
-	updatedAt: t.Nullable(t.Date()),
+	createdAt: t.Date({
+		description: "Record creation timestamp",
+	}),
+	updatedAt: t.Nullable(
+		t.Date({
+			description: "Last update timestamp",
+		}),
+	),
 });
 
 export type Restaurant = Static<typeof RestaurantEntity>;

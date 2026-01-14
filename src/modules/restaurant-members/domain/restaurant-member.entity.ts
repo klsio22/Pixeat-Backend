@@ -18,85 +18,207 @@ import { type Static, t } from "elysia";
  * - Dashboard do Clerk
  */
 export const RestaurantMemberEntity = t.Object({
-	id: t.String({ format: "uuid" }),
-	restaurantId: t.String({ format: "uuid" }),
-	userId: t.String({ format: "uuid" }),
-	clerkMembershipId: t.Nullable(t.String()),
+	id: t.String({
+		format: "uuid",
+		description: "Unique member ID in the system",
+	}),
+	restaurantId: t.String({
+		format: "uuid",
+		description: "Restaurant ID this member belongs to",
+	}),
+	userId: t.String({
+		format: "uuid",
+		description: "User ID of the member",
+	}),
+	clerkMembershipId: t.Nullable(
+		t.String({
+			description: "Membership ID in Clerk",
+		}),
+	),
 
 	// Campo sincronizado com Clerk (via OrganizationMembership)
 	// Apenas 'admin' e 'member' disponíveis no plano gratuito
-	role: t.Union([t.Literal("admin"), t.Literal("member")]),
+	role: t.Union([t.Literal("admin"), t.Literal("member")], {
+		description: "Member role: admin (full access) or member (granular permissions)",
+	}),
 
 	// Campos exclusivos da aplicação
 	// Permissões granulares: { [entidade]: { [operação]: boolean } }
 	permissions: t.Nullable(
-		t.Object({
-			restaurants: t.Optional(
-				t.Object({
-					update: t.Boolean(),
-					delete: t.Boolean(),
-				}),
-			),
-			menuCategories: t.Optional(
-				t.Object({
-					create: t.Boolean(),
-					update: t.Boolean(),
-					delete: t.Boolean(),
-				}),
-			),
-			menuItems: t.Optional(
-				t.Object({
-					create: t.Boolean(),
-					update: t.Boolean(),
-					delete: t.Boolean(),
-				}),
-			),
-			orders: t.Optional(
-				t.Object({
-					create: t.Boolean(),
-					update: t.Boolean(),
-					delete: t.Boolean(),
-				}),
-			),
-			tables: t.Optional(
-				t.Object({
-					create: t.Boolean(),
-					update: t.Boolean(),
-					delete: t.Boolean(),
-				}),
-			),
-			qrCodes: t.Optional(
-				t.Object({
-					create: t.Boolean(),
-					update: t.Boolean(),
-					delete: t.Boolean(),
-				}),
-			),
-			reservations: t.Optional(
-				t.Object({
-					create: t.Boolean(),
-					update: t.Boolean(),
-					delete: t.Boolean(),
-				}),
-			),
-			restaurantMembers: t.Optional(
-				t.Object({
-					create: t.Boolean(),
-					update: t.Boolean(),
-					delete: t.Boolean(),
-				}),
-			),
-			auditLogs: t.Optional(
-				t.Object({
-					read: t.Boolean(),
-				}),
-			),
+		t.Object(
+			{
+				restaurants: t.Optional(
+					t.Object(
+						{
+							update: t.Boolean({
+								description: "Permission to update restaurant",
+							}),
+							delete: t.Boolean({
+								description: "Permission to delete restaurant",
+							}),
+						},
+						{
+							description: "Permissions to manage restaurant",
+						},
+					),
+				),
+				menuCategories: t.Optional(
+					t.Object(
+						{
+							create: t.Boolean({
+								description: "Permission to create categories",
+							}),
+							update: t.Boolean({
+								description: "Permission to update categories",
+							}),
+							delete: t.Boolean({
+								description: "Permission to delete categories",
+							}),
+						},
+						{
+							description: "Permissions to manage menu categories",
+						},
+					),
+				),
+				menuItems: t.Optional(
+					t.Object(
+						{
+							create: t.Boolean({
+								description: "Permission to create menu items",
+							}),
+							update: t.Boolean({
+								description: "Permission to update menu items",
+							}),
+							delete: t.Boolean({
+								description: "Permission to delete menu items",
+							}),
+						},
+						{
+							description: "Permissions to manage menu items",
+						},
+					),
+				),
+				orders: t.Optional(
+					t.Object(
+						{
+							create: t.Boolean({
+								description: "Permission to create orders",
+							}),
+							update: t.Boolean({
+								description: "Permission to update orders",
+							}),
+							delete: t.Boolean({
+								description: "Permission to delete orders",
+							}),
+						},
+						{
+							description: "Permissions to manage orders",
+						},
+					),
+				),
+				tables: t.Optional(
+					t.Object(
+						{
+							create: t.Boolean({
+								description: "Permission to create tables",
+							}),
+							update: t.Boolean({
+								description: "Permission to update tables",
+							}),
+							delete: t.Boolean({
+								description: "Permission to delete tables",
+							}),
+						},
+						{
+							description: "Permissions to manage tables",
+						},
+					),
+				),
+				qrCodes: t.Optional(
+					t.Object(
+						{
+							create: t.Boolean({
+								description: "Permission to create QR codes",
+							}),
+							update: t.Boolean({
+								description: "Permission to update QR codes",
+							}),
+							delete: t.Boolean({
+								description: "Permission to delete QR codes",
+							}),
+						},
+						{
+							description: "Permissions to manage QR codes",
+						},
+					),
+				),
+				reservations: t.Optional(
+					t.Object(
+						{
+							create: t.Boolean({
+								description: "Permission to create reservations",
+							}),
+							update: t.Boolean({
+								description: "Permission to update reservations",
+							}),
+							delete: t.Boolean({
+								description: "Permission to delete reservations",
+							}),
+						},
+						{
+							description: "Permissions to manage reservations",
+						},
+					),
+				),
+				restaurantMembers: t.Optional(
+					t.Object(
+						{
+							create: t.Boolean({
+								description: "Permission to invite members",
+							}),
+							update: t.Boolean({
+								description: "Permission to update member permissions",
+							}),
+							delete: t.Boolean({
+								description: "Permission to remove members",
+							}),
+						},
+						{
+							description: "Permissions to manage restaurant members",
+						},
+					),
+				),
+				auditLogs: t.Optional(
+					t.Object(
+						{
+							read: t.Boolean({
+								description: "Permission to view audit logs",
+							}),
+						},
+						{
+							description: "Permissions to access audit logs",
+						},
+					),
+				),
+			},
+			{
+				description: "Granular permissions by entity and operation (only for role=member)",
+			},
+		),
+	),
+	isActive: t.Boolean({
+		default: true,
+		description: "Flag indicating if member is active in restaurant",
+	}),
+
+	createdAt: t.Date({
+		description: "Record creation timestamp",
+	}),
+	updatedAt: t.Nullable(
+		t.Date({
+			description: "Last update timestamp",
 		}),
 	),
-	isActive: t.Boolean({ default: true }),
-
-	createdAt: t.Date(),
-	updatedAt: t.Nullable(t.Date()),
 });
 
 export type RestaurantMember = Static<typeof RestaurantMemberEntity>;
