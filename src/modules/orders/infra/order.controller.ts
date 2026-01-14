@@ -57,7 +57,8 @@ export const OrderController = new Elysia({ prefix: "/orders" })
                 404: t.Object({ message: t.String() }),
             },
             detail: {
-                tags: ["Orders (Public)"],
+                tags: ["Order"],
+
                 summary: "Create new order",
                 description:
                     "Create a new order via QR code self-service. Authentication is optional - guests can order without login.",
@@ -92,7 +93,7 @@ export const OrderController = new Elysia({ prefix: "/orders" })
                 403: t.Object({ message: t.String() }),
             },
             detail: {
-                tags: ["Orders (Staff)"],
+                tags: ["Order"],
                 summary: "List orders",
                 description:
                     "List all orders for the active restaurant with filters and pagination. Requires authentication.",
@@ -126,7 +127,7 @@ export const OrderController = new Elysia({ prefix: "/orders" })
                 404: t.Object({ message: t.String() }),
             },
             detail: {
-                tags: ["Orders (Staff)"],
+                tags: ["Order"],
                 summary: "Get order details",
                 description:
                     "Get a single order with all items. Requires authentication.",
@@ -159,7 +160,7 @@ export const OrderController = new Elysia({ prefix: "/orders" })
                 404: t.Object({ message: t.String() }),
             },
             detail: {
-                tags: ["Orders (Staff)"],
+                tags: ["Order"],
                 summary: "Update order",
                 description:
                     "Update order status or cancel. State machine: pending → confirmed → preparing → ready → completed. Use status 'cancelled' with optional cancellationReason to cancel. Requires authentication and permissions.",

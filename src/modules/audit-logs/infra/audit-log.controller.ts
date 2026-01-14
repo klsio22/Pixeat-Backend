@@ -75,7 +75,7 @@ export const AuditLogController = new Elysia({ prefix: "/audit-logs" })
                 404: t.Object({ message: t.String() }),
             },
             detail: {
-                tags: ["Audit Logs"],
+                tags: ["Audit Log"],
                 summary: "Listar logs de auditoria (paginado com filtros)",
                 description:
                     "Retorna logs de auditoria do restaurante ativo. Parâmetros: 'page' (padrão: 1), 'limit' (padrão: 10, máx: 100). Filtros opcionais: 'entityType', 'entityId', 'userId', 'action', 'startDate', 'endDate'. Ordenação: sempre por createdAt DESC (mais recentes primeiro).",
@@ -101,7 +101,7 @@ export const AuditLogController = new Elysia({ prefix: "/audit-logs" })
                 404: t.Object({ message: t.String() }),
             },
             detail: {
-                tags: ["Audit Logs"],
+                tags: ["Audit Log"],
                 summary: "Obter log de auditoria",
                 description:
                     "Retorna detalhes de um log de auditoria específico do restaurante.",

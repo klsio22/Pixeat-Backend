@@ -87,7 +87,7 @@ export const MenuItemController = new Elysia()
                 404: t.Object({ message: t.String() }),
             },
             detail: {
-                tags: ["Menu Items (Public)"],
+                tags: ["Menu Item"],
                 summary: "List restaurant menu items",
                 description:
                     "Returns menu items for a specific restaurant. Public route for customers. Supports pagination and optional filters.",
@@ -111,7 +111,7 @@ export const MenuItemController = new Elysia()
                 404: t.Object({ message: t.String() }),
             },
             detail: {
-                tags: ["Menu Items (Public)"],
+                tags: ["Menu Item"],
                 summary: "Get menu item details",
                 description:
                     "Returns details of a specific menu item. Public route.",
@@ -182,7 +182,7 @@ export const MenuItemController = new Elysia()
                         404: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["Menu Items (Staff)"],
+                        tags: ["Menu Item"],
                         summary: "List menu items (staff)",
                         description:
                             "Returns all menu items for the active restaurant. Staff can see all items including inactive/unavailable.",
@@ -208,7 +208,7 @@ export const MenuItemController = new Elysia()
                         409: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["Menu Items (Staff)"],
+                        tags: ["Menu Item"],
                         summary: "Create menu item (staff only)",
                         description:
                             "Creates a new menu item for the active restaurant. Category is optional. Images should be uploaded to CDN/S3 first, then URLs provided here.",
@@ -237,7 +237,7 @@ export const MenuItemController = new Elysia()
                         409: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["Menu Items (Staff)"],
+                        tags: ["Menu Item"],
                         summary: "Update menu item (staff only)",
                         description:
                             "Updates an existing menu item. All fields are optional. Can set categoryId to null to remove category. Supports updating availability and featured status.",
@@ -265,7 +265,7 @@ export const MenuItemController = new Elysia()
                         404: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["Menu Items (Staff)"],
+                        tags: ["Menu Item"],
                         summary: "Delete menu item (staff only)",
                         description:
                             "Permanently deletes a menu item (hard delete). Related order items will preserve historical data.",

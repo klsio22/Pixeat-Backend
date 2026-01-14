@@ -62,7 +62,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurant Members"],
+				tags: ["Restaurant Member"],
 				summary: "List restaurant members (paginated)",
 				description:
 					"Returns paginated members of the currently active restaurant. Requires authenticated user with active organization context. Use query parameters 'page' (default: 1) and 'limit' (default: 10, max: 100).",
@@ -108,7 +108,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurant Members"],
+				tags: ["Restaurant Member"],
 				summary: "Get member details",
 				description:
 					"Returns details of a specific member from the currently active restaurant.",
@@ -156,7 +156,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurant Members"],
+				tags: ["Restaurant Member"],
 				summary: "Create member (invite)",
 				description:
 					"Creates a new member by sending an invitation to join the restaurant. Only admins or members with restaurants.update permission can create members. The webhook will automatically create the member record when the invitation is accepted.",
@@ -198,7 +198,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurant Members"],
+				tags: ["Restaurant Member"],
 				summary: "Delete member",
 				description:
 					"Removes a member from the restaurant via Clerk SDK. Only admins or members with restaurants.delete permission can delete. The webhook will automatically remove the member record from the database.",
@@ -297,7 +297,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurant Members"],
+				tags: ["Restaurant Member"],
 				summary: "Update member permissions",
 				description:
 					"Updates the granular permissions of a specific member. Only admins or members with restaurants.update permission can perform this operation.",

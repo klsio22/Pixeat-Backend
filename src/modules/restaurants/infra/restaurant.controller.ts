@@ -41,7 +41,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurants"],
+				tags: ["Restaurant"],
 				summary: "Get active restaurant",
 				description:
 					"Returns the currently active restaurant (obtained from orgId in authentication context). User must have an active organization selected.",
@@ -78,7 +78,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurants"],
+				tags: ["Restaurant"],
 				summary: "Update active restaurant",
 				description:
 					"Updates the currently active restaurant (obtained from orgId in authentication context). User must have an active organization selected and appropriate permissions. Admins have full access. Members need 'restaurants.update' permission. Supports updating both Clerk fields (name, slug - synchronized via Clerk API and webhook) and application-specific fields (email, phone, address, etc. - updated directly in database).",
@@ -140,7 +140,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurants"],
+				tags: ["Restaurant"],
 				summary: "Delete current restaurant",
 				description:
 					"Deletes the currently active restaurant (organization) via Clerk SDK. Only organization admins can delete the restaurant. The webhook will automatically remove all associated data from the database including members, menus, orders, etc.",

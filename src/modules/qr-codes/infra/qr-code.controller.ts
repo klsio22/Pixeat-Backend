@@ -46,7 +46,7 @@ export const QRCodeController = new Elysia()
                 404: t.Object({ message: t.String() }),
             },
             detail: {
-                tags: ["QR Codes (Public)"],
+                tags: ["QR Code"],
                 summary: "Scan QR code",
                 description:
                     "Public endpoint for customers to scan QR codes and access restaurant menu. Returns restaurant information and menu URL for redirection. No authentication required.",
@@ -107,7 +107,7 @@ export const QRCodeController = new Elysia()
                         404: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["QR Codes"],
+                        tags: ["QR Code"],
                         summary: "List QR codes",
                         description:
                             "Returns paginated QR codes for the active restaurant. Supports filtering by type, table, and active status.",
@@ -133,7 +133,7 @@ export const QRCodeController = new Elysia()
                         404: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["QR Codes"],
+                        tags: ["QR Code"],
                         summary: "Get QR code details",
                         description:
                             "Returns details of a specific QR code. Validates ownership.",
@@ -159,7 +159,7 @@ export const QRCodeController = new Elysia()
                         409: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["QR Codes"],
+                        tags: ["QR Code"],
                         summary: "Create QR code",
                         description:
                             "Creates a new QR code for the active restaurant. Type 'table' requires tableId. Generates unique code and URL automatically. Requires qrCodes.create permission.",
@@ -191,7 +191,7 @@ export const QRCodeController = new Elysia()
                         404: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["QR Codes"],
+                        tags: ["QR Code"],
                         summary: "Update QR code",
                         description:
                             "Updates QR code properties (active status, metadata, expiration). Core fields like code and restaurant cannot be changed. Requires qrCodes.update permission.",
@@ -219,7 +219,7 @@ export const QRCodeController = new Elysia()
                         404: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["QR Codes"],
+                        tags: ["QR Code"],
                         summary: "Delete QR code",
                         description:
                             "Permanently deletes a QR code (hard delete). Requires qrCodes.delete permission.",

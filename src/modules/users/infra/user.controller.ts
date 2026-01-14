@@ -33,7 +33,7 @@ export const UserController = new Elysia({ prefix: "/users" })
 				}),
 			},
 			detail: {
-				tags: ["Users"],
+				tags: ["User"],
 				summary: "Get current user profile",
 				description: "Returns authenticated user profile",
 				security: [{ bearerAuth: [] }],
@@ -61,7 +61,7 @@ export const UserController = new Elysia({ prefix: "/users" })
 				}),
 			},
 			detail: {
-				tags: ["Users"],
+				tags: ["User"],
 				summary: "Update current user profile",
 				description:
 					"Updates the authenticated user's profile information. Supports updating both Clerk fields (synchronized via Clerk API and webhook) and application-specific fields (updated directly in database). Phone numbers must be in valid Brazilian format.",
@@ -108,7 +108,7 @@ export const UserController = new Elysia({ prefix: "/users" })
 				}),
 			},
 			detail: {
-				tags: ["Users"],
+				tags: ["User"],
 				summary: "Delete current user account",
 				description:
 					"Deletes the authenticated user's account via Clerk SDK. Only the account owner can delete their own account. The webhook will automatically remove all associated data from the database.",

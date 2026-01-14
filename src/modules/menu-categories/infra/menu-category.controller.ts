@@ -75,7 +75,7 @@ export const MenuCategoryController = new Elysia()
                 404: t.Object({ message: t.String() }),
             },
             detail: {
-                tags: ["Menu Categories (Public)"],
+                tags: ["Menu Category"],
                 summary: "List restaurant menu categories",
                 description:
                     "Returns menu categories for a specific restaurant. Public route for customers. Supports pagination and optional filters.",
@@ -99,7 +99,7 @@ export const MenuCategoryController = new Elysia()
                 404: t.Object({ message: t.String() }),
             },
             detail: {
-                tags: ["Menu Categories (Public)"],
+                tags: ["Menu Category"],
                 summary: "Get menu category details",
                 description:
                     "Returns details of a specific menu category. Public route.",
@@ -160,7 +160,7 @@ export const MenuCategoryController = new Elysia()
                         404: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["Menu Categories"],
+                        tags: ["Menu Category"],
                         summary: "List menu categories (paginated with filters)",
                         description:
                             "Returns paginated menu categories of the currently active restaurant. Query parameters: 'page' (default: 1), 'limit' (default: 10, max: 100). Optional filters: 'isActive' (boolean), 'name' (partial search, case-insensitive).",
@@ -186,7 +186,7 @@ export const MenuCategoryController = new Elysia()
                         404: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["Menu Categories"],
+                        tags: ["Menu Category"],
                         summary: "Get menu category details",
                         description:
                             "Returns details of a specific menu category from the restaurant.",
@@ -211,7 +211,7 @@ export const MenuCategoryController = new Elysia()
                         409: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["Menu Categories"],
+                        tags: ["Menu Category"],
                         summary: "Create menu category",
                         description:
                             "Creates a new menu category for the active restaurant. Category name must be unique within the restaurant. displayOrder defaults to 0 if not provided.",
@@ -239,7 +239,7 @@ export const MenuCategoryController = new Elysia()
                         409: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["Menu Categories"],
+                        tags: ["Menu Category"],
                         summary: "Update menu category",
                         description:
                             "Updates an existing menu category. All fields are optional. If changing name, it must remain unique within the restaurant. Supports updating displayOrder for reordering.",
@@ -266,7 +266,7 @@ export const MenuCategoryController = new Elysia()
                         404: t.Object({ message: t.String() }),
                     },
                     detail: {
-                        tags: ["Menu Categories"],
+                        tags: ["Menu Category"],
                         summary: "Delete menu category",
                         description:
                             "Permanently deletes a menu category (hard delete). Related menu items will have their categoryId set to NULL.",

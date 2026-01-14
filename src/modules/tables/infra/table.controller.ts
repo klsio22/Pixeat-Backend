@@ -75,7 +75,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 				404: t.Object({ message: t.String() }),
 			},
 			detail: {
-				tags: ["Tables"],
+				tags: ["Table"],
 				summary: "List restaurant tables (paginated with filters)",
 				description:
 					"Returns paginated tables of the currently active restaurant. Query parameters: 'page' (default: 1), 'limit' (default: 10, max: 100). Optional filters: 'status' (available/occupied/reserved/maintenance), 'zone' (location zone).",
@@ -100,7 +100,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 				404: t.Object({ message: t.String() }),
 			},
 			detail: {
-				tags: ["Tables"],
+				tags: ["Table"],
 				summary: "Get table details",
 				description: "Returns details of a specific table from the restaurant.",
 				security: [{ bearerAuth: [] }],
@@ -123,7 +123,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 				409: t.Object({ message: t.String() }),
 			},
 			detail: {
-				tags: ["Tables"],
+				tags: ["Table"],
 				summary: "Create new table",
 				description:
 					"Creates a new table in the restaurant. Table number must be unique within the restaurant.",
@@ -150,7 +150,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 				409: t.Object({ message: t.String() }),
 			},
 			detail: {
-				tags: ["Tables"],
+				tags: ["Table"],
 				summary: "Update table",
 				description: "Updates a table's information.",
 				security: [{ bearerAuth: [] }],
@@ -175,7 +175,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 				404: t.Object({ message: t.String() }),
 			},
 			detail: {
-				tags: ["Tables"],
+				tags: ["Table"],
 				summary: "Delete table",
 				description:
 					"Permanently deletes a table from the database.",
