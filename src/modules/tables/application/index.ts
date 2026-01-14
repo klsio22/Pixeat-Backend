@@ -10,3 +10,4 @@ export { listTablesUseCase } from "./list-tables.use-case";
 export type { CreateTableInput, UpdateTableInput } from "./table.dto";
 export { CreateTableDTO, UpdateTableDTO } from "./table.dto";
 export { updateTableUseCase } from "./update-table.use-case";
+export { validateTableOwnershipUseCase } from "./validate-table-ownership.use-case";
