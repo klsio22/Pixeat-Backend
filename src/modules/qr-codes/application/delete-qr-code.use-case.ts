@@ -7,23 +7,23 @@ import { QRCodeRepository } from "../infra/qr-code.repository";
 /**
  * Delete QR Code Use Case
  *
- * Responsabilidades:
- * 1. Validar autenticação e permissões
- * 2. Buscar restaurante ativo
- * 3. Buscar QR code e validar ownership
- * 4. Deletar QR code (hard delete)
+ * Responsibilities:
+ * 1. Validate authentication and permissions
+ * 2. Fetch active restaurant
+ * 3. Fetch QR code and validate ownership
+ * 4. Delete QR code (hard delete)
  *
- * Regras de negócio:
- * - Requer autenticação e permissão qrCodes.delete
- * - QR code deve pertencer ao restaurante ativo
- * - Hard delete (remoção permanente)
- * - Database já trata related orders (qrCodeId nullable)
+ * Business rules:
+ * - Requires authentication and qrCodes.delete permission
+ * - QR code must belong to active restaurant
+ * - Hard delete (permanent removal)
+ * - Database already handles related orders (qrCodeId nullable)
  *
- * @param authContext Contexto de autenticação
- * @param id ID do QR code a deletar
- * @returns true se deletado com sucesso
- * @throws NotFoundError se QR code não existe
- * @throws Error se validações falharem
+ * @param authContext Authentication context
+ * @param id QR code ID to delete
+ * @returns true if deleted successfully
+ * @throws NotFoundError if QR code doesn't exist
+ * @throws Error if validations fail
  */
 export const deleteQRCodeUseCase = async (
     authContext: SessionAuthObject,
@@ -43,7 +43,7 @@ export const deleteQRCodeUseCase = async (
     }
 
     if (qrCode.restaurantId !== restaurant.id) {
-        throw new Error("QR code não pertence a este restaurante");
+        throw new Error("QR code does not belong to this restaurant");
     }
 
     // 4. Deletar QR code

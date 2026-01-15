@@ -48,19 +48,19 @@ export const logAuditEvent = async (
             metadata: data.metadata ?? null,
         });
     } catch (error) {
-        // Log de auditoria falhou, mas não deve interromper a operação principal
+        // Audit log failed, but should not interrupt main operation
         console.error("Failed to create audit log:", error);
     }
 };
 
 /**
- * Helper: Extrair Dados de Autenticação para Audit Log
+ * Helper: Extract Authentication Data for Audit Log
  *
- * Extrai userId do contexto de autenticação.
- * Retorna null se não houver usuário autenticado (ex: operações de sistema).
+ * Extracts userId from authentication context.
+ * Returns null if no authenticated user (e.g., system operations).
  *
- * @param authContext Contexto de autenticação
- * @returns ID do usuário ou null
+ * @param authContext Authentication context
+ * @returns User ID or null
  */
 export const extractAuditUserId = (
     authContext: SessionAuthObject | null,

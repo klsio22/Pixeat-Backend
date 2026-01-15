@@ -28,14 +28,14 @@ import { MenuItemEntity } from "../domain/menu-item.entity";
 export const MenuItemController = new Elysia()
     // ========== PUBLIC ROUTES ==========
 
-    // Listar itens públicos do restaurante
+    // List public restaurant menu items
     .get(
         "/restaurants/:restaurantId/menu-items",
         async ({ params, query }) => {
             const page = query.page ?? 1;
             const limit = query.limit ?? 10;
 
-            // Extrair filtros opcionais
+            // Extract optional filters
             const filters: {
                 categoryId?: string;
                 isAvailable?: boolean;
@@ -95,7 +95,7 @@ export const MenuItemController = new Elysia()
         },
     )
 
-    // Obter detalhes públicos de um item específico
+    // Get public menu item details
     .get(
         "/menu-items/:id",
         async ({ params }) => {
@@ -125,14 +125,14 @@ export const MenuItemController = new Elysia()
         app
             .use(authPlugin)
 
-            // Listar itens (staff)
+            // List menu items (staff)
             .get(
                 "/",
                 async ({ auth, query }) => {
                     const page = query.page ?? 1;
                     const limit = query.limit ?? 10;
 
-                    // Extrair filtros opcionais
+                    // Extract optional filters
                     const filters: {
                         categoryId?: string;
                         isAvailable?: boolean;
@@ -191,7 +191,7 @@ export const MenuItemController = new Elysia()
                 },
             )
 
-            // Criar novo item
+            // Create new menu item
             .post(
                 "/",
                 async ({ auth, body }) => {
@@ -217,7 +217,7 @@ export const MenuItemController = new Elysia()
                 },
             )
 
-            // Atualizar item
+            // Update menu item
             .patch(
                 "/:id",
                 async ({ auth, params, body }) => {
@@ -246,7 +246,7 @@ export const MenuItemController = new Elysia()
                 },
             )
 
-            // Deletar item (hard delete)
+            // Delete menu item (hard delete)
             .delete(
                 "/:id",
                 async ({ auth, params }) => {

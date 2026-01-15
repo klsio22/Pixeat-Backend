@@ -25,7 +25,7 @@ export const validateTableOwnershipUseCase = async (
     }
 
     if (table.restaurantId !== restaurantId) {
-        throw new Error("Mesa não pertence a este restaurante");
+        throw new Error("Table does not belong to this restaurant");
     }
 
     return table;

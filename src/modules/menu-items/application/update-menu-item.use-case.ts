@@ -9,30 +9,30 @@ import { MenuItemRepository } from "../infra/menu-item.repository";
 import type { UpdateMenuItemInput } from "./menu-item.dto";
 
 /**
- * Caso de Uso: Atualizar Item de Menu
+ * Use Case: Update Menu Item
  *
- * Responsabilidades:
- * 1. Validar autenticação e restaurante ativo
- * 2. Verificar permissão "menuItems.update"
- * 3. Verificar que item de menu existe e pertence ao restaurante
- * 4. Se categoryId fornecido, validar categoria
- * 5. Atualizar item de menu
+ * Responsibilities:
+ * 1. Validate authentication and active restaurant
+ * 2. Check "menuItems.update" permission
+ * 3. Verify that menu item exists and belongs to restaurant
+ * 4. If categoryId provided, validate category
+ * 5. Update menu item
  *
- * Regras de negócio:
- * - Apenas usuários autorizados podem atualizar itens de menu
- * - Se categoryId é atualizado, nova categoria deve existir e pertencer ao mesmo restaurante
- * - Pode definir categoryId como null para remover categoria
+ * Business rules:
+ * - Only authorized users can update menu items
+ * - If categoryId is updated, new category must exist and belong to same restaurant
+ * - Can set categoryId to null to remove category
  *
- * @param authContext Contexto de autenticação
- * @param id ID do item de menu
- * @param data Dados de atualização (todos campos opcionais)
- * @returns Item de menu atualizado
- * @throws AuthenticationError se não autenticado
- * @throws OrganizationError se não há restaurante ativo
- * @throws PermissionError se usuário não tem permissão "menuItems.update"
- * @throws NotFoundError se item de menu não encontrado
- * @throws NotFoundError se nova categoria não encontrada
- * @throws Error se item de menu ou categoria pertence a restaurante diferente
+ * @param authContext Authentication context
+ * @param id Menu item ID
+ * @param data Update data (all fields optional)
+ * @returns Updated menu item
+ * @throws AuthenticationError if not authenticated
+ * @throws OrganizationError if no active restaurant
+ * @throws PermissionError if user doesn't have "menuItems.update" permission
+ * @throws NotFoundError if menu item not found
+ * @throws NotFoundError if new category not found
+ * @throws Error if menu item or category belongs to different restaurant
  */
 export const updateMenuItemUseCase = async (
     authContext: SessionAuthObject,
@@ -45,13 +45,13 @@ export const updateMenuItemUseCase = async (
     // 2. Verificar permissões
     await requirePermission(authContext, restaurant.id, "menuItems", "update");
 
-    // 3. Verificar que item de menu existe e pertence ao restaurante
+    // 3. Verify that menu item exists and belongs to restaurant
     const existing = await MenuItemRepository.findById(id);
     if (!existing) {
         throw new NotFoundError("Menu item");
     }
     if (existing.restaurantId !== restaurant.id) {
-        throw new Error("Item de menu não pertence a este restaurante");
+        throw new Error("Menu item does not belong to this restaurant");
     }
 
     // Capturar estado anterior para auditoria
@@ -72,7 +72,7 @@ export const updateMenuItemUseCase = async (
 
     const updated = await MenuItemRepository.update(id, updateData);
 
-    // Registrar auditoria de atualização
+    // Register update audit log
     await logAuditEvent({
         restaurantId: restaurant.id,
         userId: authContext.userId,

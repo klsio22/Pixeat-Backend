@@ -5,24 +5,24 @@ import type { AuditLog } from "../domain/audit-log.entity";
 import { AuditLogRepository } from "../infra/audit-log.repository";
 
 /**
- * Caso de Uso: Obter Log de Auditoria
+ * Use Case: Get Audit Log
  *
- * Responsabilidades:
- * 1. Validar autenticação e restaurante ativo
- * 2. Buscar log de auditoria por ID
- * 3. Verificar que log pertence ao restaurante
+ * Responsibilities:
+ * 1. Validate authentication and active restaurant
+ * 2. Find audit log by ID
+ * 3. Verify that log belongs to restaurant
  *
- * Regras de negócio:
- * - Usuários só podem visualizar logs do próprio restaurante
- * - Logs são imutáveis (apenas leitura)
+ * Business rules:
+ * - Users can only view logs from their own restaurant
+ * - Logs are immutable (read-only)
  *
- * @param authContext Contexto de autenticação
- * @param id ID do log de auditoria
- * @returns Detalhes do log de auditoria
- * @throws AuthenticationError se não autenticado
- * @throws OrganizationError se não há restaurante ativo
- * @throws NotFoundError se log não encontrado
- * @throws Error se log pertence a restaurante diferente
+ * @param authContext Authentication context
+ * @param id Audit log ID
+ * @returns Audit log details
+ * @throws AuthenticationError if not authenticated
+ * @throws OrganizationError if no active restaurant
+ * @throws NotFoundError if log not found
+ * @throws Error if log belongs to different restaurant
  */
 export const getAuditLogUseCase = async (
     authContext: SessionAuthObject,
@@ -39,7 +39,7 @@ export const getAuditLogUseCase = async (
 
     // 3. Verificar propriedade
     if (auditLog.restaurantId !== restaurant.id) {
-        throw new Error("Log de auditoria não pertence a este restaurante");
+        throw new Error("Audit log does not belong to this restaurant");
     }
 
     return auditLog;

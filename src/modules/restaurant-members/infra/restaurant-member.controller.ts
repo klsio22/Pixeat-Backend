@@ -18,18 +18,18 @@ import { RestaurantMemberEntity } from "../domain/restaurant-member.entity";
 /**
  * RestaurantMember Controller - MVP Version
  *
- * Rotas essenciais para o MVP:
- * - GET /members - Listar membros do restaurante ativo
- * - GET /members/:id - Obter detalhes de um membro específico
- * - POST /members/invite - Criar convite para novo membro (admin ou autorizado)
- * - DELETE /members/:id - Remover membro do restaurante (admin ou autorizado)
- * - PATCH /members/:id/permissions - Atualizar permissões de um membro (admin ou autorizado)
+ * Essential routes for MVP:
+ * - GET /members - List active restaurant members
+ * - GET /members/:id - Get specific member details
+ * - POST /members/invite - Create invite for new member (admin or authorized)
+ * - DELETE /members/:id - Remove member from restaurant (admin or authorized)
+ * - PATCH /members/:id/permissions - Update member permissions (admin or authorized)
  *
- * Nota: Operações via Clerk SDK (o webhook sincroniza com o banco automaticamente)
+ * Note: Operations via Clerk SDK (webhook synchronizes with database automatically)
  */
 export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	.use(authPlugin)
-	// ✅ MVP - Rota essencial: Listar membros do restaurante ativo (com paginação)
+	// ✅ MVP - Essential route: List active restaurant members (with pagination)
 	.get(
 		"/",
 		async ({ auth, query }) => {
@@ -70,7 +70,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Obter detalhes de um membro específico
+	// ✅ MVP - Essential route: Get member details
 	.get(
 		"/:id",
 		async ({ auth, params }) => {
@@ -116,7 +116,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Criar (convidar) novo membro
+	// ✅ MVP - Essential route: Create (invite) new member
 	.post(
 		"/",
 		async ({ auth, body }) => {
@@ -164,7 +164,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Remover membro do restaurante
+	// ✅ MVP - Essential route: Remove restaurant member
 	.delete(
 		"/:id",
 		async ({ auth, params }) => {
@@ -206,7 +206,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Atualizar permissões de um membro (admin ou com permissão)
+	// ✅ MVP - Essential route: Update member permissions (admin or with permission)
 	.patch(
 		"/:id/permissions",
 		async ({ auth, params, body }) => {

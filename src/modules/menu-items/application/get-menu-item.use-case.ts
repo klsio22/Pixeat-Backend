@@ -5,23 +5,23 @@ import type { MenuItem } from "../domain/menu-item.entity";
 import { MenuItemRepository } from "../infra/menu-item.repository";
 
 /**
- * Caso de Uso: Obter Item de Menu (Staff)
+ * Use Case: Get Menu Item (Staff)
  *
- * Responsabilidades:
- * 1. Validar autenticação e restaurante ativo
- * 2. Buscar item de menu por ID
- * 3. Verificar que item de menu pertence ao restaurante
+ * Responsibilities:
+ * 1. Validate authentication and active restaurant
+ * 2. Find menu item by ID
+ * 3. Verify that menu item belongs to restaurant
  *
- * Regras de negócio:
- * - Usuários só podem visualizar itens de menu do próprio restaurante
+ * Business rules:
+ * - Users can only view menu items from their own restaurant
  *
- * @param authContext Contexto de autenticação
- * @param id ID do item de menu
- * @returns Detalhes do item de menu
- * @throws AuthenticationError se não autenticado
- * @throws OrganizationError se não há restaurante ativo
- * @throws NotFoundError se item de menu não encontrado
- * @throws Error se item de menu pertence a restaurante diferente
+ * @param authContext Authentication context
+ * @param id Menu item ID
+ * @returns Menu item details
+ * @throws AuthenticationError if not authenticated
+ * @throws OrganizationError if no active restaurant
+ * @throws NotFoundError if menu item not found
+ * @throws Error if menu item belongs to different restaurant
  */
 export const getMenuItemUseCase = async (
     authContext: SessionAuthObject,
@@ -38,7 +38,7 @@ export const getMenuItemUseCase = async (
 
     // 3. Verificar propriedade
     if (menuItem.restaurantId !== restaurant.id) {
-        throw new Error("Item de menu não pertence a este restaurante");
+        throw new Error("Menu item does not belong to this restaurant");
     }
 
     return menuItem;

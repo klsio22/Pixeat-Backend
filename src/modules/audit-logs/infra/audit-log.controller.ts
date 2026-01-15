@@ -6,23 +6,23 @@ import { AuditLogEntity } from "../domain/audit-log.entity";
 /**
  * Audit Log Controller
  *
- * Rotas SOMENTE LEITURA para gerenciamento de logs de auditoria:
- * - GET /audit-logs - Listar logs do restaurante ativo (com paginação e filtros)
- * - GET /audit-logs/:id - Obter detalhes de um log específico
+ * READ-ONLY routes for audit log management:
+ * - GET /audit-logs - List logs for active restaurant (with pagination and filters)
+ * - GET /audit-logs/:id - Get specific log details
  *
- * IMPORTANTE: Não há rotas POST, PATCH ou DELETE.
- * Logs são criados automaticamente via helper logAuditEvent() em outras operações.
+ * IMPORTANT: No POST, PATCH or DELETE routes.
+ * Logs are created automatically via logAuditEvent() helper in other operations.
  */
 export const AuditLogController = new Elysia({ prefix: "/audit-logs" })
     .use(authPlugin)
-    // Listar logs do restaurante ativo (com paginação e filtros)
+    // List logs for active restaurant (with pagination and filters)
     .get(
         "/",
         async ({ auth, query }) => {
             const page = query.page ?? 1;
             const limit = query.limit ?? 10;
 
-            // Extrair filtros
+            // Extract filters
             const filters: {
                 entityType?: string;
                 entityId?: string;
@@ -39,7 +39,7 @@ export const AuditLogController = new Elysia({ prefix: "/audit-logs" })
             if (query.startDate) filters.startDate = new Date(query.startDate);
             if (query.endDate) filters.endDate = new Date(query.endDate);
 
-            // Listar logs com paginação e filtros
+            // List logs with pagination and filters
             return await listAuditLogsUseCase(
                 auth(),
                 { page, limit },
@@ -76,14 +76,14 @@ export const AuditLogController = new Elysia({ prefix: "/audit-logs" })
             },
             detail: {
                 tags: ["Audit Log"],
-                summary: "Listar logs de auditoria (paginado com filtros)",
+                summary: "List audit logs (paginated with filters)",
                 description:
-                    "Retorna logs de auditoria do restaurante ativo. Parâmetros: 'page' (padrão: 1), 'limit' (padrão: 10, máx: 100). Filtros opcionais: 'entityType', 'entityId', 'userId', 'action', 'startDate', 'endDate'. Ordenação: sempre por createdAt DESC (mais recentes primeiro).",
+                    "Returns audit logs for the active restaurant. Parameters: 'page' (default: 1), 'limit' (default: 10, max: 100). Optional filters: 'entityType', 'entityId', 'userId', 'action', 'startDate', 'endDate'. Sorting: always by createdAt DESC (most recent first).",
                 security: [{ bearerAuth: [] }],
             },
         },
     )
-    // Obter detalhes de um log específico
+    // Get specific log details
     .get(
         "/:id",
         async ({ auth, params }) => {
@@ -102,9 +102,9 @@ export const AuditLogController = new Elysia({ prefix: "/audit-logs" })
             },
             detail: {
                 tags: ["Audit Log"],
-                summary: "Obter log de auditoria",
+                summary: "Get audit log details",
                 description:
-                    "Retorna detalhes de um log de auditoria específico do restaurante.",
+                    "Returns details of a specific audit log from the restaurant.",
                 security: [{ bearerAuth: [] }],
             },
         },

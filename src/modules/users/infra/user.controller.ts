@@ -9,14 +9,14 @@ import { UserSchema } from "../domain/user.entity";
 /**
  * User Controller - MVP Version
  *
- * Rotas essenciais para o MVP:
- * - GET /users/me - Perfil do usuário autenticado
- * - PATCH /users/me - Atualizar perfil do usuário autenticado
- * - DELETE /users/me - Deletar conta do usuário autenticado (via Clerk SDK)
+ * Essential routes for MVP:
+ * - GET /users/me - Get authenticated user profile
+ * - PATCH /users/me - Update authenticated user profile
+ * - DELETE /users/me - Delete authenticated user account (via Clerk SDK)
  */
 export const UserController = new Elysia({ prefix: "/users" })
 	.use(authPlugin)
-	// ✅ MVP - Rota essencial: Obter perfil do usuário autenticado
+	// ✅ MVP - Essential route: Get authenticated user profile
 	.get(
 		"/me",
 		async ({ auth }) => {
@@ -40,7 +40,7 @@ export const UserController = new Elysia({ prefix: "/users" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Atualizar perfil do usuário autenticado
+	// ✅ MVP - Essential route: Update authenticated user profile
 	.patch(
 		"/me",
 		async ({ auth, body }) => {
@@ -85,7 +85,7 @@ export const UserController = new Elysia({ prefix: "/users" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Deletar conta do usuário autenticado
+	// ✅ MVP - Essential route: Delete authenticated user account
 	.delete(
 		"/me",
 		async ({ auth }) => {

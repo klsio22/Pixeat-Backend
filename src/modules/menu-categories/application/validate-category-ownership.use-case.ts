@@ -3,21 +3,21 @@ import type { MenuCategory } from "../domain/menu-category.entity";
 import { MenuCategoryRepository } from "../infra/menu-category.repository";
 
 /**
- * Caso de Uso: Validar Propriedade de Categoria
+ * Use Case: Validate Category Ownership
  *
- * Responsabilidades:
- * 1. Verificar que categoria existe
- * 2. Validar que categoria pertence ao restaurante especificado
+ * Responsibilities:
+ * 1. Verify that category exists
+ * 2. Validate that category belongs to specified restaurant
  *
- * Regras de negócio:
- * - Categoria deve existir no sistema
- * - Categoria deve pertencer ao restaurante especificado
+ * Business rules:
+ * - Category must exist in system
+ * - Category must belong to specified restaurant
  *
- * @param categoryId ID da categoria
- * @param restaurantId ID do restaurante
- * @returns Categoria validada
- * @throws NotFoundError se categoria não encontrada
- * @throws Error se categoria pertence a restaurante diferente
+ * @param categoryId Category ID
+ * @param restaurantId Restaurant ID
+ * @returns Validated category
+ * @throws NotFoundError if category not found
+ * @throws Error if category belongs to different restaurant
  */
 export const validateCategoryOwnershipUseCase = async (
     categoryId: string,
@@ -30,7 +30,7 @@ export const validateCategoryOwnershipUseCase = async (
     }
 
     if (category.restaurantId !== restaurantId) {
-        throw new Error("Categoria de menu não pertence a este restaurante");
+        throw new Error("Menu category does not belong to this restaurant");
     }
 
     return category;

@@ -6,27 +6,27 @@ import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { MenuItemRepository } from "../infra/menu-item.repository";
 
 /**
- * Caso de Uso: Excluir Item de Menu
+ * Use Case: Delete Menu Item
  *
- * Responsabilidades:
- * 1. Validar autenticação e restaurante ativo
- * 2. Verificar permissão "menuItems.delete"
- * 3. Verificar que item de menu existe e pertence ao restaurante
- * 4. Excluir permanentemente o item de menu
+ * Responsibilities:
+ * 1. Validate authentication and active restaurant
+ * 2. Check "menuItems.delete" permission
+ * 3. Verify that menu item exists and belongs to restaurant
+ * 4. Permanently delete menu item
  *
- * Regras de negócio:
- * - Apenas usuários autorizados podem excluir itens de menu
- * - Exclusão permanente (hard delete) - sem soft delete
- * - Itens de pedido relacionados preservarão dados históricos (não são afetados)
+ * Business rules:
+ * - Only authorized users can delete menu items
+ * - Permanent deletion (hard delete) - no soft delete
+ * - Related order items will preserve historical data (not affected)
  *
- * @param authContext Contexto de autenticação
- * @param id ID do item de menu
- * @returns Status de sucesso
- * @throws AuthenticationError se não autenticado
- * @throws OrganizationError se não há restaurante ativo
- * @throws PermissionError se usuário não tem permissão "menuItems.delete"
- * @throws NotFoundError se item de menu não encontrado
- * @throws Error se item de menu pertence a restaurante diferente
+ * @param authContext Authentication context
+ * @param id Menu item ID
+ * @returns Success status
+ * @throws AuthenticationError if not authenticated
+ * @throws OrganizationError if no active restaurant
+ * @throws PermissionError if user doesn't have "menuItems.delete" permission
+ * @throws NotFoundError if menu item not found
+ * @throws Error if menu item belongs to different restaurant
  */
 export const deleteMenuItemUseCase = async (
     authContext: SessionAuthObject,
@@ -38,13 +38,13 @@ export const deleteMenuItemUseCase = async (
     // 2. Verificar permissões
     await requirePermission(authContext, restaurant.id, "menuItems", "delete");
 
-    // 3. Verificar que item de menu existe e pertence ao restaurante
+    // 3. Verify that menu item exists and belongs to restaurant
     const existing = await MenuItemRepository.findById(id);
     if (!existing) {
         throw new NotFoundError("Menu item");
     }
     if (existing.restaurantId !== restaurant.id) {
-        throw new Error("Item de menu não pertence a este restaurante");
+        throw new Error("Menu item does not belong to this restaurant");
     }
 
     // Capturar snapshot completo antes de deletar
@@ -54,7 +54,7 @@ export const deleteMenuItemUseCase = async (
     // 4. Exclusão permanente
     const result = await MenuItemRepository.delete(id);
 
-    // Registrar auditoria de exclusão
+    // Register deletion audit log
     await logAuditEvent({
         restaurantId: restaurant.id,
         userId: authContext.userId,

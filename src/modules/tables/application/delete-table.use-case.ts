@@ -6,24 +6,24 @@ import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { TableRepository } from "@/modules/tables/infra/table.repository";
 
 /**
- * Use case para deletar uma mesa (hard delete)
+ * Use case to delete a table (hard delete)
  *
- * Este use case é responsável por:
- * 1. Validar organização ativa e buscar restaurante
- * 2. Verificar se mesa existe e pertence ao restaurante
- * 3. Verificar permissão granular para deletar mesas
- * 4. Deletar mesa permanentemente do banco de dados
+ * This use case is responsible for:
+ * 1. Validate active organization and fetch restaurant
+ * 2. Check if table exists and belongs to restaurant
+ * 3. Check granular permission to delete tables
+ * 4. Delete table permanently from database
  *
- * Regras de negócio:
- * - Mesa deve pertencer ao restaurante ativo
- * - Hard delete: mesa é removida permanentemente
- * - Dados são removidos do banco para economia de espaço
+ * Business rules:
+ * - Table must belong to active restaurant
+ * - Hard delete: table is permanently removed
+ * - Data is removed from database to save space
  *
- * @param authContext Contexto de autenticação com orgId
- * @param tableId ID da mesa a ser deletada
+ * @param authContext Authentication context with orgId
+ * @param tableId ID of table to be deleted
  * @returns Promise<void>
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante ou mesa não for encontrada
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant or table not found
  */
 export const deleteTableUseCase = async (
 	authContext: SessionAuthObject,
@@ -32,7 +32,7 @@ export const deleteTableUseCase = async (
 	// Validar organização ativa e buscar restaurante
 	const restaurant = await getActiveRestaurant(authContext);
 
-	// Verificar se mesa existe e pertence ao restaurante
+	// Check if table exists and belongs to restaurant
 	const existingTable = await TableRepository.findByIdAndRestaurantId(
 		tableId,
 		restaurant.id,
@@ -52,7 +52,7 @@ export const deleteTableUseCase = async (
 	// Deletar mesa permanentemente
 	await TableRepository.delete(tableId);
 
-	// Registrar auditoria de exclusão
+	// Register deletion audit log
 	await logAuditEvent({
 		restaurantId: restaurant.id,
 		userId: authContext.userId,

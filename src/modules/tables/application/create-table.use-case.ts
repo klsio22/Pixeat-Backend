@@ -7,26 +7,26 @@ import type { Table } from "../domain/table.entity";
 import type { CreateTableInput } from "./table.dto";
 
 /**
- * Use case para criar uma nova mesa
+ * Use case to create a new table
  *
- * Este use case é responsável por:
- * 1. Validar organização ativa e buscar restaurante (via helper shared)
- * 2. Verificar permissão granular para criar mesas
- * 3. Validar que o número da mesa é único no restaurante
- * 4. Criar a mesa no banco de dados
+ * This use case is responsible for:
+ * 1. Validate active organization and fetch restaurant (via shared helper)
+ * 2. Check granular permission to create tables
+ * 3. Validate that table number is unique in restaurant
+ * 4. Create table in database
  *
- * Regras de negócio:
- * - Número da mesa deve ser único por restaurante (constraint no DB)
- * - Capacidade mínima de 1 pessoa
- * - Status padrão é "available"
- * - Mesa é criada como ativa (isActive = true)
+ * Business rules:
+ * - Table number must be unique per restaurant (DB constraint)
+ * - Minimum capacity of 1 person
+ * - Default status is "available"
+ * - Table is created as active (isActive = true)
  *
- * @param authContext Contexto de autenticação com orgId
- * @param data Dados da mesa a ser criada
- * @returns Promise<Table> Mesa criada
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante não for encontrado
- * @throws Error se número da mesa já existir
+ * @param authContext Authentication context with orgId
+ * @param data Table data to be created
+ * @returns Promise<Table> Created table
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant not found
+ * @throws Error if table number already exists
  */
 export const createTableUseCase = async (
 	authContext: SessionAuthObject,
@@ -38,7 +38,7 @@ export const createTableUseCase = async (
 	// Verificar permissão para criar mesas
 	await requirePermission(authContext, restaurant.id, "tables", "create");
 
-	// Verificar se já existe mesa com esse número no restaurante
+	// Check if table with this number already exists in restaurant
 	const existingTable = await TableRepository.findByRestaurantAndNumber(
 		restaurant.id,
 		data.number,
@@ -60,7 +60,7 @@ export const createTableUseCase = async (
 		isActive: true,
 	});
 
-	// Registrar auditoria de criação
+	// Register creation audit log
 	await logAuditEvent({
 		restaurantId: restaurant.id,
 		userId: authContext.userId,

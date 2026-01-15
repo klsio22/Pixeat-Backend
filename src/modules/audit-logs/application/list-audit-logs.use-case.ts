@@ -6,27 +6,27 @@ import type { ListAuditLogsFilters } from "../domain/audit-log.repository";
 import { AuditLogRepository } from "../infra/audit-log.repository";
 
 /**
- * Caso de Uso: Listar Logs de Auditoria
+ * Use Case: List Audit Logs
  *
- * Responsabilidades:
- * 1. Validar autenticação e restaurante ativo
- * 2. Verificar permissão "auditLogs.read"
- * 3. Buscar logs paginados com filtros opcionais
+ * Responsibilities:
+ * 1. Validate authentication and active restaurant
+ * 2. Check "auditLogs.read" permission
+ * 3. Find paginated logs with optional filters
  *
- * Regras de negócio:
- * - Usuários só podem listar logs do próprio restaurante
- * - Requer permissão específica para visualizar logs
- * - Suporta paginação (padrão: page=1, limit=10)
- * - Suporta filtros: entityType, entityId, userId, action, startDate, endDate
- * - Ordenação: sempre por createdAt DESC (mais recentes primeiro)
+ * Business rules:
+ * - Users can only list logs from their own restaurant
+ * - Requires specific permission to view logs
+ * - Supports pagination (default: page=1, limit=10)
+ * - Supports filters: entityType, entityId, userId, action, startDate, endDate
+ * - Ordering: always by createdAt DESC (most recent first)
  *
- * @param authContext Contexto de autenticação
- * @param pagination Configurações de paginação (page, limit)
- * @param filters Filtros opcionais
- * @returns Logs de auditoria paginados com metadados
- * @throws AuthenticationError se não autenticado
- * @throws OrganizationError se não há restaurante ativo
- * @throws PermissionError se usuário não tem permissão "auditLogs.read"
+ * @param authContext Authentication context
+ * @param pagination Pagination settings (page, limit)
+ * @param filters Optional filters
+ * @returns Paginated audit logs with metadata
+ * @throws AuthenticationError if not authenticated
+ * @throws OrganizationError if no active restaurant
+ * @throws PermissionError if user doesn't have "auditLogs.read" permission
  */
 export const listAuditLogsUseCase = async (
     authContext: SessionAuthObject,

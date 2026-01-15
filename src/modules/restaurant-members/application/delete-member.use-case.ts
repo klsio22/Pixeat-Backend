@@ -10,22 +10,22 @@ import {
 import { RestaurantMemberRepository } from "../infra/restaurant-member.repository";
 
 /**
- * Use case para deletar um membro do restaurante
+ * Use case to delete a restaurant member
  *
- * Este use case é responsável por:
- * 1. Validar autenticação e organização ativa
- * 2. Buscar e validar existência do membro
- * 3. Validar permissões no restaurante do membro
- * 4. Deletar o membership via Clerk SDK
- * 5. O webhook do Clerk irá deletar automaticamente do banco
+ * This use case is responsible for:
+ * 1. Validate authentication and active organization
+ * 2. Fetch and validate member existence
+ * 3. Validate permissions in member's restaurant
+ * 4. Delete membership via Clerk SDK
+ * 5. Clerk webhook will automatically delete from database
  *
- * @param memberId ID interno do membro (UUID)
- * @param authContext Contexto de autenticação do usuário
+ * @param memberId Internal member ID (UUID)
+ * @param authContext User authentication context
  * @returns Promise<void>
- * @throws AuthenticationError se usuário não estiver autenticado
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se membro não existir ou não tiver clerkMembershipId
- * @throws PermissionError se usuário não tiver permissão
+ * @throws AuthenticationError if user is not authenticated
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if member doesn't exist or has no clerkMembershipId
+ * @throws PermissionError if user doesn't have permission
  */
 export const deleteMemberUseCase = async (
 	memberId: string,
@@ -81,7 +81,7 @@ export const deleteMemberUseCase = async (
 		userId: member.clerkMembershipId,
 	});
 
-	// 7. Registrar auditoria de remoção
+	// 7. Register removal audit log
 	await logAuditEvent({
 		restaurantId: member.restaurantId,
 		userId: authContext.userId,

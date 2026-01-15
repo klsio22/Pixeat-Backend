@@ -9,16 +9,16 @@ import {
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 
 /**
- * Dados para criar um convite de membro
+ * Data to create a member invitation
  */
 export interface InviteMemberInput {
-	emailAddress: string; // Email do convidado
-	role: string; // Role a ser atribuído (admin, member, etc.)
-	redirectUrl?: string; // URL de redirecionamento após aceitar
+	emailAddress: string; // Invitee's email
+	role: string; // Role to be assigned (admin, member, etc.)
+	redirectUrl?: string; // Redirect URL after accepting
 }
 
 /**
- * Retorno do convite criado
+ * Created invitation return data
  */
 export interface InviteMemberOutput {
 	invitationId: string;
@@ -29,22 +29,22 @@ export interface InviteMemberOutput {
 }
 
 /**
- * Cria um convite para um novo membro se juntar a um restaurante (organização)
- * O convite é criado via Clerk SDK e quando aceito, o webhook criará automaticamente
- * o registro de membership no banco de dados
+ * Creates an invitation for a new member to join a restaurant (organization)
+ * Invitation is created via Clerk SDK and when accepted, the webhook will automatically
+ * create the membership record in the database
  *
- * Este use case é responsável por:
- * 1. Validar autenticação e organização ativa
- * 2. Validar permissões (admin ou member com restaurants.create)
- * 3. Criar convite via Clerk SDK
+ * This use case is responsible for:
+ * 1. Validate authentication and active organization
+ * 2. Validate permissions (admin or member with restaurants.create)
+ * 3. Create invitation via Clerk SDK
  *
- * @param authContext Contexto de autenticação do usuário
- * @param input Dados do convite (email, role, redirectUrl)
- * @returns Dados do convite criado
- * @throws AuthenticationError se usuário não autenticado
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante não existir
- * @throws PermissionError se usuário não tiver permissão
+ * @param authContext User authentication context
+ * @param input Invitation data (email, role, redirectUrl)
+ * @returns Created invitation data
+ * @throws AuthenticationError if user not authenticated
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant doesn't exist
+ * @throws PermissionError if user doesn't have permission
  */
 export async function inviteMemberUseCase(
 	authContext: SessionAuthObject,
@@ -75,7 +75,7 @@ export async function inviteMemberUseCase(
 			redirectUrl: input.redirectUrl,
 		});
 
-	// Registrar auditoria de convite criado
+	// Register audit log for invitation created
 	await logAuditEvent({
 		restaurantId: restaurant.id,
 		userId: authContext.userId,

@@ -7,26 +7,26 @@ import type { MenuCategory } from "../domain/menu-category.entity";
 import type { CreateMenuCategoryInput } from "./menu-category.dto";
 
 /**
- * Use case para criar uma nova categoria de menu
+ * Use case to create a new menu category
  *
- * Este use case é responsável por:
- * 1. Validar organização ativa e buscar restaurante
- * 2. Validar permissões (menuCategories.create)
- * 3. Validar que o nome da categoria é único no restaurante
- * 4. Criar a categoria no banco de dados
+ * This use case is responsible for:
+ * 1. Validate active organization and fetch restaurant
+ * 2. Validate permissions (menuCategories.create)
+ * 3. Validate that category name is unique in restaurant
+ * 4. Create category in database
  *
- * Regras de negócio:
- * - Nome da categoria deve ser único por restaurante (constraint no DB)
- * - displayOrder padrão é 0 (gerenciado manualmente pelo cliente)
- * - Categoria é criada como ativa (isActive = true)
+ * Business rules:
+ * - Category name must be unique per restaurant (DB constraint)
+ * - Default displayOrder is 0 (managed manually by client)
+ * - Category is created as active (isActive = true)
  *
- * @param authContext Contexto de autenticação com orgId
- * @param data Dados da categoria a ser criada
- * @returns Promise<MenuCategory> Categoria criada
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante não for encontrado
- * @throws PermissionError se usuário não tiver permissão
- * @throws Error se nome da categoria já existir
+ * @param authContext Authentication context with orgId
+ * @param data Category data to be created
+ * @returns Promise<MenuCategory> Created category
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant not found
+ * @throws PermissionError if user doesn't have permission
+ * @throws Error if category name already exists
  */
 export const createMenuCategoryUseCase = async (
     authContext: SessionAuthObject,
@@ -43,7 +43,7 @@ export const createMenuCategoryUseCase = async (
         "create",
     );
 
-    // Verificar se já existe categoria com esse nome no restaurante
+    // Check if category with this name already exists in restaurant
     const existingCategory = await MenuCategoryRepository.findByName(
         restaurant.id,
         data.name,
@@ -65,7 +65,7 @@ export const createMenuCategoryUseCase = async (
         isActive: true,
     });
 
-    // Registrar auditoria de criação
+    // Register creation audit log
     await logAuditEvent({
         restaurantId: restaurant.id,
         userId: authContext.userId,

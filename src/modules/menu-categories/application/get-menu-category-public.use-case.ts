@@ -3,18 +3,18 @@ import { NotFoundError } from "@/modules/shared/infra/errors";
 import type { MenuCategory } from "../domain/menu-category.entity";
 
 /**
- * Use case para obter categoria de menu (Público)
+ * Use case to get menu category (Public)
  *
- * Responsabilidades:
- * 1. Buscar categoria por ID
- * 2. Sem autenticação - acesso público
+ * Responsibilities:
+ * 1. Fetch category by ID
+ * 2. No authentication - public access
  *
- * Regras de negócio:
- * - Categorias são informação pública de qualquer restaurante
+ * Business rules:
+ * - Categories are public information for any restaurant
  *
- * @param id ID da categoria
- * @returns Promise<MenuCategory> Categoria encontrada
- * @throws NotFoundError se categoria não encontrada
+ * @param id Category ID
+ * @returns Promise<MenuCategory> Found category
+ * @throws NotFoundError if category not found
  */
 export const getMenuCategoryPublicUseCase = async (
     id: string,

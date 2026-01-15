@@ -3,16 +3,16 @@ import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import { ensureAuthenticated } from "@/modules/shared/infra/permissions";
 
 /**
- * Use case para deletar usuário via Clerk SDK
+ * Use case to delete user via Clerk SDK
  *
- * Este use case é responsável por:
- * 1. Validar autenticação do usuário
- * 2. Chamar Clerk SDK para deletar usuário
- * 3. O webhook removerá os dados do DB automaticamente
+ * This use case is responsible for:
+ * 1. Validate user authentication
+ * 2. Call Clerk SDK to delete user
+ * 3. Webhook will remove data from DB automatically
  *
- * @param authContext Contexto de autenticação do usuário
- * @returns Promise<boolean> true se deletado com sucesso
- * @throws AuthenticationError se usuário não autenticado
+ * @param authContext User authentication context
+ * @returns Promise<boolean> true if deleted successfully
+ * @throws AuthenticationError if user not authenticated
  */
 export const deleteUserFromClerkUseCase = async (
 	authContext: SessionAuthObject,

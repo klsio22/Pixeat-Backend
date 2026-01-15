@@ -7,21 +7,21 @@ import { QRCodeRepository } from "../infra/qr-code.repository";
 /**
  * Get QR Code Use Case
  *
- * Responsabilidades:
- * 1. Validar autenticação
- * 2. Buscar restaurante ativo
- * 3. Buscar QR code por ID
- * 4. Validar ownership (QR code pertence ao restaurante)
+ * Responsibilities:
+ * 1. Validate authentication
+ * 2. Fetch active restaurant
+ * 3. Fetch QR code by ID
+ * 4. Validate ownership (QR code belongs to restaurant)
  *
- * Regras de negócio:
- * - Requer autenticação
- * - QR code deve pertencer ao restaurante ativo do usuário
+ * Business rules:
+ * - Requires authentication
+ * - QR code must belong to user's active restaurant
  *
- * @param authContext Contexto de autenticação
- * @param id ID do QR code
- * @returns QR code encontrado
- * @throws NotFoundError se QR code não existe
- * @throws Error se QR code não pertence ao restaurante
+ * @param authContext Authentication context
+ * @param id QR code ID
+ * @returns Found QR code
+ * @throws NotFoundError if QR code doesn't exist
+ * @throws Error if QR code doesn't belong to restaurant
  */
 export const getQRCodeUseCase = async (
     authContext: SessionAuthObject,
@@ -39,7 +39,7 @@ export const getQRCodeUseCase = async (
 
     // 3. Validar ownership
     if (qrCode.restaurantId !== restaurant.id) {
-        throw new Error("QR code não pertence a este restaurante");
+        throw new Error("QR code does not belong to this restaurant");
     }
 
     return qrCode;

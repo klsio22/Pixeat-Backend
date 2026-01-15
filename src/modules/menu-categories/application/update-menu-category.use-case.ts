@@ -8,30 +8,30 @@ import type { MenuCategory } from "../domain/menu-category.entity";
 import type { UpdateMenuCategoryInput } from "./menu-category.dto";
 
 /**
- * Use case para atualizar uma categoria de menu
+ * Use case to update a menu category
  *
- * Este use case é responsável por:
- * 1. Validar organização ativa e buscar restaurante
- * 2. Validar permissões (menuCategories.update)
- * 3. Verificar se categoria existe e pertence ao restaurante
- * 4. Se mudando o nome, validar que não está em uso
- * 5. Atualizar a categoria no banco de dados
+ * This use case is responsible for:
+ * 1. Validate active organization and fetch restaurant
+ * 2. Validate permissions (menuCategories.update)
+ * 3. Check if category exists and belongs to restaurant
+ * 4. If changing name, validate it's not in use
+ * 5. Update category in database
  *
- * Regras de negócio:
- * - Categoria deve pertencer ao restaurante ativo
- * - Nome da categoria deve continuar único por restaurante
- * - Não pode alterar restaurantId
- * - updatedAt é atualizado automaticamente
- * - Suporta atualização de displayOrder para reordenação
+ * Business rules:
+ * - Category must belong to active restaurant
+ * - Category name must remain unique per restaurant
+ * - Cannot change restaurantId
+ * - updatedAt is automatically updated
+ * - Supports displayOrder update for reordering
  *
- * @param authContext Contexto de autenticação com orgId
- * @param categoryId ID da categoria a ser atualizada
- * @param data Dados a serem atualizados
- * @returns Promise<MenuCategory> Categoria atualizada
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante ou categoria não for encontrada
- * @throws PermissionError se usuário não tiver permissão
- * @throws Error se nome da categoria já existir
+ * @param authContext Authentication context with orgId
+ * @param categoryId ID of category to be updated
+ * @param data Data to be updated
+ * @returns Promise<MenuCategory> Updated category
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant or category not found
+ * @throws PermissionError if user doesn't have permission
+ * @throws Error if category name already exists
  */
 export const updateMenuCategoryUseCase = async (
     authContext: SessionAuthObject,
@@ -49,7 +49,7 @@ export const updateMenuCategoryUseCase = async (
         "update",
     );
 
-    // Verificar se categoria existe e pertence ao restaurante
+    // Check if category exists and belongs to restaurant
     const existingCategory = await MenuCategoryRepository.findById(categoryId);
 
     if (!existingCategory || existingCategory.restaurantId !== restaurant.id) {
@@ -60,7 +60,7 @@ export const updateMenuCategoryUseCase = async (
     const { name, description, displayOrder, isActive } = existingCategory;
     const beforeState = { name, description, displayOrder, isActive };
 
-    // Se está mudando o nome, verificar se não está em uso
+    // If changing name, check if not in use
     if (data.name && data.name !== existingCategory.name) {
         const categoryWithName = await MenuCategoryRepository.findByName(
             restaurant.id,
@@ -77,7 +77,7 @@ export const updateMenuCategoryUseCase = async (
     // Atualizar categoria
     const updatedCategory = await MenuCategoryRepository.update(categoryId, data);
 
-    // Registrar auditoria de atualização
+    // Register update audit log
     await logAuditEvent({
         restaurantId: restaurant.id,
         userId: authContext.userId,

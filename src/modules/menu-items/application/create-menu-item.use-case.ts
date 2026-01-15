@@ -8,46 +8,46 @@ import { MenuItemRepository } from "../infra/menu-item.repository";
 import type { CreateMenuItemInput } from "./menu-item.dto";
 
 /**
- * Caso de Uso: Criar Item de Menu
+ * Use Case: Create Menu Item
  *
- * Responsabilidades:
- * 1. Validar autenticação e restaurante ativo
- * 2. Verificar permissão "menuItems.create"
- * 3. Se categoryId fornecido, validar que a categoria existe e pertence ao restaurante
- * 4. Criar o item de menu
+ * Responsibilities:
+ * 1. Validate authentication and active restaurant
+ * 2. Check "menuItems.create" permission
+ * 3. If categoryId provided, validate that category exists and belongs to restaurant
+ * 4. Create menu item
  *
- * Regras de negócio:
- * - Itens de menu devem pertencer a um restaurante
- * - Categoria é opcional, mas se fornecida, deve existir e pertencer ao mesmo restaurante
- * - Preço deve ser >= 0
- * - Nome deve ser único dentro do restaurante
+ * Business rules:
+ * - Menu items must belong to a restaurant
+ * - Category is optional, but if provided, must exist and belong to same restaurant
+ * - Price must be >= 0
+ * - Name must be unique within restaurant
  *
- * @param authContext Contexto de autenticação
- * @param data Dados de criação do item de menu
- * @returns Item de menu criado
- * @throws AuthenticationError se não autenticado
- * @throws OrganizationError se não há restaurante ativo
- * @throws PermissionError se usuário não tem permissão "menuItems.create"
- * @throws NotFoundError se categoria não encontrada
- * @throws Error se categoria pertence a restaurante diferente
- * @throws Error se item com mesmo nome já existe
+ * @param authContext Authentication context
+ * @param data Menu item creation data
+ * @returns Created menu item
+ * @throws AuthenticationError if not authenticated
+ * @throws OrganizationError if no active restaurant
+ * @throws PermissionError if user doesn't have "menuItems.create" permission
+ * @throws NotFoundError if category not found
+ * @throws Error if category belongs to different restaurant
+ * @throws Error if item with same name already exists
  */
 export const createMenuItemUseCase = async (
     authContext: SessionAuthObject,
     data: CreateMenuItemInput,
 ): Promise<MenuItem> => {
-    // 1. Validar restaurante ativo
+    // 1. Validate active restaurant
     const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Verificar permissões
+    // 2. Check permissions
     await requirePermission(authContext, restaurant.id, "menuItems", "create");
 
-    // 3. Se categoryId fornecido, validar que categoria existe e pertence ao restaurante
+    // 3. If categoryId provided, validate that category exists and belongs to restaurant
     if (data.categoryId) {
         await validateCategoryOwnershipUseCase(data.categoryId, restaurant.id);
     }
 
-    // 4. Verificar se já existe item com o mesmo nome
+    // 4. Check if item with same name already exists
     const existingItems = await MenuItemRepository.findByRestaurantId(
         restaurant.id,
         { page: 1, limit: 1 },
@@ -56,11 +56,11 @@ export const createMenuItemUseCase = async (
 
     if (existingItems.data.length > 0) {
         throw new Error(
-            "Já existe um item de menu com este nome no seu restaurante",
+            "A menu item with this name already exists in your restaurant",
         );
     }
 
-    // 5. Converter preço de reais para centavos e criar item de menu
+    // 5. Convert price from reais to cents and create menu item
     const priceInCents = Math.round(data.price * 100);
 
     const menuItem = await MenuItemRepository.create({
@@ -80,7 +80,7 @@ export const createMenuItemUseCase = async (
         name: data.name,
     });
 
-    // Registrar auditoria de criação
+    // Register creation audit log
     await logAuditEvent({
         restaurantId: restaurant.id,
         userId: authContext.userId,

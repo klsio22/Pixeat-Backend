@@ -31,7 +31,7 @@ export const errorHandler = new Elysia({ name: "error-handler" }).onError(
 			return { message: error.message };
 		}
 
-		// Erros de recurso não encontrado
+		// Resource not found errors
 		if (error instanceof NotFoundError) {
 			set.status = 404;
 			return { message: error.message };
@@ -58,7 +58,7 @@ export const errorHandler = new Elysia({ name: "error-handler" }).onError(
 			};
 		}
 
-		// Log de erros não tratados
+		// Unhandled error log
 		console.error("Unhandled error:", error);
 
 		// Erro genérico

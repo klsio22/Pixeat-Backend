@@ -2,9 +2,9 @@ import type { Restaurant } from "../domain/restaurant.entity";
 import { RestaurantRepository } from "../infra/restaurant.repository";
 
 /**
- * Use Case: Buscar um restaurante por Clerk Organization ID
+ * Use Case: Fetch a restaurant by Clerk Organization ID
  *
- * Útil para obter o restaurante baseado no orgId do contexto de autenticação do Clerk
+ * Useful for getting restaurant based on orgId from Clerk authentication context
  */
 export const getRestaurantByClerkOrgIdUseCase = async (
 	clerkOrgId: string,

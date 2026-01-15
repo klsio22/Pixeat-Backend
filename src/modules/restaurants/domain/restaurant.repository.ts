@@ -1,37 +1,37 @@
 import type { Restaurant } from "./restaurant.entity";
 
 /**
- * Interface do repositório de Restaurants
- * Define os contratos que a camada de infraestrutura deve implementar
+ * Restaurants Repository Interface
+ * Defines the contracts that the infrastructure layer must implement
  */
 export interface IRestaurantRepository {
 	/**
-	 * Busca um restaurante por ID
+	 * Find restaurant by ID
 	 */
 	findById(id: string): Promise<Restaurant | null>;
 
 	/**
-	 * Busca um restaurante por Clerk Organization ID
+	 * Find restaurant by Clerk Organization ID
 	 */
 	findByClerkOrgId(clerkOrgId: string): Promise<Restaurant | null>;
 
 	/**
-	 * Busca um restaurante por slug
+	 * Find restaurant by slug
 	 */
 	findBySlug(slug: string): Promise<Restaurant | null>;
 
 	/**
-	 * Lista todos os restaurantes que um usuário possui (como owner)
+	 * List all restaurants a user owns (as owner)
 	 */
 	findByOwnerId(ownerId: string): Promise<Restaurant[]>;
 
 	/**
-	 * Lista todos os restaurantes (com paginação)
+	 * List all restaurants (with pagination)
 	 */
 	findAll(limit?: number, offset?: number): Promise<Restaurant[]>;
 
 	/**
-	 * Atualiza um restaurante existente
+	 * Update existing restaurant
 	 */
 	update(id: string, data: Partial<Restaurant>): Promise<Restaurant | null>;
 }

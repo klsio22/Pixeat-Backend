@@ -5,22 +5,22 @@ import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import type { MenuCategory } from "../domain/menu-category.entity";
 
 /**
- * Use case para buscar uma categoria de menu por ID
+ * Use case to fetch a menu category by ID
  *
- * Este use case é responsável por:
- * 1. Validar organização ativa e buscar restaurante
- * 2. Buscar categoria por ID
- * 3. Validar que a categoria pertence ao restaurante ativo
+ * This use case is responsible for:
+ * 1. Validate active organization and fetch restaurant
+ * 2. Fetch category by ID
+ * 3. Validate that category belongs to active restaurant
  *
- * Regras de negócio:
- * - Categoria deve pertencer ao restaurante ativo
- * - Apenas membros do restaurante podem visualizar
+ * Business rules:
+ * - Category must belong to active restaurant
+ * - Only restaurant members can view
  *
- * @param authContext Contexto de autenticação com orgId
- * @param categoryId ID da categoria
- * @returns Promise<MenuCategory> Categoria encontrada
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante ou categoria não for encontrada
+ * @param authContext Authentication context with orgId
+ * @param categoryId Category ID
+ * @returns Promise<MenuCategory> Found category
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant or category not found
  */
 export const getMenuCategoryUseCase = async (
     authContext: SessionAuthObject,
@@ -36,7 +36,7 @@ export const getMenuCategoryUseCase = async (
         throw new NotFoundError("Menu Category");
     }
 
-    // Validar que categoria pertence ao restaurante
+    // Validate that category belongs to restaurant
     if (category.restaurantId !== restaurant.id) {
         throw new NotFoundError("Menu Category");
     }

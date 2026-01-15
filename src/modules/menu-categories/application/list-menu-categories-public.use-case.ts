@@ -6,21 +6,21 @@ import type {
 } from "./menu-category.dto";
 
 /**
- * Use case para listar categorias de menu (Público)
+ * Use case to list menu categories (Public)
  *
- * Responsabilidades:
- * 1. Listar categorias de um restaurante específico
- * 2. Sem autenticação - acesso público
+ * Responsibilities:
+ * 1. List categories from a specific restaurant
+ * 2. No authentication - public access
  *
- * Regras de negócio:
- * - Categorias são informação pública de qualquer restaurante
- * - Ordenação por displayOrder (crescente) e nome
- * - Suporta paginação e filtros opcionais
+ * Business rules:
+ * - Categories are public information for any restaurant
+ * - Sorting by displayOrder (ascending) and name
+ * - Supports pagination and optional filters
  *
- * @param restaurantId ID do restaurante
- * @param pagination Parâmetros de paginação (page, limit)
- * @param filters Filtros opcionais (isActive, name)
- * @returns Promise<ListMenuCategoriesResult> Resultado paginado
+ * @param restaurantId Restaurant ID
+ * @param pagination Pagination parameters (page, limit)
+ * @param filters Optional filters (isActive, name)
+ * @returns Promise<ListMenuCategoriesResult> Paginated result
  */
 export const listMenuCategoriesPublicUseCase = async (
     restaurantId: string,

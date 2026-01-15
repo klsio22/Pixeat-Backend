@@ -9,24 +9,24 @@ import type { UpdateQRCodeInput } from "./qr-code.dto";
 /**
  * Update QR Code Use Case
  *
- * Responsabilidades:
- * 1. Validar autenticação e permissões
- * 2. Buscar restaurante ativo
- * 3. Buscar QR code e validar ownership
- * 4. Atualizar campos permitidos
+ * Responsibilities:
+ * 1. Validate authentication and permissions
+ * 2. Fetch active restaurant
+ * 3. Fetch QR code and validate ownership
+ * 4. Update allowed fields
  *
- * Regras de negócio:
- * - Requer autenticação e permissão qrCodes.update
- * - QR code deve pertencer ao restaurante ativo
- * - Apenas isActive, metadata e expiresAt podem ser atualizados
- * - code, restaurantId, type não podem ser alterados
+ * Business rules:
+ * - Requires authentication and qrCodes.update permission
+ * - QR code must belong to active restaurant
+ * - Only isActive, metadata and expiresAt can be updated
+ * - code, restaurantId, type cannot be changed
  *
- * @param authContext Contexto de autenticação
- * @param id ID do QR code
- * @param data Dados para atualizar
- * @returns QR code atualizado
- * @throws NotFoundError se QR code não existe
- * @throws Error se validações falharem
+ * @param authContext Authentication context
+ * @param id QR code ID
+ * @param data Data to update
+ * @returns Updated QR code
+ * @throws NotFoundError if QR code doesn't exist
+ * @throws Error if validations fail
  */
 export const updateQRCodeUseCase = async (
     authContext: SessionAuthObject,
@@ -47,7 +47,7 @@ export const updateQRCodeUseCase = async (
     }
 
     if (qrCode.restaurantId !== restaurant.id) {
-        throw new Error("QR code não pertence a este restaurante");
+        throw new Error("QR code does not belong to this restaurant");
     }
 
     // 4. Atualizar QR code

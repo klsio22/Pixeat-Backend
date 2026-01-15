@@ -5,17 +5,17 @@ import type { User } from "../domain/user.entity";
 import { UserRepository } from "../infra/user.repository";
 
 /**
- * Use case para buscar usuário por Clerk ID
+ * Use case to fetch user by Clerk ID
  *
- * Este use case é responsável por:
- * 1. Validar autenticação do usuário
- * 2. Buscar o usuário no banco de dados
- * 3. Retornar o usuário encontrado ou lançar erro se não existir
+ * This use case is responsible for:
+ * 1. Validate user authentication
+ * 2. Fetch user from database
+ * 3. Return found user or throw error if doesn't exist
  *
- * @param authContext Contexto de autenticação do usuário
- * @returns Promise<User> Usuário encontrado
- * @throws AuthenticationError se usuário não autenticado
- * @throws NotFoundError se usuário não for encontrado
+ * @param authContext User authentication context
+ * @returns Promise<User> Found user
+ * @throws AuthenticationError if user not authenticated
+ * @throws NotFoundError if user not found
  */
 export const getActiveUserUseCase = async (
 	authContext: SessionAuthObject,

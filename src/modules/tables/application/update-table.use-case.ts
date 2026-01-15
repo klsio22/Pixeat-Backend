@@ -8,28 +8,28 @@ import type { Table } from "../domain/table.entity";
 import type { UpdateTableInput } from "./table.dto";
 
 /**
- * Use case para atualizar uma mesa
+ * Use case to update a table
  *
- * Este use case é responsável por:
- * 1. Validar organização ativa e buscar restaurante
- * 2. Verificar se mesa existe e pertence ao restaurante
- * 3. Verificar permissão granular para atualizar mesas
- * 4. Se mudando o número, validar que não está em uso
- * 5. Atualizar a mesa no banco de dados
+ * This use case is responsible for:
+ * 1. Validate active organization and fetch restaurant
+ * 2. Check if table exists and belongs to restaurant
+ * 3. Check granular permission to update tables
+ * 4. If changing number, validate it's not in use
+ * 5. Update table in database
  *
- * Regras de negócio:
- * - Mesa deve pertencer ao restaurante ativo
- * - Número da mesa deve continuar único por restaurante
- * - Não pode alterar restaurantId
- * - updatedAt é atualizado automaticamente
+ * Business rules:
+ * - Table must belong to active restaurant
+ * - Table number must remain unique per restaurant
+ * - Cannot change restaurantId
+ * - updatedAt is automatically updated
  *
- * @param authContext Contexto de autenticação com orgId
- * @param tableId ID da mesa a ser atualizada
- * @param data Dados a serem atualizados
- * @returns Promise<Table> Mesa atualizada
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante ou mesa não for encontrada
- * @throws Error se número da mesa já existir
+ * @param authContext Authentication context with orgId
+ * @param tableId ID of table to be updated
+ * @param data Data to be updated
+ * @returns Promise<Table> Updated table
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant or table not found
+ * @throws Error if table number already exists
  */
 export const updateTableUseCase = async (
 	authContext: SessionAuthObject,
@@ -39,7 +39,7 @@ export const updateTableUseCase = async (
 	// Validar organização ativa e buscar restaurante
 	const restaurant = await getActiveRestaurant(authContext);
 
-	// Verificar se mesa existe e pertence ao restaurante
+	// Check if table exists and belongs to restaurant
 	const existingTable = await TableRepository.findByIdAndRestaurantId(
 		tableId,
 		restaurant.id,
@@ -56,7 +56,7 @@ export const updateTableUseCase = async (
 	// Verificar permissão para atualizar mesas
 	await requirePermission(authContext, restaurant.id, "tables", "update");
 
-	// Se está mudando o número, verificar se não está em uso
+	// If changing number, check if not in use
 	if (data.number && data.number !== existingTable.number) {
 		const tableWithNumber = await TableRepository.findByRestaurantAndNumber(
 			restaurant.id,
@@ -73,7 +73,7 @@ export const updateTableUseCase = async (
 	// Atualizar mesa
 	const updatedTable = await TableRepository.update(tableId, data);
 
-	// Registrar auditoria de atualização
+	// Register update audit log
 	await logAuditEvent({
 		restaurantId: restaurant.id,
 		userId: authContext.userId,

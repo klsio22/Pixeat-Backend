@@ -11,14 +11,14 @@ import { RestaurantEntity } from "../domain/restaurant.entity";
 /**
  * Restaurant Controller - MVP Version
  *
- * Rotas essenciais para o MVP:
- * - GET /restaurants/me - Retorna restaurante ativo (obtido via orgId do contexto de auth)
- * - PATCH /restaurants/me - Atualizar restaurante ativo (obtido via orgId do contexto de auth)
- * - DELETE /restaurants/me - Deletar restaurante ativo (somente admin via Clerk SDK)
+ * Essential routes for MVP:
+ * - GET /restaurants/me - Returns active restaurant (obtained via orgId from auth context)
+ * - PATCH /restaurants/me - Update active restaurant (obtained via orgId from auth context)
+ * - DELETE /restaurants/me - Delete active restaurant (admin only via Clerk SDK)
  */
 export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	.use(authPlugin)
-	// ✅ MVP - Rota essencial: Obter restaurante ativo do usuário autenticado
+	// ✅ MVP - Essential route: Get active restaurant
 	.get(
 		"/me",
 		async ({ auth }) => {
@@ -49,7 +49,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Atualizar restaurante do usuário autenticado
+	// ✅ MVP - Essential route: Update authenticated user's restaurant
 	.patch(
 		"/me",
 		async ({ auth, body }) => {
@@ -106,7 +106,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Deletar restaurante ativo (somente admin)
+	// ✅ MVP - Essential route: Delete active restaurant (admin only)
 	.delete(
 		"/me",
 		async ({ auth }) => {

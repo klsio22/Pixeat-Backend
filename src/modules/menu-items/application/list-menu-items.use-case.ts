@@ -5,23 +5,23 @@ import type { ListMenuItemsFilters } from "../domain/menu-item.repository";
 import { MenuItemRepository } from "../infra/menu-item.repository";
 
 /**
- * Caso de Uso: Listar Itens de Menu (Staff)
+ * Use Case: List Menu Items (Staff)
  *
- * Responsabilidades:
- * 1. Validar autenticação e restaurante ativo
- * 2. Buscar itens de menu paginados com filtros opcionais
+ * Responsibilities:
+ * 1. Validate authentication and active restaurant
+ * 2. Find paginated menu items with optional filters
  *
- * Regras de negócio:
- * - Usuários só podem listar itens de menu do próprio restaurante
- * - Suporta paginação (padrão: page=1, limit=10)
- * - Suporta filtros: categoryId, isAvailable, isFeatured, isActive, name (busca parcial), minPrice, maxPrice
+ * Business rules:
+ * - Users can only list menu items from their own restaurant
+ * - Supports pagination (default: page=1, limit=10)
+ * - Supports filters: categoryId, isAvailable, isFeatured, isActive, name (partial search), minPrice, maxPrice
  *
- * @param authContext Contexto de autenticação
- * @param pagination Configurações de paginação (page, limit)
- * @param filters Filtros opcionais
- * @returns Itens de menu paginados com metadados
- * @throws AuthenticationError se não autenticado
- * @throws OrganizationError se não há restaurante ativo
+ * @param authContext Authentication context
+ * @param pagination Pagination settings (page, limit)
+ * @param filters Optional filters
+ * @returns Paginated menu items with metadata
+ * @throws AuthenticationError if not authenticated
+ * @throws OrganizationError if no active restaurant
  */
 export const listMenuItemsUseCase = async (
     authContext: SessionAuthObject,

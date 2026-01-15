@@ -9,26 +9,26 @@ import type { CreateQRCodeInput } from "./qr-code.dto";
 /**
  * Create QR Code Use Case
  *
- * Responsabilidades:
- * 1. Validar autenticação e permissões
- * 2. Buscar restaurante ativo
- * 3. Validar tableId ownership (se fornecido)
- * 4. Validar regras de negócio (table deve ter tableId)
- * 5. Gerar código único
- * 6. Gerar URL do QR code
- * 7. Criar QR code no banco
+ * Responsibilities:
+ * 1. Validate authentication and permissions
+ * 2. Fetch active restaurant
+ * 3. Validate tableId ownership (if provided)
+ * 4. Validate business rules (table must have tableId)
+ * 5. Generate unique code
+ * 6. Generate QR code URL
+ * 7. Create QR code in database
  *
- * Regras de negócio:
- * - Requer autenticação e permissão qrCodes.create
- * - type='table' deve ter tableId definido
- * - tableId deve pertencer ao restaurante
- * - code deve ser único (UUID)
- * - URL segue padrão: /menu/{slug}?qr={code}
+ * Business rules:
+ * - Requires authentication and qrCodes.create permission
+ * - type='table' must have tableId defined
+ * - tableId must belong to restaurant
+ * - code must be unique (UUID)
+ * - URL follows pattern: /menu/{slug}?qr={code}
  *
- * @param authContext Contexto de autenticação
- * @param data Dados do QR code a ser criado
- * @returns QR code criado
- * @throws Error se validações falharem
+ * @param authContext Authentication context
+ * @param data QR code data to be created
+ * @returns Created QR code
+ * @throws Error if validations fail
  */
 export const createQRCodeUseCase = async (
     authContext: SessionAuthObject,
@@ -40,20 +40,20 @@ export const createQRCodeUseCase = async (
     // 2. Validar permissões
     await requirePermission(authContext, restaurant.id, "qrCodes", "create");
 
-    // 3. Validar regras de negócio por tipo
+    // 3. Validate business rules by type
     if (data.type === "table") {
         if (!data.tableId) {
             throw new Error("tableId é obrigatório para QR codes do tipo 'table'");
         }
 
-        // Validar que a mesa pertence ao restaurante
+        // Validate that table belongs to restaurant
         await validateTableOwnershipUseCase(data.tableId, restaurant.id);
 
-        // Verificar se já existe QR code ativo para esta mesa
+        // Check if active QR code already exists for this table
         const existingQRCode = await QRCodeRepository.findByTableId(data.tableId);
         if (existingQRCode?.isActive) {
             throw new Error(
-                "Esta mesa já possui um QR code ativo. Desative o anterior antes de criar um novo.",
+                "This table already has an active QR code. Deactivate the previous one before creating a new one.",
             );
         }
     }

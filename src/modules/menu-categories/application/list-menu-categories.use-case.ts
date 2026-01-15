@@ -8,26 +8,26 @@ import type {
 } from "./menu-category.dto";
 
 /**
- * Use case para listar categorias de menu com paginação e filtros
+ * Use case to list menu categories with pagination and filters
  *
- * Este use case é responsável por:
- * 1. Validar organização ativa e buscar restaurante
- * 2. Aplicar paginação (padrão: página 1, limite 10)
- * 3. Aplicar filtros opcionais (isActive, name)
- * 4. Retornar resultado paginado com metadados
+ * This use case is responsible for:
+ * 1. Validate active organization and fetch restaurant
+ * 2. Apply pagination (default: page 1, limit 10)
+ * 3. Apply optional filters (isActive, name)
+ * 4. Return paginated result with metadata
  *
- * Regras de negócio:
- * - Apenas membros do restaurante podem listar categorias
- * - Ordenação por displayOrder (crescente) e nome
- * - Limite máximo de 100 registros por página
- * - Filtro name usa busca parcial case-insensitive (ILIKE)
+ * Business rules:
+ * - Only restaurant members can list categories
+ * - Sorting by displayOrder (ascending) and name
+ * - Maximum limit of 100 records per page
+ * - Name filter uses partial case-insensitive search (ILIKE)
  *
- * @param authContext Contexto de autenticação com orgId
- * @param pagination Parâmetros de paginação (page, limit)
- * @param filters Filtros opcionais (isActive, name)
- * @returns Promise<ListMenuCategoriesResult> Resultado paginado
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante não for encontrado
+ * @param authContext Authentication context with orgId
+ * @param pagination Pagination parameters (page, limit)
+ * @param filters Optional filters (isActive, name)
+ * @returns Promise<ListMenuCategoriesResult> Paginated result
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant not found
  */
 export const listMenuCategoriesUseCase = async (
     authContext: SessionAuthObject,

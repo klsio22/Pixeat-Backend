@@ -1,27 +1,27 @@
 import { type Static, t } from "elysia";
 
 /**
- * Entidade Restaurant seguindo Domain-Driven Design
- * Representa um restaurante no sistema
+ * Restaurant Entity following Domain-Driven Design
+ * Represents a restaurant in the system
  *
- * Campos gerenciados pelo Clerk (via Organization API):
- * - name: Nome da organização
- * - slug: Slug único da organização
- * - avatarUrl: URL da imagem (imageUrl no Clerk)
- * - clerkOrgId: ID da organização no Clerk
- * - ownerId: ID do criador (createdBy no Clerk)
+ * Fields managed by Clerk (via Organization API):
+ * - name: Organization name
+ * - slug: Unique organization slug
+ * - avatarUrl: Image URL (imageUrl in Clerk)
+ * - clerkOrgId: Organization ID in Clerk
+ * - ownerId: Creator ID (createdBy in Clerk)
  *
- * Campos gerenciados pela Aplicação:
- * - email: Email de contato do restaurante
- * - phone: Telefone de contato
- * - address: Endereço completo (JSONB)
- * - subscriptionStatus: Status da assinatura
- * - subscriptionPlan: Plano contratado
- * - subscriptionEndsAt: Data de término da assinatura
- * - trialEndsAt: Data de término do trial
- * - settings: Configurações customizadas (JSONB)
- * - metadata: Metadados adicionais (JSONB)
- * - isActive: Flag de ativação
+ * Fields managed by Application:
+ * - email: Restaurant contact email
+ * - phone: Contact phone
+ * - address: Complete address (JSONB)
+ * - subscriptionStatus: Subscription status
+ * - subscriptionPlan: Contracted plan
+ * - subscriptionEndsAt: Subscription end date
+ * - trialEndsAt: Trial end date
+ * - settings: Custom settings (JSONB)
+ * - metadata: Additional metadata (JSONB)
+ * - isActive: Activation flag
  */
 export const RestaurantEntity = t.Object({
 	id: t.String({
@@ -36,7 +36,7 @@ export const RestaurantEntity = t.Object({
 		description: "User ID of the restaurant owner",
 	}),
 
-	// Campos sincronizados com Clerk (via Organization API)
+	// Fields synchronized with Clerk (via Organization API)
 	name: t.String({
 		description: "Restaurant name",
 	}),
@@ -52,7 +52,7 @@ export const RestaurantEntity = t.Object({
 		}),
 	),
 
-	// Campos exclusivos da aplicação
+	// Application-specific fields
 	email: t.Nullable(
 		t.String({
 			format: "email",

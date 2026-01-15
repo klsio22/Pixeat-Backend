@@ -1,17 +1,17 @@
 import type { MenuCategory } from "./menu-category.entity";
 
 /**
- * Interface do repositório de Menu Categories
- * Define os contratos que a camada de infraestrutura deve implementar
+ * Menu Categories Repository Interface
+ * Defines the contracts that the infrastructure layer must implement
  */
 export interface IMenuCategoryRepository {
     /**
-     * Busca uma categoria por ID
+     * Find category by ID
      */
     findById(id: string): Promise<MenuCategory | null>;
 
     /**
-     * Lista categorias de um restaurante com paginação
+     * List restaurant categories with pagination
      */
     findByRestaurantId(
         restaurantId: string,
@@ -24,7 +24,7 @@ export interface IMenuCategoryRepository {
     ): Promise<MenuCategory[]>;
 
     /**
-     * Busca categoria por nome (validação de unicidade)
+     * Find category by name (uniqueness validation)
      */
     findByName(
         restaurantId: string,
@@ -32,7 +32,7 @@ export interface IMenuCategoryRepository {
     ): Promise<MenuCategory | null>;
 
     /**
-     * Conta total de categorias de um restaurante
+     * Count total restaurant categories
      */
     count(
         restaurantId: string,
@@ -43,14 +43,14 @@ export interface IMenuCategoryRepository {
     ): Promise<number>;
 
     /**
-     * Cria uma nova categoria
+     * Create new category
      */
     create(
         data: Omit<MenuCategory, "id" | "createdAt" | "updatedAt">,
     ): Promise<MenuCategory>;
 
     /**
-     * Atualiza uma categoria existente
+     * Update existing category
      */
     update(
         id: string,
@@ -58,12 +58,12 @@ export interface IMenuCategoryRepository {
     ): Promise<MenuCategory>;
 
     /**
-     * Atualiza a ordem de exibição de uma categoria
+     * Update category display order
      */
     updateDisplayOrder(id: string, displayOrder: number): Promise<MenuCategory>;
 
     /**
-     * Deleta uma categoria (hard delete - categoryId dos items será NULL)
+     * Delete category (hard delete - categoryId of items will be NULL)
      */
     delete(id: string): Promise<boolean>;
 }

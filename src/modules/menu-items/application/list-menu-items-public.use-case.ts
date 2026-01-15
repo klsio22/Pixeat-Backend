@@ -3,21 +3,21 @@ import type { ListMenuItemsFilters } from "../domain/menu-item.repository";
 import { MenuItemRepository } from "../infra/menu-item.repository";
 
 /**
- * Caso de Uso: Listar Itens de Menu (Público)
+ * Use Case: List Menu Items (Public)
  *
- * Responsabilidades:
- * 1. Listar itens de menu de um restaurante específico
- * 2. Sem autenticação - acesso público
+ * Responsibilities:
+ * 1. List menu items from a specific restaurant
+ * 2. No authentication - public access
  *
- * Regras de negócio:
- * - Menu é informação pública de qualquer restaurante
- * - Suporta paginação (padrão: page=1, limit=10)
- * - Suporta filtros opcionais: categoryId, isAvailable, isFeatured, isActive, name, price range
+ * Business rules:
+ * - Menu is public information for any restaurant
+ * - Supports pagination (default: page=1, limit=10)
+ * - Supports optional filters: categoryId, isAvailable, isFeatured, isActive, name, price range
  *
- * @param restaurantId ID do restaurante
- * @param pagination Configurações de paginação (page, limit)
- * @param filters Filtros opcionais
- * @returns Itens de menu paginados com metadados
+ * @param restaurantId Restaurant ID
+ * @param pagination Pagination settings (page, limit)
+ * @param filters Optional filters
+ * @returns Paginated menu items with metadata
  */
 export const listMenuItemsPublicUseCase = async (
     restaurantId: string,

@@ -10,22 +10,22 @@ import type {
 /**
  * List QR Codes Use Case
  *
- * Responsabilidades:
- * 1. Validar autenticação e permissões
- * 2. Buscar restaurante ativo
- * 3. Listar QR codes com paginação e filtros
- * 4. Retornar resultado paginado
+ * Responsibilities:
+ * 1. Validate authentication and permissions
+ * 2. Fetch active restaurant
+ * 3. List QR codes with pagination and filters
+ * 4. Return paginated result
  *
- * Regras de negócio:
- * - Requer autenticação
- * - Usuário precisa estar vinculado a um restaurante
- * - Paginação padrão: page=1, limit=10
- * - Filtros opcionais: type, tableId, isActive
+ * Business rules:
+ * - Requires authentication
+ * - User must be linked to a restaurant
+ * - Default pagination: page=1, limit=10
+ * - Optional filters: type, tableId, isActive
  *
- * @param authContext Contexto de autenticação
- * @param pagination Parâmetros de paginação
- * @param filters Filtros opcionais
- * @returns Resultado paginado com QR codes
+ * @param authContext Authentication context
+ * @param pagination Pagination parameters
+ * @param filters Optional filters
+ * @returns Paginated result with QR codes
  */
 export const listQRCodesUseCase = async (
     authContext: SessionAuthObject,

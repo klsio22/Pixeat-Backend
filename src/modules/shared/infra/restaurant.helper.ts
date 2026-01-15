@@ -3,14 +3,14 @@ import { getRestaurantByClerkOrgIdUseCase } from "@/modules/restaurants/applicat
 import { AuthenticationError, NotFoundError, OrganizationError } from "./errors";
 
 /**
- * Helper para obter restaurante ativo do contexto de autenticação
- * Valida orgId e retorna o restaurante ou lança erro
+ * Helper to get active restaurant from authentication context
+ * Validates orgId and returns restaurant or throws error
  *
- * @param authContext - Contexto de autenticação do Clerk (resultado de auth())
+ * @param authContext - Clerk authentication context (result of auth())
  * @returns Restaurant entity
- * @throws AuthenticationError se authContext for undefined (token inválido)
- * @throws OrganizationError se não houver orgId ativo
- * @throws NotFoundError se restaurante não for encontrado
+ * @throws AuthenticationError if authContext is undefined (invalid token)
+ * @throws OrganizationError if no active orgId
+ * @throws NotFoundError if restaurant not found
  */
 export async function getActiveRestaurant(
 	authContext: SessionAuthObject | undefined | null,

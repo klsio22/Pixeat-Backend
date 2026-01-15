@@ -3,18 +3,18 @@ import type { MenuItem } from "../domain/menu-item.entity";
 import { MenuItemRepository } from "../infra/menu-item.repository";
 
 /**
- * Caso de Uso: Obter Item de Menu (Público)
+ * Use Case: Get Menu Item (Public)
  *
- * Responsabilidades:
- * 1. Buscar item de menu por ID
- * 2. Sem autenticação - acesso público
+ * Responsibilities:
+ * 1. Find menu item by ID
+ * 2. No authentication - public access
  *
- * Regras de negócio:
- * - Menu é informação pública de qualquer restaurante
+ * Business rules:
+ * - Menu is public information for any restaurant
  *
- * @param id ID do item de menu
- * @returns Detalhes do item de menu
- * @throws NotFoundError se item não encontrado
+ * @param id Menu item ID
+ * @returns Menu item details
+ * @throws NotFoundError if item not found
  */
 export const getMenuItemPublicUseCase = async (id: string): Promise<MenuItem> => {
     const menuItem = await MenuItemRepository.findById(id);

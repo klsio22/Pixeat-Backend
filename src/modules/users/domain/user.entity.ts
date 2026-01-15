@@ -24,7 +24,7 @@ export const UserSchema = t.Object({
 		description: "User ID in Clerk (authentication)",
 	}),
 
-	// Campos sincronizados com Clerk
+	// Fields synchronized with Clerk
 	firstName: t.String({
 		description: "User's first name",
 	}),
@@ -44,7 +44,7 @@ export const UserSchema = t.Object({
 		}),
 	),
 
-	// Campos exclusivos do app
+	// Application-specific fields
 	phone: t.Nullable(
 		t.String({
 			pattern: "^\\+55\\d{10,11}$",

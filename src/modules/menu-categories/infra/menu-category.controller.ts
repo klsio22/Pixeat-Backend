@@ -29,14 +29,14 @@ import { MenuCategoryEntity } from "../domain/menu-category.entity";
 export const MenuCategoryController = new Elysia()
     // ========== PUBLIC ROUTES ==========
 
-    // Listar categorias públicas do restaurante
+    // List public restaurant categories
     .get(
         "/restaurants/:restaurantId/menu-categories",
         async ({ params, query }) => {
             const page = query.page ?? 1;
             const limit = query.limit ?? 10;
 
-            // Extrair filtros opcionais
+            // Extract optional filters
             const filters: {
                 isActive?: boolean;
                 name?: string;
@@ -83,7 +83,7 @@ export const MenuCategoryController = new Elysia()
         },
     )
 
-    // Obter detalhes públicos de uma categoria específica
+    // Get public category details
     .get(
         "/menu-categories/:id",
         async ({ params }) => {
@@ -113,14 +113,14 @@ export const MenuCategoryController = new Elysia()
         app
             .use(authPlugin)
 
-            // Listar categorias (staff)
+            // List categories (staff)
             .get(
                 "/",
                 async ({ auth, query }) => {
                     const page = query.page ?? 1;
                     const limit = query.limit ?? 10;
 
-                    // Extrair filtros
+                    // Extract filters
                     const filters: {
                         isActive?: boolean;
                         name?: string;
@@ -129,7 +129,7 @@ export const MenuCategoryController = new Elysia()
                     if (query.isActive !== undefined) filters.isActive = query.isActive;
                     if (query.name) filters.name = query.name;
 
-                    // Listar categorias com paginação e filtros
+                    // List categories with pagination and filters
                     return await listMenuCategoriesUseCase(
                         auth(),
                         { page, limit },
@@ -168,7 +168,7 @@ export const MenuCategoryController = new Elysia()
                     },
                 },
             )
-            // Obter detalhes de uma categoria específica
+            // Get specific category details
             .get(
                 "/:id",
                 async ({ auth, params }) => {
@@ -194,7 +194,7 @@ export const MenuCategoryController = new Elysia()
                     },
                 },
             )
-            // Criar nova categoria
+            // Create new category
             .post(
                 "/",
                 async ({ auth, body }) => {
@@ -219,7 +219,7 @@ export const MenuCategoryController = new Elysia()
                     },
                 },
             )
-            // Atualizar categoria
+            // Update category
             .patch(
                 "/:id",
                 async ({ auth, params, body }) => {
@@ -247,7 +247,7 @@ export const MenuCategoryController = new Elysia()
                     },
                 },
             )
-            // Deletar categoria (hard delete)
+            // Delete category (hard delete)
             .delete(
                 "/:id",
                 async ({ auth, params }) => {

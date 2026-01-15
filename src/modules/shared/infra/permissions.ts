@@ -18,7 +18,7 @@ import {
 
 /**
  * Garante que o usuário está autenticado
- * @throws AuthenticationError se auth for undefined ou userId não estiver presente
+ * @throws AuthenticationError if auth is undefined or userId is not present
  * @returns userId como string (narrowing)
  */
 export const ensureAuthenticated = (
@@ -31,16 +31,16 @@ export const ensureAuthenticated = (
 };
 
 /**
- * Verifica se o usuário é admin (baseado no orgRole do JWT)
+ * Checks if user is admin (based on orgRole from JWT)
  */
 export const isAdmin = (auth: SessionAuthObject | undefined | null): boolean => {
 	return auth?.orgRole === "admin";
 };
 
 /**
- * Garante que há organização ativa
- * @throws OrganizationError se não houver organização ativa
- * @returns orgId como string (narrowing)
+ * Ensures there is an active organization
+ * @throws OrganizationError if no active organization
+ * @returns orgId as string (narrowing)
  */
 export const ensureActiveOrganization = (
 	orgId: string | null | undefined,
@@ -54,9 +54,9 @@ export const ensureActiveOrganization = (
 };
 
 /**
- * Garante que o usuário é admin
- * @throws AuthenticationError se auth for undefined
- * @throws PermissionError se não for admin
+ * Ensures user is admin
+ * @throws AuthenticationError if auth is undefined
+ * @throws PermissionError if not admin
  */
 export const ensureAdmin = (
 	auth: SessionAuthObject | undefined | null,
@@ -105,7 +105,7 @@ export const hasPermission = async (
 	// Member precisa verificar permissões granulares
 	const member = await RestaurantMemberRepository.findByRestaurantAndUser(
 		restaurantId,
-		user.id, // Usar o UUID interno, não o clerk_user_id
+		user.id, // Use internal UUID, not clerk_user_id
 	);
 
 	if (!member || !member.permissions) {
@@ -125,7 +125,7 @@ export const hasPermission = async (
 /**
  * Garante que o usuário tem permissão para realizar uma operação
  * @throws AuthenticationError se auth for undefined
- * @throws PermissionError se não tiver permissão
+ * @throws PermissionError if doesn't have permission
  */
 export const requirePermission = async (
 	auth: SessionAuthObject | undefined | null,

@@ -5,32 +5,32 @@ import type { ScanQRCodeResult } from "./qr-code.dto";
 /**
  * Scan QR Code Use Case (Public - No Auth Required)
  *
- * Responsabilidades:
- * 1. Buscar QR code pelo código único
- * 2. Validar se QR code existe e está ativo
- * 3. Verificar se não está expirado
- * 4. Incrementar contador de scans (tracking assíncrono)
- * 5. Atualizar timestamp de último scan
- * 6. Retornar informações do restaurante para redirecionamento
+ * Responsibilities:
+ * 1. Fetch QR code by unique code
+ * 2. Validate if QR code exists and is active
+ * 3. Check if not expired
+ * 4. Increment scan counter (async tracking)
+ * 5. Update last scan timestamp
+ * 6. Return restaurant information for redirect
  *
- * Regras de negócio:
- * - QR code deve existir
- * - QR code deve estar ativo (isActive = true)
- * - QR code não pode estar expirado (se expiresAt definido)
- * - Scan tracking é obrigatório para analytics
- * - Endpoint é público - cliente não precisa estar autenticado
+ * Business rules:
+ * - QR code must exist
+ * - QR code must be active (isActive = true)
+ * - QR code cannot be expired (if expiresAt defined)
+ * - Scan tracking is mandatory for analytics
+ * - Endpoint is public - client doesn't need to be authenticated
  *
- * Fluxo do cliente:
- * 1. Cliente escaneia QR físico na mesa/comanda
- * 2. App redireciona para GET /qr/{code}/scan
- * 3. Use case retorna dados do restaurante
- * 4. Frontend redireciona para menu digital
- * 5. Cliente navega no menu e faz pedido
+ * Client flow:
+ * 1. Client scans physical QR at table/order slip
+ * 2. App redirects to GET /qr/{code}/scan
+ * 3. Use case returns restaurant data
+ * 4. Frontend redirects to digital menu
+ * 5. Client browses menu and places order
  *
- * @param code Código único do QR code
- * @returns Informações para redirecionamento ao menu
- * @throws NotFoundError se QR code não existe
- * @throws Error se QR code inativo ou expirado
+ * @param code Unique QR code
+ * @returns Information for menu redirect
+ * @throws NotFoundError if QR code doesn't exist
+ * @throws Error if QR code is inactive or expired
  */
 export const scanQRCodeUseCase = async (
     code: string,
@@ -49,7 +49,7 @@ export const scanQRCodeUseCase = async (
         );
     }
 
-    // 3. Validar se não está expirado (comandas podem ter expiração)
+    // 3. Validate if not expired (order slips can have expiration)
     if (qrCode.expiresAt) {
         const expirationDate = new Date(qrCode.expiresAt);
         const now = new Date();
@@ -60,7 +60,7 @@ export const scanQRCodeUseCase = async (
     }
 
     // 4. Incrementar contador de scans (tracking assíncrono - fire and forget)
-    // Não bloqueia a resposta do cliente
+    // Doesn't block client response
     QRCodeRepository.incrementScanCount(qrCode.id).catch((error) => {
         console.error("Failed to increment scan count for QR code:", qrCode.id, error);
     });

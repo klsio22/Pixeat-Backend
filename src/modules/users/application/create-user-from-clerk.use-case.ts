@@ -3,18 +3,18 @@ import type { User } from "../domain/user.entity";
 import type { CreateUserInput } from "../domain/user.repository";
 
 /**
- * Use case para criar usuário via Clerk SDK
+ * Use case to create user via Clerk SDK
  *
- * Este use case é responsável por:
- * 1. Chamar Clerk SDK para criar usuário
- * 2. Retornar objeto User baseado na resposta do Clerk
- * 3. O webhook sincronizará os dados no DB automaticamente
+ * This use case is responsible for:
+ * 1. Call Clerk SDK to create user
+ * 2. Return User object based on Clerk response
+ * 3. Webhook will sync data to DB automatically
  *
- * Nota: Validações de formato são feitas no DTO quando chamado via controller.
- * Este use case foca apenas na lógica de negócio.
+ * Note: Format validations are done in DTO when called via controller.
+ * This use case focuses only on business logic.
  *
- * @param data Dados do usuário a ser criado
- * @returns Promise<User> Objeto usuário criado no Clerk
+ * @param data User data to be created
+ * @returns Promise<User> User object created in Clerk
  */
 export const createUserFromClerkUseCase = async (
 	data: CreateUserInput,

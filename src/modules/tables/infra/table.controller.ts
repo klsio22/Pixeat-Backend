@@ -14,23 +14,23 @@ import { TableEntity } from "../domain/table.entity";
 /**
  * Table Controller - MVP Version
  *
- * Rotas essenciais para o MVP:
- * - GET /tables - Listar mesas do restaurante ativo (com paginação e filtros)
- * - GET /tables/:id - Obter detalhes de uma mesa específica
- * - POST /tables - Criar nova mesa
- * - PATCH /tables/:id - Atualizar mesa
- * - DELETE /tables/:id - Deletar mesa (soft delete)
+ * Essential routes for MVP:
+ * - GET /tables - List active restaurant tables
+ * - GET /tables/:id - Get specific table details
+ * - POST /tables - Create new table
+ * - PATCH /tables/:id - Update table
+ * - DELETE /tables/:id - Delete table (hard delete)
  */
 export const TableController = new Elysia({ prefix: "/tables" })
 	.use(authPlugin)
-	// ✅ MVP - Rota essencial: Listar mesas do restaurante ativo (com paginação e filtros)
+	// ✅ MVP - Essential route: List active restaurant tables (with pagination and filters)
 	.get(
 		"/",
 		async ({ auth, query }) => {
 			const page = query.page ?? 1;
 			const limit = query.limit ?? 10;
 
-			// Extrair filtros
+			// Extract filters
 			const filters: {
 				status?: "available" | "occupied" | "reserved" | "maintenance";
 				zone?: string;
@@ -39,7 +39,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 			if (query.status) filters.status = query.status;
 			if (query.zone) filters.zone = query.zone;
 
-			// Listar mesas com paginação e filtros
+			// List tables with pagination and filters
 			return await listTablesUseCase(
 				auth(),
 				{ page, limit },
@@ -83,7 +83,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Obter detalhes de uma mesa específica
+	// ✅ MVP - Essential route: Get specific table details
 	.get(
 		"/:id",
 		async ({ auth, params }) => {
@@ -107,7 +107,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Criar nova mesa
+	// ✅ MVP - Essential route: Create new table
 	.post(
 		"/",
 		async ({ auth, body }) => {
@@ -131,7 +131,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Atualizar mesa
+	// ✅ MVP - Essential route: Update table
 	.patch(
 		"/:id",
 		async ({ auth, params, body }) => {
@@ -157,7 +157,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Deletar mesa
+	// ✅ MVP - Essential route: Delete table
 	.delete(
 		"/:id",
 		async ({ auth, params }) => {

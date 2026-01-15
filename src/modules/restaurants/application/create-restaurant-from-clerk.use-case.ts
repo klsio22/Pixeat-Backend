@@ -5,21 +5,21 @@ import type { Restaurant } from "../domain/restaurant.entity";
 import type { CreateRestaurantInput } from "./restaurant.dto";
 
 /**
- * Use case para criar restaurante via Clerk SDK
+ * Use case to create restaurant via Clerk SDK
  *
- * Este use case é responsável por:
- * 1. Validar autenticação do usuário
- * 2. Chamar Clerk SDK para criar organização
- * 3. Retornar objeto Restaurant baseado na resposta do Clerk
- * 4. O webhook sincronizará os dados no DB automaticamente
+ * This use case is responsible for:
+ * 1. Validate user authentication
+ * 2. Call Clerk SDK to create organization
+ * 3. Return Restaurant object based on Clerk response
+ * 4. Webhook will sync data to DB automatically
  *
- * Nota: Validações de formato são feitas no DTO quando chamado via controller.
- * Este use case foca apenas na lógica de negócio.
+ * Note: Format validations are done in DTO when called via controller.
+ * This use case focuses only on business logic.
  *
- * @param authContext Contexto de autenticação do usuário
- * @param data Dados do restaurante a ser criado
- * @returns Promise<Partial<Restaurant>> Objeto restaurante criado no Clerk (sem ownerId do DB)
- * @throws AuthenticationError se usuário não autenticado
+ * @param authContext User authentication context
+ * @param data Restaurant data to be created
+ * @returns Promise<Partial<Restaurant>> Restaurant object created in Clerk (without DB ownerId)
+ * @throws AuthenticationError if user not authenticated
  */
 export const createRestaurantFromClerkUseCase = async (
 	authContext: SessionAuthObject,

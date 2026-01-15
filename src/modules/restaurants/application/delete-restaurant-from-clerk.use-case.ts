@@ -8,18 +8,18 @@ import {
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 
 /**
- * Use case para deletar restaurante via Clerk SDK
+ * Use case to delete restaurant via Clerk SDK
  *
- * Este use case é responsável por:
- * 1. Validar que apenas admins podem deletar
- * 2. Validar que há organização ativa
- * 3. Chamar Clerk SDK para deletar organização
- * 4. O webhook removerá os dados do DB automaticamente
+ * This use case is responsible for:
+ * 1. Validate that only admins can delete
+ * 2. Validate that there is an active organization
+ * 3. Call Clerk SDK to delete organization
+ * 4. Webhook will remove data from DB automatically
  *
- * @param authContext Contexto de autenticação do usuário
- * @returns Promise<boolean> true se deletado com sucesso
- * @throws PermissionError se usuário não for admin
- * @throws OrganizationError se não houver organização ativa
+ * @param authContext User authentication context
+ * @returns Promise<boolean> true if deleted successfully
+ * @throws PermissionError if user is not admin
+ * @throws OrganizationError if no active organization
  */
 export const deleteRestaurantFromClerkUseCase = async (
 	authContext: SessionAuthObject,
@@ -34,7 +34,7 @@ export const deleteRestaurantFromClerkUseCase = async (
 	const { id, clerkOrgId, name, slug, email, phone, address, subscriptionStatus, subscriptionPlan, createdAt } = restaurant;
 	const restaurantSnapshot = { id, clerkOrgId, name, slug, email, phone, address, subscriptionStatus, subscriptionPlan, createdAt };
 
-	// Registrar auditoria antes de deletar
+	// Register audit log before deleting
 	await logAuditEvent({
 		restaurantId: restaurant.id,
 		userId: authContext.userId,

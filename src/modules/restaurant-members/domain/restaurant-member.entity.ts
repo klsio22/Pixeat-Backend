@@ -1,21 +1,21 @@
 import { type Static, t } from "elysia";
 
 /**
- * Entidade RestaurantMember seguindo Domain-Driven Design
- * Representa a relação de membership entre usuário e restaurante
+ * RestaurantMember Entity following Domain-Driven Design
+ * Represents membership relationship between user and restaurant
  *
- * Campos gerenciados pelo Clerk (via OrganizationMembership):
- * - role: Role do membro na organização (admin ou member - plano gratuito do Clerk)
- * - clerkMembershipId: ID do membership no Clerk
+ * Fields managed by Clerk (via OrganizationMembership):
+ * - role: Member's role in organization (admin or member - Clerk free plan)
+ * - clerkMembershipId: Membership ID in Clerk
  *
- * Campos gerenciados pela Aplicação:
- * - permissions: Permissões granulares por entidade e operação (JSONB)
- * - isActive: Flag de ativação (para controle de acesso)
+ * Fields managed by Application:
+ * - permissions: Granular permissions per entity and operation (JSONB)
+ * - isActive: Activation flag (for access control)
  *
- * Nota: Clerk não expõe API direta para criar/deletar memberships.
- * Memberships são criados via:
- * - Aceitação de convites (createOrganizationInvitation)
- * - Dashboard do Clerk
+ * Note: Clerk doesn't expose direct API for creating/deleting memberships.
+ * Memberships are created via:
+ * - Invitation acceptance (createOrganizationInvitation)
+ * - Clerk Dashboard
  */
 export const RestaurantMemberEntity = t.Object({
 	id: t.String({
@@ -224,12 +224,12 @@ export const RestaurantMemberEntity = t.Object({
 export type RestaurantMember = Static<typeof RestaurantMemberEntity>;
 
 /**
- * Tipos de roles disponíveis no plano gratuito do Clerk
+ * Available role types in Clerk's free plan
  */
 export type RestaurantRole = "admin" | "member";
 
 /**
- * Permissões padrão para novos membros
+ * Default permissions for new members
  */
 export const DEFAULT_MEMBER_PERMISSIONS = {
 	restaurants: { update: false, delete: false },
@@ -244,7 +244,7 @@ export const DEFAULT_MEMBER_PERMISSIONS = {
 } as const;
 
 /**
- * Permissões padrão para admins (acesso total)
+ * Default permissions for admins (full access)
  */
 export const DEFAULT_ADMIN_PERMISSIONS = {
 	restaurants: { update: true, delete: true },
@@ -259,19 +259,19 @@ export const DEFAULT_ADMIN_PERMISSIONS = {
 } as const;
 
 /**
- * Tipo para operações disponíveis
+ * Type for available operations
  */
 export type Operation = "create" | "update" | "delete" | "read";
 
 /**
- * Verifica se o usuário é admin
+ * Check if user is admin
  */
 export const isAdmin = (role: RestaurantRole): boolean => {
 	return role === "admin";
 };
 
 /**
- * Verifica se o usuário tem permissão para uma operação específica
+ * Check if user has permission for specific operation
  */
 export const hasPermission = (
 	permissions: RestaurantMember["permissions"],

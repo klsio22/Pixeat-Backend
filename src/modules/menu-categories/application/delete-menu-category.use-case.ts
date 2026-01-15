@@ -6,26 +6,26 @@ import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 
 /**
- * Use case para deletar uma categoria de menu (hard delete)
+ * Use case to delete a menu category (hard delete)
  *
- * Este use case é responsável por:
- * 1. Validar organização ativa e buscar restaurante
- * 2. Validar permissões (menuCategories.delete)
- * 3. Verificar se categoria existe e pertence ao restaurante
- * 4. Deletar categoria permanentemente do banco de dados
+ * This use case is responsible for:
+ * 1. Validate active organization and fetch restaurant
+ * 2. Validate permissions (menuCategories.delete)
+ * 3. Check if category exists and belongs to restaurant
+ * 4. Delete category permanently from database
  *
- * Regras de negócio:
- * - Categoria deve pertencer ao restaurante ativo
- * - Hard delete: categoria é removida permanentemente
- * - Menu items relacionados terão categoryId = NULL (ON DELETE SET NULL)
- * - Dados são removidos do banco para economia de espaço
+ * Business rules:
+ * - Category must belong to active restaurant
+ * - Hard delete: category is permanently removed
+ * - Related menu items will have categoryId = NULL (ON DELETE SET NULL)
+ * - Data is removed from database to save space
  *
- * @param authContext Contexto de autenticação com orgId
- * @param categoryId ID da categoria a ser deletada
+ * @param authContext Authentication context with orgId
+ * @param categoryId ID of category to be deleted
  * @returns Promise<void>
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante ou categoria não for encontrada
- * @throws PermissionError se usuário não tiver permissão
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant or category not found
+ * @throws PermissionError if user doesn't have permission
  */
 export const deleteMenuCategoryUseCase = async (
     authContext: SessionAuthObject,
@@ -42,7 +42,7 @@ export const deleteMenuCategoryUseCase = async (
         "delete",
     );
 
-    // Verificar se categoria existe e pertence ao restaurante
+    // Check if category exists and belongs to restaurant
     const existingCategory = await MenuCategoryRepository.findById(categoryId);
 
     if (!existingCategory || existingCategory.restaurantId !== restaurant.id) {
@@ -56,7 +56,7 @@ export const deleteMenuCategoryUseCase = async (
     // Deletar categoria permanentemente
     await MenuCategoryRepository.delete(categoryId);
 
-    // Registrar auditoria de exclusão
+    // Register deletion audit log
     await logAuditEvent({
         restaurantId: restaurant.id,
         userId: authContext.userId,

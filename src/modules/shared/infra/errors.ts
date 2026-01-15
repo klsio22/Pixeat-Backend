@@ -1,9 +1,9 @@
 /**
- * Custom Error Classes para tratamento consistente de erros
+ * Custom Error Classes for consistent error handling
  */
 
 /**
- * Erro de permissão - quando usuário não tem permissão para realizar ação
+ * Permission error - when user doesn't have permission to perform action
  */
 export class PermissionError extends Error {
 	constructor(message: string) {
@@ -13,7 +13,7 @@ export class PermissionError extends Error {
 }
 
 /**
- * Erro de autenticação - quando usuário não está autenticado
+ * Authentication error - when user is not authenticated
  */
 export class AuthenticationError extends Error {
 	constructor(message = "Authentication required") {
@@ -23,7 +23,7 @@ export class AuthenticationError extends Error {
 }
 
 /**
- * Erro de organização - quando não há organização ativa
+ * Organization error - when there is no active organization
  */
 export class OrganizationError extends Error {
 	constructor(
@@ -35,7 +35,7 @@ export class OrganizationError extends Error {
 }
 
 /**
- * Erro de recurso não encontrado
+ * Resource not found error
  */
 export class NotFoundError extends Error {
 	constructor(resource: string) {
