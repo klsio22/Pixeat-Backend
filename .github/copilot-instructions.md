@@ -592,6 +592,97 @@ export const EntityController = new Elysia({ prefix: "/entities" })
 4. **Define Responses**: Specify all possible response schemas (200, 400, 401, 403, 404, etc.)
 5. **OpenAPI Documentation**: Always include `detail` with tags, summary, description, security
 6. **Pagination**: Default page=1, limit=10, max limit=100
+7. **RESTful Design**: Follow REST principles strictly (see RESTful API Design section below)
+
+## RESTful API Design
+
+### CRITICAL: Endpoints MUST Be RESTful
+
+All API endpoints must follow REST principles strictly:
+
+**✅ REST Principles:**
+1. **Use HTTP methods correctly**:
+   - `GET` - Retrieve resources (safe, idempotent)
+   - `POST` - Create new resources
+   - `PATCH` - Partial update of resources
+   - `PUT` - Full replacement of resources (rarely used)
+   - `DELETE` - Remove resources
+
+2. **URLs are nouns (resources), NOT verbs (actions)**:
+   - ✅ `PATCH /reservations/:id` with `{ status: "cancelled" }` in body
+   - ❌ `POST /reservations/:id/cancel`
+   - ✅ `PATCH /orders/:id` with `{ status: "completed" }`
+   - ❌ `POST /orders/:id/complete`
+
+3. **Status changes via PATCH with body**:
+   ```typescript
+   // ✅ CORRECT - RESTful status update
+   PATCH /reservations/:id
+   Body: { status: "confirmed" }
+   
+   // ❌ WRONG - Action verb in URL
+   POST /reservations/:id/confirm
+   ```
+
+4. **Resource nesting should reflect relationships**:
+   - ✅ `GET /restaurants/:restaurantId/tables`
+   - ✅ `GET /reservations/code/:confirmationCode` (sub-resource access)
+   - ❌ `/public/reservations` (authentication is not a resource hierarchy)
+
+5. **Avoid action-based endpoints** (exceptions only for complex queries):
+   - ❌ `/confirmReservation`, `/cancelOrder`, `/markCompleted`
+   - ✅ Use PATCH with status in body instead
+   - ⚠️ Acceptable: `/availability` (complex query, not a simple CRUD)
+
+### RESTful Examples from Codebase
+
+**Reservations Module (Correct Implementation):**
+```typescript
+// ✅ Public endpoints
+POST   /reservations/public              // Create
+GET    /reservations/availability        // Query (acceptable exception)
+GET    /reservations/code/:confirmationCode    // Get by code
+PATCH  /reservations/code/:confirmationCode    // Update/cancel by code
+
+// ✅ Staff endpoints
+POST   /reservations                     // Create with privileges
+GET    /reservations                     // List
+GET    /reservations/:id                 // Get by ID
+PATCH  /reservations/:id                 // Update (including status changes)
+DELETE /reservations/:id                 // Delete
+```
+
+**Common Mistakes to Avoid:**
+```typescript
+// ❌ WRONG - Action verbs in URLs
+POST /reservations/:id/confirm
+POST /reservations/:id/seat
+POST /reservations/:id/complete
+PATCH /reservations/:id/cancel
+
+// ✅ CORRECT - Single update endpoint
+PATCH /reservations/:id
+Body: { status: "confirmed" | "seated" | "completed" | "cancelled" }
+
+// ❌ WRONG - Duplicate endpoints for auth levels
+POST /public/reservations
+POST /reservations
+
+// ✅ CORRECT - Single endpoint, auth controls behavior
+POST /reservations
+// If authenticated: staff privileges
+// If not: public creation with limited fields
+```
+
+### REST Validation Checklist
+
+Before implementing any controller, verify:
+- [ ] No action verbs in URLs (`/cancel`, `/confirm`, `/activate`, etc.)
+- [ ] All status changes use PATCH with status in request body
+- [ ] Resource names are plural nouns (`/reservations`, `/orders`, `/tables`)
+- [ ] HTTP methods match semantic meaning (GET=read, POST=create, PATCH=update, DELETE=remove)
+- [ ] URL structure reflects resource relationships, not authentication levels
+- [ ] OpenAPI documentation describes RESTful operations clearly
 
 ## Common Helper Functions
 
@@ -716,21 +807,69 @@ When creating a new module, follow this checklist:
 
 ### Entity Schemas
 
+**CRITICAL: All entity fields MUST include `description` property for documentation.**
+
 ```typescript
 import { type Static, t } from "elysia";
 
+/**
+ * Entity Name
+ *
+ * Brief description of what this entity represents.
+ *
+ * Main fields:
+ * - field1: Description of field1
+ * - field2: Description of field2
+ *
+ * Business rules:
+ * - Rule 1
+ * - Rule 2
+ */
 export const EntityEntity = t.Object({
-  id: t.String({ format: "uuid" }),
-  restaurantId: t.String({ format: "uuid" }),
-  name: t.String(),
-  description: t.Nullable(t.String()),
-  isActive: t.Boolean({ default: true }),
-  createdAt: t.Date(),
-  updatedAt: t.Nullable(t.Date()),
+  id: t.String({
+    format: "uuid",
+    description: "Unique entity ID",
+  }),
+  restaurantId: t.String({
+    format: "uuid",
+    description: "Owner restaurant ID",
+  }),
+  name: t.String({
+    minLength: 2,
+    maxLength: 100,
+    description: "Entity name",
+  }),
+  description: t.Nullable(
+    t.String({
+      maxLength: 500,
+      description: "Detailed entity description",
+    }),
+  ),
+  isActive: t.Boolean({
+    default: true,
+    description: "Flag indicating if entity is active",
+  }),
+  createdAt: t.Date({
+    description: "Record creation timestamp",
+  }),
+  updatedAt: t.Nullable(
+    t.Date({
+      description: "Last update timestamp",
+    }),
+  ),
 });
 
 export type Entity = Static<typeof EntityEntity>;
 ```
+
+**Entity Documentation Standards:**
+1. ✅ **JSDoc comment** above entity with description, main fields, and business rules
+2. ✅ **description property** on EVERY field (required)
+3. ✅ **Validation constraints** where applicable (minLength, maxLength, minimum, maximum, format, pattern)
+4. ✅ **JSONB objects** use `t.Object()` or `t.Record(t.String(), t.Unknown())`
+5. ✅ **Enums** use `t.Union([t.Literal("value1"), t.Literal("value2")])` with description
+6. ✅ **Nullable fields** wrap with `t.Nullable()`, optional fields use `t.Optional()`
+7. ✅ **Export type** using `Static<typeof EntityEntity>`
 
 ### Input DTOs
 

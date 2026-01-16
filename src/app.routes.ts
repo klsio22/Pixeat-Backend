@@ -4,6 +4,7 @@ import { MenuCategoryController } from "./modules/menu-categories/infra/menu-cat
 import { MenuItemController } from "./modules/menu-items/infra/menu-item.controller";
 import { OrderController } from "./modules/orders/infra/order.controller";
 import { QRCodeController } from "./modules/qr-codes/infra/qr-code.controller";
+import { ReservationController } from "./modules/reservations/infra/reservation.controller";
 import { RestaurantMemberController } from "./modules/restaurant-members/infra/restaurant-member.controller";
 import { RestaurantController } from "./modules/restaurants/infra/restaurant.controller";
 import { TableController } from "./modules/tables/infra/table.controller";
@@ -18,6 +19,7 @@ const routes = new Elysia({ prefix: "api/v1" })
 	.use(MenuItemController)
 	.use(OrderController)
 	.use(QRCodeController)
+	.use(ReservationController)
 	.use(AuditLogController);
 
 export { routes as AppRoutes };

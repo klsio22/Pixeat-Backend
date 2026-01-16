@@ -3,6 +3,7 @@ import {
 	foreignKey,
 	index,
 	jsonb,
+	pgEnum,
 	pgTable,
 	smallint,
 	text,
@@ -15,24 +16,35 @@ import { restaurants } from "./restaurants";
 import { tables } from "./tables";
 import { users } from "./users";
 
+export const reservationStatusEnum = pgEnum("reservation_status", [
+	"pending",
+	"confirmed",
+	"seated",
+	"completed",
+	"cancelled",
+]);
+
 export const reservations = pgTable(
 	"RESERVATIONS",
 	{
 		id: uuid().defaultRandom().primaryKey().notNull(),
 		restaurantId: uuid("restaurant_id").notNull(),
 		tableId: uuid("table_id"),
-		customerId: uuid("customer_id").notNull(),
+		customerId: uuid("customer_id"),
 		customerInfo: jsonb("customer_info"),
 		partySize: smallint("party_size").notNull(),
-		datetime: timestamp({ mode: "string" }).notNull(),
-		status: varchar().default("pending"),
+		datetime: timestamp({ withTimezone: true, mode: "date" }).notNull(),
+		status: reservationStatusEnum("status").default("pending").notNull(),
 		specialRequests: text("special_requests"),
-		confirmedAt: timestamp("confirmed_at", { mode: "string" }),
-		seatedAt: timestamp("seated_at", { mode: "string" }),
-		completedAt: timestamp("completed_at", { mode: "string" }),
-		cancelledAt: timestamp("cancelled_at", { mode: "string" }),
+		confirmedAt: timestamp("confirmed_at", { withTimezone: true, mode: "date" }),
+		seatedAt: timestamp("seated_at", { withTimezone: true, mode: "date" }),
+		completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),
+		cancelledAt: timestamp("cancelled_at", { withTimezone: true, mode: "date" }),
 		cancellationReason: text("cancellation_reason"),
 		reminderSent: boolean("reminder_sent").default(false),
+		confirmationCode: varchar("confirmation_code", { length: 8 })
+			.notNull()
+			.unique(),
 		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
 			.defaultNow()
 			.notNull(),

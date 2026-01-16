@@ -1,5 +1,7 @@
+export { checkTableCapacityUseCase } from "./check-table-capacity.use-case";
 export { createTableUseCase } from "./create-table.use-case";
 export { deleteTableUseCase } from "./delete-table.use-case";
+export { findAvailableTablesUseCase } from "./find-available-tables.use-case";
 export { getTableByIdUseCase } from "./get-table-by-id.use-case";
 export type {
 	ListTablesFilters,
