@@ -3,7 +3,7 @@ import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import type { Order } from "../domain/order.entity";
-import type { IOrderRepository } from "../domain/order.repository";
+import { OrderRepository } from "../infra/order.repository";
 
 /**
  * Validate order exists and belongs to restaurant
@@ -15,7 +15,6 @@ import type { IOrderRepository } from "../domain/order.repository";
  *
  * @param authContext Authentication context
  * @param orderId Order UUID
- * @param OrderRepository Order repository instance
  * @returns Tuple with [order, restaurant]
  * @throws NotFoundError if order not found
  * @throws Error if order doesn't belong to restaurant
@@ -23,7 +22,6 @@ import type { IOrderRepository } from "../domain/order.repository";
 export const validateOrderOwnership = async (
     authContext: SessionAuthObject,
     orderId: string,
-    OrderRepository: IOrderRepository,
 ): Promise<[Order, { id: string; name: string }]> => {
     // Validate active restaurant
     const restaurant = await getActiveRestaurant(authContext);

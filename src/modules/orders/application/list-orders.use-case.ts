@@ -2,7 +2,7 @@ import type { SessionAuthObject } from "elysia-clerk";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import type { Order } from "../domain/order.entity";
-import type { IOrderRepository } from "../domain/order.repository";
+import { OrderRepository } from "../infra/order.repository";
 import type { ListOrdersQuery } from "./order.dto";
 
 /**
@@ -22,13 +22,11 @@ import type { ListOrdersQuery } from "./order.dto";
  *
  * @param authContext Authentication context
  * @param query Query filters and pagination
- * @param OrderRepository Order repository instance
  * @returns Paginated orders with metadata
  */
 export const listOrdersUseCase = async (
     authContext: SessionAuthObject,
     query: ListOrdersQuery,
-    OrderRepository: IOrderRepository,
 ): Promise<{
     data: Order[];
     meta: {

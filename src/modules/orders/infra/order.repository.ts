@@ -1,8 +1,9 @@
 import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { orders } from "@/db/schemas/orders";
-import type { Order } from "../domain/order.entity";
+import type { Order, OrderItem } from "../domain/order.entity";
 import type { IOrderRepository } from "../domain/order.repository";
+import type { IOrderItemRepository } from "../domain/order-item.repository";
 
 /**
  * Order Repository Implementation (Drizzle ORM)
@@ -115,6 +116,31 @@ class OrderRepositoryImpl implements IOrderRepository {
         }
 
         return result[0] as Order;
+    }
+
+    async createWithItems(
+        orderData: Omit<Order, "id" | "createdAt" | "updatedAt">,
+        itemsData: Omit<OrderItem, "id" | "orderId" | "createdAt" | "updatedAt">[],
+        orderItemRepository: IOrderItemRepository,
+    ): Promise<Order & { items: OrderItem[] }> {
+        return await db.transaction(async () => {
+            // Create order
+            const createdOrder = await this.create(orderData);
+
+            // Set orderId for all items
+            const itemsWithOrderId = itemsData.map((item) => ({
+                ...item,
+                orderId: createdOrder.id,
+            }));
+
+            // Create order items
+            const createdItems = await orderItemRepository.createMany(itemsWithOrderId);
+
+            return {
+                ...createdOrder,
+                items: createdItems,
+            };
+        });
     }
 
     async update(id: string, data: Partial<Order>): Promise<Order> {

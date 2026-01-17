@@ -4,6 +4,7 @@ import {
 	NotFoundError,
 	OrganizationError,
 	PermissionError,
+	QuotaExceededError,
 } from "./errors";
 
 /**
@@ -11,6 +12,7 @@ import {
  *
  * Captura erros conhecidos e retorna respostas HTTP adequadas:
  * - AuthenticationError → 401
+ * - QuotaExceededError → 402 (Payment Required)
  * - PermissionError → 403
  * - NotFoundError → 404
  * - OrganizationError → 400
@@ -22,6 +24,12 @@ export const errorHandler = new Elysia({ name: "error-handler" }).onError(
 		// Erros de autenticação
 		if (error instanceof AuthenticationError) {
 			set.status = 401;
+			return { message: error.message };
+		}
+
+		// Erros de quota excedida
+		if (error instanceof QuotaExceededError) {
+			set.status = 402;
 			return { message: error.message };
 		}
 

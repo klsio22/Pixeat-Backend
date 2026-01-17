@@ -43,3 +43,13 @@ export class NotFoundError extends Error {
 		this.name = "NotFoundError";
 	}
 }
+
+/**
+ * Quota exceeded error - when monthly usage quota is reached
+ */
+export class QuotaExceededError extends Error {
+	constructor(message = "Monthly quota exceeded. Please upgrade your plan.") {
+		super(message);
+		this.name = "QuotaExceededError";
+	}
+}

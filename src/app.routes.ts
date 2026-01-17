@@ -8,6 +8,7 @@ import { ReservationController } from "./modules/reservations/infra/reservation.
 import { RestaurantMemberController } from "./modules/restaurant-members/infra/restaurant-member.controller";
 import { RestaurantController } from "./modules/restaurants/infra/restaurant.controller";
 import { TableController } from "./modules/tables/infra/table.controller";
+import { UsageTrackingController } from "./modules/usage-tracking/infra/usage-tracking.controller";
 import { UserController } from "./modules/users/infra/user.controller";
 
 const routes = new Elysia({ prefix: "api/v1" })
@@ -20,6 +21,7 @@ const routes = new Elysia({ prefix: "api/v1" })
 	.use(OrderController)
 	.use(QRCodeController)
 	.use(ReservationController)
+	.use(UsageTrackingController)
 	.use(AuditLogController);
 
 export { routes as AppRoutes };

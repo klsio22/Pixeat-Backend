@@ -12,8 +12,6 @@ import {
     updateOrderUseCase,
 } from "../application";
 import { OrderEntity, OrderItemEntity } from "../domain/order.entity";
-import { OrderRepository } from "./order.repository";
-import { OrderItemRepository } from "./order-item.repository";
 
 /**
  * Order Controller
@@ -42,8 +40,6 @@ export const OrderController = new Elysia({ prefix: "/orders" })
             return await createOrderUseCase(
                 authContext,
                 body as CreateOrderInput,
-                OrderRepository,
-                OrderItemRepository,
             );
         },
         {
@@ -75,7 +71,7 @@ export const OrderController = new Elysia({ prefix: "/orders" })
     .get(
         "/",
         async ({ auth, query }) => {
-            return await listOrdersUseCase(auth(), query, OrderRepository);
+            return await listOrdersUseCase(auth(), query);
         },
         {
             query: ListOrdersQueryDTO,
@@ -109,8 +105,6 @@ export const OrderController = new Elysia({ prefix: "/orders" })
             return await getOrderUseCase(
                 auth(),
                 params.id,
-                OrderRepository,
-                OrderItemRepository,
             );
         },
         {
@@ -144,7 +138,6 @@ export const OrderController = new Elysia({ prefix: "/orders" })
                 auth(),
                 params.id,
                 body as UpdateOrderInput,
-                OrderRepository,
             );
         },
         {

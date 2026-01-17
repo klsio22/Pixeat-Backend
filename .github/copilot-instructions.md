@@ -278,45 +278,53 @@ export const updateRestaurantUseCase = async (
 3. **Testability** - Mock use cases, not repositories
 4. **Clean Architecture** - Application layer should not cross module boundaries at infrastructure level
 
+**CRITICAL - Cross-Domain Dependency Rules:**
+- ✅ **Use cases CAN import** repositories from **their OWN domain's infra layer**
+  - Example: `orders/application/create-order.use-case.ts` → `orders/infra/order.repository.ts` ✅
+- ❌ **Use cases CANNOT import** repositories from **OTHER domains' infra layers**
+  - Example: `orders/application/create-order.use-case.ts` → `menu-items/infra/menu-item.repository.ts` ❌
+- ✅ **Use cases MUST call** use cases from **other domains**
+  - Example: `orders/application/create-order.use-case.ts` → `menu-items/application/validate-menu-items.use-case.ts` ✅
+- **Reason**: Application layer must not access Infrastructure layer across domain boundaries. Cross-domain communication happens at the application layer level only.
+
 ### Pattern: Cross-Entity Validation
 
 ❌ **WRONG - Use case accessing another entity's repository:**
 ```typescript
-// create-menu-item.use-case.ts
-import { MenuCategoryRepository } from "@/modules/menu-categories/infra/menu-category.repository";
+// orders/application/create-order.use-case.ts
+import { MenuItemRepository } from "@/modules/menu-items/infra/menu-item.repository";
 
-export const createMenuItemUseCase = async (authContext, data) => {
-  // ❌ BAD: Directly accessing another entity's repository
-  const category = await MenuCategoryRepository.findById(data.categoryId);
-  if (!category) throw new Error("Category not found");
-  if (category.restaurantId !== restaurant.id) throw new Error("Invalid category");
+export const createOrderUseCase = async (authContext, data) => {
+  // ❌ BAD: Directly accessing another domain's repository
+  const menuItem = await MenuItemRepository.findById(item.menuItemId);
+  if (!menuItem) throw new Error("Menu item not found");
+  if (!menuItem.isAvailable) throw new Error("Item unavailable");
   // ...
 };
 ```
 
 ✅ **CORRECT - Use case calling another entity's use case:**
 ```typescript
-// menu-categories/application/validate-category-ownership.use-case.ts
-export const validateCategoryOwnershipUseCase = async (
-  categoryId: string,
-  restaurantId: string
-): Promise<MenuCategory> => {
-  const category = await MenuCategoryRepository.findById(categoryId);
-  if (!category) throw new NotFoundError("Menu category");
-  if (category.restaurantId !== restaurantId) {
-    throw new Error("Categoria não pertence a este restaurante");
-  }
-  return category;
+// menu-items/application/validate-menu-items-for-order.use-case.ts
+export const validateMenuItemsForOrderUseCase = async (
+  restaurantId: string,
+  items: { menuItemId: string; quantity: number }[]
+): Promise<ValidatedMenuItem[]> => {
+  // Use MenuItemRepository here (same domain)
+  const menuItems = await MenuItemRepository.findByIds(items.map(i => i.menuItemId));
+  // Validation logic...
+  return validatedItems;
 };
 
-// menu-items/application/create-menu-item.use-case.ts
-import { validateCategoryOwnershipUseCase } from "@/modules/menu-categories/application";
+// orders/application/create-order.use-case.ts
+import { validateMenuItemsForOrderUseCase } from "@/modules/menu-items/application";
 
-export const createMenuItemUseCase = async (authContext, data) => {
-  // ✅ GOOD: Calling another entity's use case
-  if (data.categoryId) {
-    await validateCategoryOwnershipUseCase(data.categoryId, restaurant.id);
-  }
+export const createOrderUseCase = async (authContext, data) => {
+  // ✅ GOOD: Calling another domain's use case
+  const validatedItems = await validateMenuItemsForOrderUseCase(
+    data.restaurantId,
+    data.items
+  );
   // ...
 };
 ```
@@ -331,6 +339,7 @@ Create small, reusable validation/query use cases when:
 Examples:
 - `validateCategoryOwnershipUseCase` - Verify category exists and belongs to restaurant
 - `validateTableOwnershipUseCase` - Verify table exists and belongs to restaurant
+- `validateMenuItemsForOrderUseCase` - Validate menu items exist, are available, and calculate totals
 - `getActiveRestaurantUseCase` - Get restaurant for current org (already exists as helper)
 
 ### Export Helper Use Cases
@@ -509,6 +518,13 @@ export const createEntityUseCase = async (
    - Data operations
 4. **Error Handling**: Throw specific error types, let global handler manage HTTP responses
 5. **Return Types**: Return domain entities, not DTOs (DTOs are controller responsibility)
+6. **CRITICAL - Dependency Rules**:
+   - ❌ **NEVER import `db` directly** - use cases must not access database connection
+   - ❌ **NEVER receive repositories as parameters** - import and use repositories directly
+   - ✅ **Import repositories from infra layer** - `import { EntityRepository } from "../infra/entity.repository"`
+   - ✅ **Import use cases from other modules** - `import { validateOwnershipUseCase } from "@/modules/other/application"`
+   - ✅ **Import shared helpers** - `import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper"`
+   - **Reason**: Use cases orchestrate business logic, repositories handle data persistence. Keep separation of concerns clear.
 
 ## Controller Implementation
 

@@ -1,26 +1,27 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { db } from "@/db/connection";
-import { MenuItemRepository } from "@/modules/menu-items/infra/menu-item.repository";
-import { NotFoundError } from "@/modules/shared/infra/errors";
+import { validateMenuItemsForOrderUseCase } from "@/modules/menu-items/application";
 import { incrementOrdersCount } from "@/modules/shared/infra/usage-tracking.helper";
+import { checkQuotaUseCase } from "@/modules/usage-tracking/application";
 import type { Order, OrderItem } from "../domain/order.entity";
-import type { IOrderRepository } from "../domain/order.repository";
-import type { IOrderItemRepository } from "../domain/order-item.repository";
+import { OrderRepository } from "../infra/order.repository";
+import { OrderItemRepository } from "../infra/order-item.repository";
 import type { CreateOrderInput } from "./order.dto";
 
 /**
  * Create Order Use Case
  *
  * Responsibilities:
- * 1. Validate menu items exist and are available
- * 2. Snapshot item names and prices for historical integrity
- * 3. Calculate order total (sum of item subtotals)
- * 4. Generate unique order number (#ORD-YYYYMMDD-NNNN)
- * 5. Create order and order items in transaction
- * 6. Increment usage tracking (ordersCount for billing)
+ * 1. Check quota before creating order (200 orders/month free tier)
+ * 2. Validate menu items exist and are available
+ * 3. Snapshot item names and prices for historical integrity
+ * 4. Calculate order total (sum of item subtotals)
+ * 5. Generate unique order number (#ORD-YYYYMMDD-NNNN)
+ * 6. Create order and order items in transaction
+ * 7. Increment usage tracking (ordersCount for billing)
  *
  * Business rules:
  * - Authentication is OPTIONAL (customerId nullable for guest orders via QR code)
+ * - Quota enforcement: Throws QuotaExceededError (402) if limit reached
  * - Menu items must exist, be active, and available
  * - Order number is globally unique and sequential per day
  * - All items must belong to the same restaurant
@@ -29,117 +30,67 @@ import type { CreateOrderInput } from "./order.dto";
  *
  * @param authContext Optional authentication context (null for guest orders)
  * @param data Order creation data
- * @param OrderRepository Order repository instance
- * @param OrderItemRepository Order item repository instance
  * @returns Created order with items
+ * @throws QuotaExceededError if monthly quota exceeded (402)
  * @throws NotFoundError if menu items not found
  * @throws Error if menu items unavailable or from different restaurant
  */
 export const createOrderUseCase = async (
     authContext: SessionAuthObject | null,
     data: CreateOrderInput,
-    OrderRepository: IOrderRepository,
-    OrderItemRepository: IOrderItemRepository,
 ): Promise<Order & { items: OrderItem[] }> => {
-    // 1. Validate and fetch menu items for snapshot
-    const menuItemsData = await Promise.all(
-        data.items.map(async (item) => {
-            const menuItem = await MenuItemRepository.findById(item.menuItemId);
+    // 1. Check quota before creating order
+    await checkQuotaUseCase(data.restaurantId);
 
-            if (!menuItem) {
-                throw new NotFoundError(`Menu item with ID ${item.menuItemId}`);
-            }
-
-            // Validate item belongs to the same restaurant
-            if (menuItem.restaurantId !== data.restaurantId) {
-                throw new Error(
-                    `Menu item ${item.menuItemId} does not belong to restaurant ${data.restaurantId}`,
-                );
-            }
-
-            // Validate item is available for ordering
-            if (!menuItem.isActive || !menuItem.isAvailable) {
-                throw new Error(
-                    `Menu item "${menuItem.name}" is not available for ordering`,
-                );
-            }
-
-            return {
-                orderItem: item,
-                menuItem,
-            };
-        }),
+    // 2. Validate menu items and calculate total
+    const { validatedItems, totalInCents } = await validateMenuItemsForOrderUseCase(
+        data.restaurantId,
+        data.items,
     );
 
-    // 2. Calculate total and prepare order items with snapshots
-    let totalInCents = 0;
+    // 3. Prepare order items with snapshots
     const orderItemsToCreate: Omit<
         OrderItem,
-        "id" | "createdAt" | "updatedAt"
-    >[] = [];
+        "id" | "orderId" | "createdAt" | "updatedAt"
+    >[] = validatedItems.map((item) => ({
+        menuItemId: item.id,
+        restaurantId: item.restaurantId,
+        name: item.name,
+        priceInCents: item.priceInCents,
+        quantity: item.quantity,
+        selectedOptions: item.selectedOptions,
+        notes: item.notes,
+        status: "pending",
+    }));
 
-    for (const { orderItem, menuItem } of menuItemsData) {
-        // Calculate total in cents (subtotal calculated on-the-fly: priceInCents * quantity)
-        totalInCents += menuItem.priceInCents * orderItem.quantity;
-
-        orderItemsToCreate.push({
-            orderId: "", // Will be set after order creation
-            menuItemId: menuItem.id,
-            restaurantId: data.restaurantId,
-            name: menuItem.name, // Snapshot
-            priceInCents: menuItem.priceInCents, // Snapshot (in cents)
-            quantity: orderItem.quantity,
-            selectedOptions: orderItem.selectedOptions ?? null,
-            notes: orderItem.notes ?? null,
-            status: "pending",
-        });
-    }
-
-    // 3. Generate unique order number
+    // 4. Generate unique order number
     const orderNumber = await OrderRepository.generateOrderNumber(
         data.restaurantId,
     );
 
-    // 4. Extract customerId from auth context (if authenticated)
+    // 5. Extract customerId from auth context (if authenticated)
     const customerId = authContext?.userId ?? null;
 
-    // 5. Create order and items in transaction
-    const order = await db.transaction(async () => {
-        // Create order
-        const createdOrder = await OrderRepository.create({
-            orderNumber,
-            restaurantId: data.restaurantId,
-            qrCodeId: data.qrCodeId ?? null,
-            tableId: data.tableId ?? null,
-            customerId,
-            type: data.type ?? "dine_in",
-            status: "pending",
-            totalInCents,
-            notes: null,
-            specialRequests: data.specialRequests ?? null,
-            confirmedAt: null,
-            preparingAt: null,
-            readyAt: null,
-            completedAt: null,
-            cancelledAt: null,
-        });
+    // 6. Create order with items in transaction (repository handles transaction)
+    const order = await OrderRepository.createWithItems({
+        orderNumber,
+        restaurantId: data.restaurantId,
+        qrCodeId: data.qrCodeId ?? null,
+        tableId: data.tableId ?? null,
+        customerId,
+        type: data.type ?? "dine_in",
+        status: "pending",
+        totalInCents,
+        notes: null,
+        specialRequests: data.specialRequests ?? null,
+        confirmedAt: null,
+        preparingAt: null,
+        readyAt: null,
+        completedAt: null,
+        cancelledAt: null,
+    }, orderItemsToCreate, OrderItemRepository);
 
-        // Set orderId for all items
-        const itemsWithOrderId = orderItemsToCreate.map((item) => ({
-            ...item,
-            orderId: createdOrder.id,
-        }));
-
-        // Create order items
-        const createdItems = await OrderItemRepository.createMany(itemsWithOrderId);
-
-        return {
-            ...createdOrder,
-            items: createdItems,
-        };
-    });
-
-    // 6. Increment usage tracking (orders count for billing)
+    // 7. Increment usage tracking (orders count for billing)
     await incrementOrdersCount(data.restaurantId);
 
     return order;

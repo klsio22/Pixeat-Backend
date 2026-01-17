@@ -3,8 +3,8 @@ import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import type { Order, OrderItem } from "../domain/order.entity";
-import type { IOrderRepository } from "../domain/order.repository";
-import type { IOrderItemRepository } from "../domain/order-item.repository";
+import { OrderRepository } from "../infra/order.repository";
+import { OrderItemRepository } from "../infra/order-item.repository";
 
 /**
  * Get Order Use Case
@@ -22,8 +22,6 @@ import type { IOrderItemRepository } from "../domain/order-item.repository";
  *
  * @param authContext Authentication context
  * @param orderId Order UUID
- * @param OrderRepository Order repository instance
- * @param OrderItemRepository Order item repository instance
  * @returns Order with items
  * @throws NotFoundError if order not found
  * @throws Error if order belongs to different restaurant
@@ -31,8 +29,6 @@ import type { IOrderItemRepository } from "../domain/order-item.repository";
 export const getOrderUseCase = async (
     authContext: SessionAuthObject,
     orderId: string,
-    OrderRepository: IOrderRepository,
-    OrderItemRepository: IOrderItemRepository,
 ): Promise<Order & { items: OrderItem[] }> => {
     // 1. Validate active restaurant
     const restaurant = await getActiveRestaurant(authContext);

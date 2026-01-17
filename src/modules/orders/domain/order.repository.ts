@@ -1,4 +1,5 @@
-import type { Order } from "./order.entity";
+import type { Order, OrderItem } from "./order.entity";
+import type { IOrderItemRepository } from "./order-item.repository";
 
 /**
  * Order Repository Interface
@@ -59,6 +60,19 @@ export interface IOrderRepository {
     create(
         data: Omit<Order, "id" | "createdAt" | "updatedAt">,
     ): Promise<Order>;
+
+    /**
+     * Create order with items in transaction
+     * @param orderData Order data (without id, timestamps)
+     * @param itemsData Order items data (without id, orderId, timestamps)
+     * @param orderItemRepository Order item repository instance
+     * @returns Created order with items
+     */
+    createWithItems(
+        orderData: Omit<Order, "id" | "createdAt" | "updatedAt">,
+        itemsData: Omit<OrderItem, "id" | "orderId" | "createdAt" | "updatedAt">[],
+        orderItemRepository: IOrderItemRepository,
+    ): Promise<Order & { items: OrderItem[] }>;
 
     /**
      * Update order fields

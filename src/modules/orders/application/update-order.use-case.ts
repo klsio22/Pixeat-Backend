@@ -2,7 +2,7 @@ import type { SessionAuthObject } from "elysia-clerk";
 import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { decrementOrdersCount } from "@/modules/shared/infra/usage-tracking.helper";
 import type { Order } from "../domain/order.entity";
-import type { IOrderRepository } from "../domain/order.repository";
+import { OrderRepository } from "../infra/order.repository";
 import type { UpdateOrderInput } from "./order.dto";
 import {
     validateOrderCancellable,
@@ -30,7 +30,6 @@ import {
  * @param authContext Authentication context
  * @param orderId Order UUID
  * @param data Update data (status, notes, cancellationReason)
- * @param OrderRepository Order repository instance
  * @returns Updated order
  * @throws NotFoundError if order not found
  * @throws Error if invalid state transition
@@ -39,13 +38,11 @@ export const updateOrderUseCase = async (
     authContext: SessionAuthObject,
     orderId: string,
     data: UpdateOrderInput,
-    OrderRepository: IOrderRepository,
 ): Promise<Order> => {
     // 1. Validate order ownership and permissions
     const [order, restaurant] = await validateOrderOwnership(
         authContext,
         orderId,
-        OrderRepository,
     );
 
     // 2. Handle cancellation separately
