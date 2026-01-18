@@ -1,63 +1,22 @@
 import Elysia from "elysia";
-import {
-	AuthenticationError,
-	NotFoundError,
-	OrganizationError,
-	PermissionError,
-	QuotaExceededError,
-} from "./errors";
+import { httpExceptionPlugin } from "elysia-http-exception";
 
 /**
- * Middleware centralizado para tratamento de erros
+ * Global error handler using elysia-http-exception
  *
- * Captura erros conhecidos e retorna respostas HTTP adequadas:
- * - AuthenticationError → 401
- * - QuotaExceededError → 402 (Payment Required)
- * - PermissionError → 403
- * - NotFoundError → 404
- * - OrganizationError → 400
- * - Erros com "already exists" → 409
- * - Outros erros → 500
+ * Automatically handles HTTP exceptions with proper status codes:
+ * - UnauthorizedException → 401
+ * - PaymentRequiredException → 402
+ * - ForbiddenException → 403
+ * - NotFoundException → 404
+ * - ConflictException → 409
+ * - ValidationError → 400
+ * - Unhandled errors → 500
  */
-export const errorHandler = new Elysia({ name: "error-handler" }).onError(
-	({ error, set }) => {
-		// Erros de autenticação
-		if (error instanceof AuthenticationError) {
-			set.status = 401;
-			return { message: error.message };
-		}
-
-		// Erros de quota excedida
-		if (error instanceof QuotaExceededError) {
-			set.status = 402;
-			return { message: error.message };
-		}
-
-		// Erros de permissão
-		if (error instanceof PermissionError) {
-			set.status = 403;
-			return { message: error.message };
-		}
-
-		// Resource not found errors
-		if (error instanceof NotFoundError) {
-			set.status = 404;
-			return { message: error.message };
-		}
-
-		// Erros de organização/restaurante
-		if (error instanceof OrganizationError) {
-			set.status = 401;
-			return { message: error.message };
-		}
-
-		// Erros de conflito (unicidade, etc)
-		if (error instanceof Error && error.message.includes("already exists")) {
-			set.status = 409;
-			return { message: error.message };
-		}
-
-		// Erros de validação do Elysia
+export const errorHandler = new Elysia({ name: "error-handler" })
+	.use(httpExceptionPlugin())
+	.onError(({ error, set }) => {
+		// Validation errors (Elysia built-in)
 		if ("code" in error && error.code === "VALIDATION") {
 			set.status = 400;
 			return {
@@ -66,16 +25,25 @@ export const errorHandler = new Elysia({ name: "error-handler" }).onError(
 			};
 		}
 
-		// Unhandled error log
-		console.error("Unhandled error:", error);
+		// Conflict detection (unicidade, etc)
+		if (error instanceof Error && error.message.includes("already exists")) {
+			set.status = 409;
+			return { message: error.message };
+		}
 
-		// Erro genérico
-		set.status = 500;
+		// Log unhandled errors
+		if (set.status === 500 || !set.status) {
+			console.error("Unhandled error:", error);
+		}
+
+		// Generic error response (elysia-http-exception handles HTTP exceptions automatically)
 		return {
-			message: "Internal server error",
-			...(process.env.NODE_ENV === "development" && {
+			message:
+				error instanceof Error ? error.message : "Internal server error",
+			...(process.env.NODE_ENV === "development" &&
+				set.status === 500 && {
 				error: error instanceof Error ? error.message : String(error),
 			}),
 		};
-	},
-).as("global");
+	})
+	.as("global");
