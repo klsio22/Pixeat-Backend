@@ -1,0 +1,58 @@
+# Pixeat Backend - Docker Compose
+# For local development and staging environments
+# Uses remote Supabase database (no local PostgreSQL)
+
+version: '3.9'
+
+services:
+  # API Service
+  api:
+    build:
+      context: .
+      target: development
+    container_name: pixeat-api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      # Environment
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+
+      # Database (Supabase remote)
+      DATABASE_URL: ${DATABASE_URL}
+
+      # Authentication (Clerk)
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
+      CLERK_WEBHOOK_SECRET: ${CLERK_WEBHOOK_SECRET}
+
+      # Supabase (for edge functions)
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+
+      # Security
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+
+      # Logging
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+
+      # Testing
+      CLERK_TEST_TOKEN: ${CLERK_TEST_TOKEN}
+    volumes:
+      # Mount source code for hot reload
+      - .:/app
+      # Exclude node_modules from mount
+      - /app/node_modules
+    networks:
+      - pixeat-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:3000/health" ]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+networks:
+  pixeat-network:
+    driver: bridge
