@@ -33,7 +33,7 @@ export const users = pgTable(
 	(table) => [
 		index("idx_users_clerk_user_id").using(
 			"btree",
-			table.clerkUserId.asc().nullsLast().op("text_ops"),
+			table.clerkUserId.asc().nullsLast(),
 		),
 		unique("Users_clerk_user_id_key").on(table.clerkUserId),
 	],

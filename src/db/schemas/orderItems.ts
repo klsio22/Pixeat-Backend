@@ -35,8 +35,8 @@ export const orderItems = pgTable(
 	(table) => [
 		index("idx_order_items_menu_item").using(
 			"btree",
-			table.menuItemId.asc().nullsLast().op("timestamptz_ops"),
-			table.createdAt.asc().nullsLast().op("timestamptz_ops"),
+			table.menuItemId.asc().nullsLast(),
+			table.createdAt.asc().nullsLast(),
 		),
 		foreignKey({
 			columns: [table.menuItemId],

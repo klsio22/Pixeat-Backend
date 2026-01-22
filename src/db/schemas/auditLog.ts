@@ -35,7 +35,7 @@ export const auditLog = pgTable(
 		index("idx_audit_log_restaurant_created").using(
 			"btree",
 			table.restaurantId.asc().nullsLast().op("uuid_ops"),
-			table.createdAt.desc().nullsFirst().op("timestamptz_ops"),
+			table.createdAt.desc().nullsFirst(),
 		),
 		foreignKey({
 			columns: [table.restaurantId],

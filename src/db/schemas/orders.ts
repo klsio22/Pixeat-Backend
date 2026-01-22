@@ -46,18 +46,18 @@ export const orders = pgTable(
 		index("idx_orders_customer").using(
 			"btree",
 			table.customerId.asc().nullsLast().op("uuid_ops"),
-			table.createdAt.desc().nullsFirst().op("timestamptz_ops"),
+			table.createdAt.desc().nullsFirst(),
 		),
 		index("idx_orders_restaurant_status_created").using(
 			"btree",
 			table.restaurantId.asc().nullsLast().op("uuid_ops"),
 			table.status.asc().nullsLast().op("text_ops"),
-			table.createdAt.desc().nullsFirst().op("timestamptz_ops"),
+			table.createdAt.desc().nullsFirst(),
 		),
 		index("idx_orders_restaurant_updated").using(
 			"btree",
 			table.restaurantId.asc().nullsLast().op("uuid_ops"),
-			table.updatedAt.desc().nullsFirst().op("uuid_ops"),
+			table.updatedAt.desc().nullsFirst(),
 		),
 		index("idx_orders_table_status")
 			.using(

@@ -34,8 +34,8 @@ export const menuCategories = pgTable(
 		index("idx_menu_categories_restaurant_order")
 			.using(
 				"btree",
-				table.restaurantId.asc().nullsLast().op("uuid_ops"),
-				table.displayOrder.asc().nullsLast().op("int2_ops"),
+				table.restaurantId.asc().nullsLast(),
+				table.displayOrder.asc().nullsLast(),
 			)
 			.where(sql`(is_active = true)`),
 		foreignKey({

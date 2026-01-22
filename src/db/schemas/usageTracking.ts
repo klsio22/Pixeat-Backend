@@ -41,8 +41,8 @@ export const usageTracking = pgTable(
 	(table) => [
 		index("idx_usage_tracking_restaurant_period").using(
 			"btree",
-			table.restaurantId.asc().nullsLast().op("text_ops"),
-			table.period.asc().nullsLast().op("text_ops"),
+			table.restaurantId.asc().nullsLast(),
+			table.period.asc().nullsLast(),
 		),
 		foreignKey({
 			columns: [table.restaurantId],
