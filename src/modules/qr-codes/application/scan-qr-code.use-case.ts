@@ -39,7 +39,7 @@ export const scanQRCodeUseCase = async (
     const qrCode = await QRCodeRepository.findByCodeWithRestaurant(code);
 
     if (!qrCode) {
-        throw new NotFoundError("QR code");
+        throw new NotFoundError("QR code not found");
     }
 
     // 2. Validar se está ativo
