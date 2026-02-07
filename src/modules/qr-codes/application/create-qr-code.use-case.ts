@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { validateTableOwnershipUseCase } from "@/modules/tables/application";
@@ -43,14 +44,18 @@ export const createQRCodeUseCase = async (
     // 3. Validate business rules by type
     if (data.type === "table") {
         if (!data.tableId) {
-            throw new Error("tableId é obrigatório para QR codes do tipo 'table'");
+            throw new Error(
+                "tableId é obrigatório para QR codes do tipo 'table'",
+            );
         }
 
         // Validate that table belongs to restaurant
         await validateTableOwnershipUseCase(data.tableId, restaurant.id);
 
         // Check if active QR code already exists for this table
-        const existingQRCode = await QRCodeRepository.findByTableId(data.tableId);
+        const existingQRCode = await QRCodeRepository.findByTableId(
+            data.tableId,
+        );
         if (existingQRCode?.isActive) {
             throw new Error(
                 "This table already has an active QR code. Deactivate the previous one before creating a new one.",
@@ -77,6 +82,24 @@ export const createQRCodeUseCase = async (
         lastScannedAt: null,
         isActive: true,
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
+    });
+
+    // 7. Register creation audit log
+    await logAuditEvent({
+        restaurantId: restaurant.id,
+        userId: authContext.userId,
+        action: "create",
+        entityType: "qrCodes",
+        entityId: qrCode.id,
+        changes: {
+            type: qrCode.type,
+            tableId: qrCode.tableId,
+            code: qrCode.code,
+            url: qrCode.url,
+            isActive: qrCode.isActive,
+            expiresAt: qrCode.expiresAt,
+            metadata: qrCode.metadata,
+        },
     });
 
     return qrCode;

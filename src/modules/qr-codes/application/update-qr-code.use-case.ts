@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
@@ -66,6 +67,23 @@ export const updateQRCodeUseCase = async (
     }
 
     const updatedQRCode = await QRCodeRepository.update(id, updateData);
+
+    // 5. Register update audit log
+    await logAuditEvent({
+        restaurantId: restaurant.id,
+        userId: authContext.userId,
+        action: "update",
+        entityType: "qrCodes",
+        entityId: id,
+        changes: updateData,
+        metadata: {
+            previousValues: {
+                isActive: qrCode.isActive,
+                metadata: qrCode.metadata,
+                expiresAt: qrCode.expiresAt,
+            },
+        },
+    });
 
     return updatedQRCode;
 };

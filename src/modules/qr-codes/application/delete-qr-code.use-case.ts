@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
@@ -48,6 +49,22 @@ export const deleteQRCodeUseCase = async (
 
     // 4. Deletar QR code
     const deleted = await QRCodeRepository.delete(id);
+
+    // 5. Register deletion audit log
+    await logAuditEvent({
+        restaurantId: restaurant.id,
+        userId: authContext.userId,
+        action: "delete",
+        entityType: "qrCodes",
+        entityId: id,
+        changes: {
+            code: qrCode.code,
+            type: qrCode.type,
+            tableId: qrCode.tableId,
+            url: qrCode.url,
+            isActive: qrCode.isActive,
+        },
+    });
 
     return deleted;
 };
