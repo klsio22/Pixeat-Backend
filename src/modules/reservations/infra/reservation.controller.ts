@@ -14,7 +14,7 @@ import {
 	deleteReservationUseCase,
 	getReservationPublicUseCase,
 	getReservationUseCase,
-	ListReservationsFiltersDTO,
+	GetReservationsQueryDTO,
 	listReservationsUseCase,
 	UpdateReservationDTO,
 	updateReservationUseCase,
@@ -119,14 +119,7 @@ export const ReservationController = new Elysia({ prefix: "/reservations" })
 			return await listReservationsUseCase(authContext, query);
 		},
 		{
-			query: t.Intersect([
-				ListReservationsFiltersDTO,
-				t.Object({
-					confirmationCode: t.Optional(
-						t.String({ minLength: 8, maxLength: 8 }),
-					),
-				}),
-			]),
+			query: GetReservationsQueryDTO,
 			response: {
 				200: t.Union([
 					ReservationEntity, // Single reservation (confirmationCode query)

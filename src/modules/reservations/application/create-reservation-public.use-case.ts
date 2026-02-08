@@ -8,6 +8,7 @@ import {
 	checkTableCapacityUseCase,
 	validateTableOwnershipUseCase,
 } from "@/modules/tables/application";
+import { RestaurantRepository } from "@/modules/restaurants/infra/restaurant.repository";
 import { UserRepository } from "@/modules/users/infra/user.repository";
 import type { Reservation } from "../domain/reservation.entity";
 import { ReservationRepository } from "../infra/reservation.repository";
@@ -39,16 +40,29 @@ import type { CreateReservationPublicInput } from "./reservation.dto";
 export const createReservationPublicUseCase = async (
 	data: CreateReservationPublicInput,
 ): Promise<Reservation> => {
-	// 1. Validate customer information
+	// 1. Validate restaurant exists
+	let restaurant;
+	try {
+		restaurant = await RestaurantRepository.findById(data.restaurantId);
+	} catch (error) {
+		// Handle invalid UUID format or DB errors
+		throw new ValidationError("Invalid restaurant ID format");
+	}
+
+	if (!restaurant) {
+		throw new ValidationError("Restaurant not found");
+	}
+
+	// 2. Validate customer information
 	if (!data.customerId && !data.customerInfo) {
 		throw new ValidationError("Either customerId or customerInfo must be provided");
 	}
 
-	// 2. Validate table ownership if tableId provided
+	// 3. Validate table ownership if tableId provided
 	if (data.tableId) {
 		await validateTableOwnershipUseCase(data.tableId, data.restaurantId);
 
-		// 2.1 Check table capacity
+		// 3.1 Check table capacity
 		const hasCapacity = await checkTableCapacityUseCase(
 			data.tableId,
 			data.restaurantId,
@@ -60,7 +74,7 @@ export const createReservationPublicUseCase = async (
 		}
 	}
 
-	// 3. Check time availability (no conflicts)
+	// 4. Check time availability (no conflicts)
 	const datetime = new Date(data.datetime);
 	const isAvailable = await ReservationRepository.checkAvailability(
 		data.restaurantId,
@@ -73,10 +87,10 @@ export const createReservationPublicUseCase = async (
 		throw new ValidationError("Table is not available for the selected date and time");
 	}
 
-	// 4. Generate unique confirmation code
+	// 5. Generate unique confirmation code
 	const confirmationCode = nanoid(8).toUpperCase();
 
-	// 5. Create reservation
+	// 6. Create reservation
 	const reservation = await ReservationRepository.create({
 		restaurantId: data.restaurantId,
 		tableId: data.tableId ?? null,
@@ -95,7 +109,7 @@ export const createReservationPublicUseCase = async (
 		confirmationCode,
 	});
 
-	// 6. Register audit log
+	// 7. Register audit log
 	// Note: For public reservations, userId will be null if customerId is not provided
 	// or we need to convert customerId to internal UUID if it's a registered user
 	const internalUserId = data.customerId

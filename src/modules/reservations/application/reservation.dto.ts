@@ -103,7 +103,8 @@ export type CancelReservationPublicInput = Static<
 >;
 
 /**
- * DTO: List Reservations Filters
+ * DTO: List Reservations Filters (Staff)
+ * Used for authenticated staff list endpoint
  */
 export const ListReservationsFiltersDTO = t.Object({
 	status: t.Optional(
@@ -124,6 +125,34 @@ export const ListReservationsFiltersDTO = t.Object({
 });
 
 export type ListReservationsFilters = Static<typeof ListReservationsFiltersDTO>;
+
+/**
+ * DTO: Get Reservations Query (Unified)
+ * Supports both public access (via confirmationCode) and staff list (with filters)
+ * IMPORTANT: Cannot use t.Intersect with additionalProperties:false - causes TypeBox compilation error
+ */
+export const GetReservationsQueryDTO = t.Object({
+	// Public access field
+	confirmationCode: t.Optional(t.String({ minLength: 8, maxLength: 8 })),
+	// Staff list filters
+	status: t.Optional(
+		t.Union([
+			t.Literal("pending"),
+			t.Literal("confirmed"),
+			t.Literal("seated"),
+			t.Literal("completed"),
+			t.Literal("cancelled"),
+		]),
+	),
+	dateFrom: t.Optional(t.String({ format: "date" })),
+	dateTo: t.Optional(t.String({ format: "date" })),
+	tableId: t.Optional(t.String({ format: "uuid" })),
+	customerId: t.Optional(t.String({ format: "uuid" })),
+	page: t.Optional(t.Number({ minimum: 1, default: 1 })),
+	limit: t.Optional(t.Number({ minimum: 1, maximum: 100, default: 10 })),
+});
+
+export type GetReservationsQuery = Static<typeof GetReservationsQueryDTO>;
 
 /**
  * DTO: Check Availability Query

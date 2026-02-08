@@ -19,6 +19,7 @@ export type {
 	CheckAvailabilityInput,
 	CreateReservationPublicInput,
 	CreateReservationStaffInput,
+	GetReservationsQuery,
 	ListReservationsFilters,
 	ListReservationsResult,
 	UpdateReservationInput,
@@ -29,6 +30,7 @@ export {
 	CheckAvailabilityDTO,
 	CreateReservationPublicDTO,
 	CreateReservationStaffDTO,
+	GetReservationsQueryDTO,
 	ListReservationsFiltersDTO,
 	UpdateReservationDTO,
 } from "./reservation.dto";

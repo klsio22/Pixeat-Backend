@@ -171,17 +171,20 @@ describe("Restaurant Use Cases Integration", () => {
 					// Restaurant not synced yet, which is acceptable
 				}
 
-				// Cleanup
-				if (!restaurant.clerkOrgId) {
-					throw new Error("Restaurant clerkOrgId is undefined");
+				// Cleanup (may fail if webhook hasn't synced yet - that's acceptable)
+				try {
+					if (restaurant.clerkOrgId) {
+						await deleteRestaurantFromClerkUseCase(
+							createMockAuthContext(
+								CLERK_TEST_USER_ID,
+								restaurant.clerkOrgId,
+								"admin",
+							),
+						);
+					}
+				} catch {
+					// Cleanup failed - webhook may not have synced. This is acceptable for this test.
 				}
-				await deleteRestaurantFromClerkUseCase(
-					createMockAuthContext(
-						CLERK_TEST_USER_ID,
-						restaurant.clerkOrgId,
-						"admin",
-					),
-				);
 
 				expect(true).toBe(true);
 			},
@@ -203,6 +206,10 @@ describe("Restaurant Use Cases Integration", () => {
 				);
 
 				// Wait for webhook sync
+				if (!firstRestaurant.clerkOrgId) {
+					throw new Error("First restaurant clerkOrgId is undefined");
+				}
+
 				let syncedRestaurant = null;
 				for (let i = 0; i < 20; i++) {
 					syncedRestaurant = await getRestaurantByClerkOrgIdUseCase(

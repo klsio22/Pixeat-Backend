@@ -4,7 +4,7 @@ import {
 	logAuditEvent,
 } from "@/modules/shared/infra/audit-logger";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
-import { NotFoundError } from "@/modules/shared/infra/errors";
+import { NotFoundError, ValidationError } from "@/modules/shared/infra/errors";
 import {
 	ensureActiveOrganization,
 	ensureAuthenticated,
@@ -19,8 +19,9 @@ import { RestaurantMemberRepository } from "../infra/restaurant-member.repositor
  * 1. Validate authentication and active organization
  * 2. Fetch and validate member existence
  * 3. Validate permissions in member's restaurant
- * 4. Delete membership via Clerk SDK
- * 5. Clerk webhook will automatically delete from database
+ * 4. Prevent deletion of the last admin member (business rule)
+ * 5. Delete membership via Clerk SDK
+ * 6. Clerk webhook will automatically delete from database
  *
  * @param memberId Internal member ID (UUID)
  * @param authContext User authentication context
@@ -58,7 +59,21 @@ export const deleteMemberUseCase = async (
 		"delete",
 	);
 
-	// 5. Capturar snapshot completo antes de deletar
+	// 5. Business Rule: Prevent deletion of the last admin
+	if (member.role === "admin") {
+		const allMembers = await RestaurantMemberRepository.findByRestaurantId(
+			member.restaurantId,
+		);
+		const adminCount = allMembers.filter((m) => m.role === "admin").length;
+
+		if (adminCount === 1) {
+			throw new ValidationError(
+				"Cannot delete the last admin member. At least one admin must remain.",
+			);
+		}
+	}
+
+	// 6. Capturar snapshot completo antes de deletar
 	const {
 		id,
 		userId,
@@ -78,13 +93,13 @@ export const deleteMemberUseCase = async (
 		createdAt,
 	};
 
-	// 6. Deletar o membership via Clerk SDK
+	// 7. Deletar o membership via Clerk SDK
 	await clerkClient.organizations.deleteOrganizationMembership({
 		organizationId: orgId,
 		userId: member.clerkMembershipId,
 	});
 
-	// 7. Register removal audit log
+	// 8. Register removal audit log
 	const internalUserId = await getInternalUserId(authContext);
 	await logAuditEvent({
 		restaurantId: member.restaurantId,

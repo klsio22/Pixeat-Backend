@@ -2,9 +2,16 @@
 	"name": "app",
 	"version": "1.0.50",
 	"scripts": {
-		"test": "echo \"Error: no test specified\" && exit 1",
+		"test": "bun test --concurrent",
 		"test:validate": "bun test test/helpers/token-validator.test.ts",
-		"test:all": "bun run test:validate && bun test",
+		"test:all": "bun run test:validate && bun test --concurrent",
+		"test:qr": "bun test --concurrent test/qr-codes/qr-codes.routes.test.ts",
+		"test:audit": "bun test --concurrent test/audit-logs/audit-logs.routes.test.ts",
+		"test:reservations": "bun test --concurrent test/reservations/reservations.routes.test.ts",
+		"test:members": "bun test --concurrent test/restaurant-members/",
+		"test:restaurants": "bun test --concurrent test/restaurants/",
+		"test:fast": "bun test --concurrent --bail --timeout 10000",
+		"test:sequential": "bun test",
 		"dev": "bun run --watch src/app.ts"
 	},
 	"dependencies": {
