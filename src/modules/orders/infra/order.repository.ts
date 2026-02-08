@@ -1,6 +1,7 @@
 import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { orders } from "@/db/schemas/orders";
+import type { TransactionClient } from "@/modules/shared/infra/transaction.helper";
 import type { Order, OrderItem } from "../domain/order.entity";
 import type { IOrderRepository } from "../domain/order.repository";
 import type { IOrderItemRepository } from "../domain/order-item.repository";
@@ -105,8 +106,10 @@ class OrderRepositoryImpl implements IOrderRepository {
 
 	async create(
 		data: Omit<Order, "id" | "createdAt" | "updatedAt">,
+		tx?: TransactionClient,
 	): Promise<Order> {
-		const result = await db
+		const client = tx ?? db;
+		const result = await client
 			.insert(orders)
 			.values(data as typeof orders.$inferInsert)
 			.returning();
@@ -122,10 +125,14 @@ class OrderRepositoryImpl implements IOrderRepository {
 		orderData: Omit<Order, "id" | "createdAt" | "updatedAt">,
 		itemsData: Omit<OrderItem, "id" | "orderId" | "createdAt" | "updatedAt">[],
 		orderItemRepository: IOrderItemRepository,
+		tx?: TransactionClient,
 	): Promise<Order & { items: OrderItem[] }> {
-		return await db.transaction(async () => {
-			// Create order
-			const createdOrder = await this.create(orderData);
+		// If a transaction is provided, use it; otherwise create a new transaction
+		const client = tx ?? db;
+
+		if (tx) {
+			// Already in a transaction context, execute directly
+			const createdOrder = await this.create(orderData, tx);
 
 			// Set orderId for all items
 			const itemsWithOrderId = itemsData.map((item) => ({
@@ -135,7 +142,27 @@ class OrderRepositoryImpl implements IOrderRepository {
 
 			// Create order items
 			const createdItems =
-				await orderItemRepository.createMany(itemsWithOrderId);
+				await orderItemRepository.createMany(itemsWithOrderId, tx);
+
+			return {
+				...createdOrder,
+				items: createdItems,
+			};
+		}
+
+		// No transaction provided, create one
+		return await db.transaction(async (txClient) => {
+			const createdOrder = await this.create(orderData, txClient);
+
+			// Set orderId for all items
+			const itemsWithOrderId = itemsData.map((item) => ({
+				...item,
+				orderId: createdOrder.id,
+			}));
+
+			// Create order items
+			const createdItems =
+				await orderItemRepository.createMany(itemsWithOrderId, txClient);
 
 			return {
 				...createdOrder,

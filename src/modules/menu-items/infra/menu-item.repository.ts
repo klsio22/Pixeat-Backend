@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { menuItems } from "@/db/schemas/menuItems";
+import type { TransactionClient } from "@/modules/shared/infra/transaction.helper";
 import type { MenuItem } from "../domain/menu-item.entity";
 import type {
 	IMenuItemRepository,
@@ -112,8 +113,9 @@ class MenuItemRepositoryImpl implements IMenuItemRepository {
 		return result.map((item) => this.mapToEntity(item));
 	}
 
-	async create(data: Partial<MenuItem>): Promise<MenuItem> {
-		const result = await db
+	async create(data: Partial<MenuItem>, tx?: TransactionClient): Promise<MenuItem> {
+		const client = tx ?? db;
+		const result = await client
 			.insert(menuItems)
 			.values(data as typeof menuItems.$inferInsert)
 			.returning();
@@ -125,8 +127,13 @@ class MenuItemRepositoryImpl implements IMenuItemRepository {
 		return this.mapToEntity(result[0]);
 	}
 
-	async update(id: string, data: Partial<MenuItem>): Promise<MenuItem> {
-		const result = await db
+	async update(
+		id: string,
+		data: Partial<MenuItem>,
+		tx?: TransactionClient,
+	): Promise<MenuItem> {
+		const client = tx ?? db;
+		const result = await client
 			.update(menuItems)
 			.set({ ...data, updatedAt: new Date() })
 			.where(eq(menuItems.id, id))
@@ -139,8 +146,9 @@ class MenuItemRepositoryImpl implements IMenuItemRepository {
 		return this.mapToEntity(result[0]);
 	}
 
-	async delete(id: string): Promise<boolean> {
-		const result = await db
+	async delete(id: string, tx?: TransactionClient): Promise<boolean> {
+		const client = tx ?? db;
+		const result = await client
 			.delete(menuItems)
 			.where(eq(menuItems.id, id))
 			.returning();
