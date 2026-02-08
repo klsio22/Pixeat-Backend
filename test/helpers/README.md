@@ -1,260 +1,428 @@
-# Test Helpers Documentation
+# Test Helpers
 
-## Token Validation Test
+This directory contains shared utilities and helpers for the Pixeat Backend test suite.
 
-### Overview
+## Overview
 
-The `token-validator.test.ts` file provides a comprehensive validation suite that **MUST** run before all other tests to ensure the test environment is properly configured.
+The test infrastructure is organized into three layers:
 
-### What It Validates
+1. **Unit Tests** (`test/unit/`) - Fast, isolated tests with mocked dependencies
+2. **Integration Tests** (`test/integration/`) - Database tests with transaction isolation
+3. **Route/E2E Tests** (`test/*/`) - Full stack tests against real services
 
-1. ✅ **CLERK_TEST_TOKEN** environment variable exists
-2. ✅ Token is a valid JWT format (3 parts)
-3. ✅ Token contains valid `userId` (sub claim) starting with `user_`
-4. ✅ Token contains valid `orgId` (org_id claim) starting with `org_`
-5. ✅ User exists in database (synced from Clerk webhook)
-6. ✅ Restaurant exists in database (synced from Clerk webhook)
-7. ✅ User has access to the restaurant organization
+## Files
 
-### Running the Validation
+### `test-utils.ts` (RECOMMENDED)
 
-#### Before All Tests (Recommended)
+Streamlined test utilities for unit testing use cases with mocked dependencies.
 
-```bash
-# Run validation first
-bun run test:validate
+```typescript
+import { describe, test, expect, beforeEach } from "bun:test";
+import { setupUseCaseTest, f } from "../../helpers/test-utils";
 
-# Run all tests after validation passes
-bun test
+// Setup mocks BEFORE importing use cases
+const t = setupUseCaseTest();
+
+describe("myUseCase", () => {
+  beforeEach(() => t.reset());
+
+  test("creates entity", async () => {
+    // Arrange - create test data with factories
+    const restaurant = f.restaurant();
+    t.mock.restaurant.findById.mockResolvedValue(restaurant);
+
+    // Act - import and call the real use case
+    const { myUseCase } = await import("../../../src/modules/.../my.use-case");
+    const result = await myUseCase(t.auth.admin(), data);
+
+    // Assert
+    expect(result).toBeDefined();
+    expect(t.mock.restaurant.findById.calls.length).toBeGreaterThan(0);
+  });
+});
 ```
 
-#### Combined Command
+**Key Features:**
+- `setupUseCaseTest()` - Sets up all module mocks before tests run
+- `f.*` - Factories for all entities (restaurant, table, reservation, menuCategory, menuItem, qrCode, order, orderItem, user, restaurantMember, auditLog, usageTracking)
+- `t.auth.admin()` / `t.auth.member()` / `t.auth.noOrg()` - Pre-configured auth contexts
+- `t.mock.*` - Repository mocks with call tracking (table, reservation, restaurant, user, menuCategory, menuItem, restaurantMember, qrCode, order, orderItem, auditLog, usageTrackingRepo, usageTracking, permissions, audit, clerk)
+- `t.reset()` - Reset all mocks between tests
 
-```bash
-# Validate and run all tests in sequence
-bun run test:all
+### `auth.helper.ts`
+
+Authentication utilities for extracting data from test tokens.
+
+```typescript
+import { getTestUserId, getTestOrgId, createMockAuthContext } from "./auth.helper";
+
+// Extract user/org IDs from test token
+const userId = getTestUserId();
+const orgId = getTestOrgId();
+
+// Create mock auth context for use cases
+const authContext = createMockAuthContext("user_123", "org_456", "admin");
 ```
 
-#### Standalone Validation
+### `test-client.ts`
+
+HTTP client for testing Elysia controllers (route tests).
+
+```typescript
+import { TestClient } from "./test-client";
+import { MyController } from "../../src/modules/my-module/infra/my.controller";
+
+const client = new TestClient(MyController, { cleanupPath: "/items" });
+
+// GET request with auth
+const { status, data } = await client.get<Item>("/items/123");
+
+// POST request without auth
+const result = await client.post("/items", { name: "test" }, { auth: false });
+
+// With query params
+const list = await client.get<PaginatedResponse<Item>>("/items", {
+  query: { page: 1, limit: 10, status: "active" }
+});
+
+// Track resources for cleanup
+client.trackForCleanup(createdItem.id);
+
+// Cleanup in afterAll
+afterAll(() => client.cleanup());
+```
+
+### `db-transaction.ts`
+
+Database transaction utilities for isolated integration tests.
+
+```typescript
+import {
+  withTransaction,
+  createTransactionManager,
+  closeTestConnection,
+} from "./db-transaction";
+
+// Option 1: withTransaction wrapper (recommended)
+test("creates reservation", async () => {
+  await withTransaction(async (db) => {
+    // All operations in this block are isolated
+    const result = await db.insert(reservations).values({...}).returning();
+    expect(result[0].id).toBeDefined();
+    // Automatically rolled back after test
+  });
+});
+
+// Option 2: Transaction manager for beforeEach/afterEach
+describe("Repository Tests", () => {
+  const txManager = createTransactionManager();
+
+  beforeEach(async () => {
+    await txManager.begin();
+  });
+
+  afterEach(async () => {
+    await txManager.rollback();
+  });
+
+  test("my test", async () => {
+    const db = txManager.getDb();
+    // Use db for operations
+  });
+});
+
+// Cleanup after all tests
+afterAll(async () => {
+  await closeTestConnection();
+});
+```
+
+### `token-validator.test.ts`
+
+Validation test suite for the test environment.
+
+Run this before other tests to ensure the test token is valid:
 
 ```bash
-# Just check token validity
 bun test test/helpers/token-validator.test.ts
 ```
 
-### Expected Output
+This validates:
+- `CLERK_TEST_TOKEN` is set and valid
+- Token contains user ID and org ID
+- User exists in database
+- Restaurant exists in database
 
-When successful, you'll see:
+## Test Patterns
 
-```
-✅ Test User ID: user_xxxxx
-✅ Test Org ID: org_xxxxx
-✅ Test User found in DB: { id: "...", email: "...", ... }
-✅ Test Restaurant found in DB: { id: "...", name: "...", ... }
-
-============================================================
-🧪 TEST ENVIRONMENT CONFIGURATION
-============================================================
-
-📋 Token Information:
-  • User ID (Clerk): user_xxxxx
-  • Org ID (Clerk): org_xxxxx
-
-👤 Test User:
-  • Internal ID: uuid
-  • Email: test@example.com
-  • Name: Test User
-
-🏪 Test Restaurant:
-  • Internal ID: uuid
-  • Name: Test Restaurant
-  • Slug: test-restaurant
-  • Status: Active
-
-============================================================
-✅ All validations passed! Tests can proceed.
-============================================================
-```
-
-### Common Errors & Solutions
-
-#### ❌ Error: CLERK_TEST_TOKEN not set
-
-**Problem**: Environment variable is missing.
-
-**Solution**:
-```bash
-# Copy .env.example to .env
-cp .env.example .env
-
-# Add your test token to .env
-CLERK_TEST_TOKEN="your_jwt_token_here"
-```
-
-#### ❌ Error: Token does not contain org_id
-
-**Problem**: The JWT token doesn't have an active organization.
-
-**Solution**:
-1. Log into Clerk Dashboard
-2. Select a user that belongs to an organization
-3. Generate a new session token with `org_id` claim
-4. Update `CLERK_TEST_TOKEN` in `.env`
-
-#### ❌ Error: User not found in database
-
-**Problem**: User exists in Clerk but not synced to database.
-
-**Solution**:
-1. Check if Clerk webhooks are configured correctly
-2. Verify Supabase Edge Function is processing webhooks
-3. Manually trigger sync or wait for webhook processing
-
-#### ❌ Error: Restaurant not found in database
-
-**Problem**: Organization exists in Clerk but not synced to database.
-
-**Solution**:
-1. Verify organization webhook (`organization.created`) was processed
-2. Check Supabase Edge Function logs
-3. Ensure organization has required fields (name, slug)
-
-### Using Token Validation in Test Suites
-
-#### Method 1: Helper Function (Recommended)
+### Unit Test Pattern (Recommended)
 
 ```typescript
-import { validateTestToken } from "../helpers/token-validator.test";
+import { describe, test, expect, beforeEach } from "bun:test";
+import { setupUseCaseTest, f } from "../../helpers/test-utils";
 
-describe("My Feature Tests", () => {
-  let testData: {
-    userId: string;
-    orgId: string;
-    userInternalId: string;
-    restaurantId: string;
-  };
+// Setup mocks BEFORE importing use cases
+const t = setupUseCaseTest();
 
-  beforeAll(async () => {
-    // Validates token and returns test data
-    testData = await validateTestToken();
+describe("createTableUseCase", () => {
+  beforeEach(() => t.reset());
+
+  test("creates table successfully", async () => {
+    // Arrange
+    const restaurant = f.restaurant();
+    const tableData = { number: 1, capacity: 4 };
+    const createdTable = f.table({ ...tableData, restaurantId: restaurant.id });
+
+    t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+    t.mock.table.findByRestaurantAndNumber.mockResolvedValue(null);
+    t.mock.table.create.mockResolvedValue(createdTable);
+
+    // Act
+    const { createTableUseCase } = await import(
+      "../../../src/modules/tables/application/create-table.use-case"
+    );
+    const result = await createTableUseCase(t.auth.admin(), tableData);
+
+    // Assert
+    expect(result.number).toBe(1);
+    expect(result.capacity).toBe(4);
   });
 
-  test("my test", () => {
-    // Use testData.restaurantId, etc.
+  test("throws when table number already exists", async () => {
+    const restaurant = f.restaurant();
+    const existingTable = f.table({ number: 5, restaurantId: restaurant.id });
+
+    t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+    t.mock.table.findByRestaurantAndNumber.mockResolvedValue(existingTable);
+
+    const { createTableUseCase } = await import(
+      "../../../src/modules/tables/application/create-table.use-case"
+    );
+
+    await expect(
+      createTableUseCase(t.auth.admin(), { number: 5, capacity: 4 })
+    ).rejects.toThrow(/already exists/i);
   });
 });
 ```
 
-#### Method 2: Manual Validation
+### Integration Test Pattern
 
 ```typescript
-import { getTestUserId, getTestOrgId } from "../helpers/auth.helper";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createTransactionManager } from "../../helpers/db-transaction";
 
-describe("My Feature Tests", () => {
-  beforeAll(() => {
-    // Basic token check
-    const userId = getTestUserId();
-    const orgId = getTestOrgId();
+describe("MyRepository - Integration Tests", () => {
+  const txManager = createTransactionManager();
+
+  beforeEach(async () => {
+    await txManager.begin();
+  });
+
+  afterEach(async () => {
+    await txManager.rollback();
+  });
+
+  test("persists and retrieves entity", async () => {
+    const db = txManager.getDb();
     
-    if (!orgId) {
-      throw new Error("Test requires active organization");
-    }
+    // Create
+    const created = await db.insert(myTable).values({...}).returning();
     
-    console.log("Running tests with:", { userId, orgId });
+    // Query
+    const found = await db.select().from(myTable).where(eq(myTable.id, created[0].id));
+    
+    expect(found[0]).toEqual(created[0]);
+    // Rolled back after test - no cleanup needed
   });
 });
 ```
 
-### Helper Functions
-
-#### `getTestUserId()`
-Extracts and returns the `sub` claim (userId) from `CLERK_TEST_TOKEN`.
+### Route/E2E Test Pattern
 
 ```typescript
-import { getTestUserId } from "../helpers/auth.helper";
+import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { TestClient } from "../helpers/test-client";
+import { MyController } from "../../src/modules/my-module/infra/my.controller";
 
-const userId = getTestUserId(); // "user_xxxxx"
+setDefaultTimeout(30000);
+
+describe("My Routes - E2E Tests", () => {
+  const client = new TestClient(MyController, { cleanupPath: "/items" });
+
+  afterAll(() => client.cleanup());
+
+  test("creates and retrieves item", async () => {
+    // Create
+    const { status, data } = await client.post<Item>("/items", {
+      name: "Test Item",
+    });
+    
+    expect(status).toBe(200);
+    client.trackForCleanup(data.id);
+    
+    // Retrieve
+    const { data: retrieved } = await client.get<Item>(`/items/${data.id}`);
+    expect(retrieved.name).toBe("Test Item");
+  });
+
+  test("returns 401 without auth", async () => {
+    const { status } = await client.get("/items", { auth: false });
+    expect(status).toBe(401);
+  });
+});
 ```
 
-#### `getTestOrgId()`
-Extracts and returns the `org_id` claim from `CLERK_TEST_TOKEN`.
-
-```typescript
-import { getTestOrgId } from "../helpers/auth.helper";
-
-const orgId = getTestOrgId(); // "org_xxxxx" or undefined
-```
-
-#### `validateTestToken()`
-Validates full environment and returns all test data.
-
-```typescript
-import { validateTestToken } from "../helpers/token-validator.test";
-
-const {
-  userId,           // Clerk user ID
-  orgId,            // Clerk org ID
-  userInternalId,   // Internal DB UUID
-  restaurantId      // Internal restaurant UUID
-} = await validateTestToken();
-```
-
-#### `createMockAuthContext()`
-Creates a mock authentication context for use cases.
-
-```typescript
-import { createMockAuthContext } from "../helpers/auth.helper";
-
-const authContext = createMockAuthContext(
-  "user_123",   // userId
-  "org_456",    // orgId (optional)
-  "admin"       // role (optional, defaults to "admin")
-);
-```
-
-### Best Practices
-
-1. **Always run validation first** when setting up a new test environment
-2. **Use `validateTestToken()`** in `beforeAll()` for complex test suites
-3. **Cache validation results** to avoid repeated database queries
-4. **Never commit** `.env` file with real tokens
-5. **Rotate tokens** regularly for security
-
-### CI/CD Integration
-
-In your GitHub Actions or CI pipeline:
-
-```yaml
-- name: Validate Test Token
-  run: bun run test:validate
-  env:
-    CLERK_TEST_TOKEN: ${{ secrets.CLERK_TEST_TOKEN }}
-    DATABASE_URL: ${{ secrets.DATABASE_URL }}
-
-- name: Run Tests
-  run: bun test
-  if: success()
-```
-
-### Troubleshooting
-
-Run validation with verbose output:
+## Test Scripts
 
 ```bash
-# See detailed logs
-bun test test/helpers/token-validator.test.ts --verbose
+# Run all tests concurrently
+bun run test
 
-# Check environment variables
-echo $CLERK_TEST_TOKEN | cut -d. -f2 | base64 -d | jq
+# Run only unit tests (fastest)
+bun run test:unit
+
+# Run integration tests (with DB)
+bun run test:integration
+
+# Run E2E/route tests
+bun run test:e2e
+bun run test:routes
+
+# Run webhook tests (slowest)
+bun run test:webhooks
+
+# Validate test environment first, then run all
+bun run test:all
+
+# Fast mode: bail on first failure
+bun run test:fast
+
+# Run with coverage
+bun run test:coverage
+
+# CI mode: validate + bail on failure
+bun run test:ci
 ```
 
-### Related Files
+## Directory Structure
 
-- `auth.helper.ts` - Token decoding and mock auth utilities
-- `test-client.ts` - HTTP client for API testing
-- `../restaurants/restaurants.routes.test.ts` - Example usage
+```
+test/
+├── unit/                    # Mocked, fast tests (use test-utils.ts)
+│   ├── tables/
+│   ├── reservations/
+│   ├── menu-categories/
+│   ├── menu-items/
+│   ├── qr-codes/
+│   ├── orders/
+│   ├── users/
+│   ├── restaurant-members/
+│   ├── restaurants/
+│   ├── audit-logs/
+│   └── usage-tracking/
+├── integration/             # DB tests with transactions
+│   └── reservations/
+├── helpers/                 # Shared utilities
+│   ├── test-utils.ts        # V2 streamlined utilities (RECOMMENDED)
+│   ├── auth.helper.ts       # Auth token helpers
+│   ├── db-transaction.ts    # Database transaction isolation
+│   ├── test-client.ts       # HTTP client for route tests
+│   ├── token-validator.test.ts
+│   └── README.md
+├── setup/                   # Test configuration
+│   └── bun-preload.ts
+└── [module]/               # Route/E2E tests
+    ├── *.routes.test.ts
+    └── *.webhooks.test.ts
+```
 
----
+## Best Practices
 
-**Last Updated**: Token validation test suite implementation  
-**Author**: Pixeat Backend Team
+### 1. Test Independence
+
+- Unit tests: Use mocks, never hit real services
+- Integration tests: Use transaction rollback
+- E2E tests: Track and cleanup created resources
+
+### 2. Performance
+
+- Run unit tests first (fastest feedback)
+- Use `--concurrent` for parallel execution
+- Set appropriate timeouts per test type
+
+### 3. Reliability
+
+- Don't depend on external state
+- Use factories for test data
+- Handle async operations properly
+- Clean up after tests
+
+### 4. Naming Conventions
+
+```typescript
+// ❌ Bad
+test("test1", async () => {});
+
+// ✅ Good
+test("throws ValidationError when party size exceeds table capacity", async () => {});
+```
+
+### 5. Arrange-Act-Assert Pattern
+
+```typescript
+test("creates reservation with confirmation code", async () => {
+  // Arrange
+  const restaurant = f.restaurant();
+  const input = { restaurantId: restaurant.id, ... };
+  
+  // Act
+  const result = await createReservationUseCase(input);
+  
+  // Assert
+  expect(result.confirmationCode).toBeDefined();
+  expect(result.confirmationCode.length).toBe(8);
+});
+```
+
+## Environment Variables
+
+```bash
+# Required for integration/E2E tests
+DATABASE_URL=postgresql://...
+
+# Required for E2E tests
+CLERK_TEST_TOKEN=eyJ...
+CLERK_SECRET_KEY=sk_test_...
+
+# Optional
+DEBUG_SQL=true           # Log SQL queries
+SUPPRESS_TEST_LOGS=true  # Quiet mode
+```
+
+## Troubleshooting
+
+### Tests are slow
+
+1. Check if you're hitting real database in unit tests
+2. Use `--concurrent` flag
+3. Consider moving tests to unit layer with mocks
+
+### Database state leaking between tests
+
+1. Use `createTransactionManager()` with `begin()`/`rollback()`
+2. Or use `withTransaction()` wrapper
+3. Ensure `afterEach` always runs (use try/finally if needed)
+
+### Token validation fails
+
+1. Ensure `CLERK_TEST_TOKEN` is set in `.env`
+2. Check token hasn't expired
+3. Verify user/org exist in database
+4. Run `bun run test:validate` for diagnostics
+
+### Mock not being used
+
+1. Ensure `setupUseCaseTest()` is called BEFORE importing use cases
+2. Use dynamic imports inside tests: `const { myUseCase } = await import(...)`
+3. Call `t.reset()` in `beforeEach` to clear mock state
