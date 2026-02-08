@@ -192,17 +192,100 @@ bun run db:studio    # Open Drizzle Studio
 
 ## 🧪 Testing
 
-Run the test suite:
+The test suite includes **unit tests**, **integration tests**, and **E2E webhook tests** for comprehensive coverage.
 
-```bash
-bun test
+### Test Pyramid
+
+```
+                    ╱╲
+                   ╱  ╲
+                  ╱E2E ╲         (~10% - Webhook sync validation)
+                 ╱──────╲        - 20 tests, ~84s
+                ╱        ╲       
+               ╱Integration╲     (~30% - DB operations)
+              ╱────────────╲     - 6 test suites, 1-5s each
+             ╱              ╲    
+            ╱   Unit Tests   ╲   (~60% - Business logic)
+           ╱──────────────────╲  - 231 tests, ~243ms total
+          ╱______________________╲
 ```
 
-Run integration tests:
+### Quick Start
 
 ```bash
-bun test:integration
+# Run all tests (validate → webhooks → unit → integration)
+bun run test:all
+
+# Run only fast unit tests (recommended for development)
+bun run test:unit
+
+# Run integration tests (requires database)
+bun run test:integration
+
+# Run CRITICAL webhook tests (must pass before any dev work)
+bun run test:webhooks:critical
 ```
+
+### Critical Webhook Tests ⚠️
+
+**IMPORTANT**: Webhook tests validate that Clerk synchronization with the database is working. If these fail, **all business logic breaks**.
+
+```bash
+# Run webhook sync validation (20 tests, ~84s)
+bun run test:webhooks:critical
+```
+
+These tests validate:
+- ✅ User creation/update/deletion webhooks (`user.*`)
+- ✅ Restaurant (organization) webhooks with cascade deletes (`organization.*`)
+- ✅ Restaurant member webhooks with role management (`organizationMembership.*`)
+
+**Why this matters**: The application uses internal UUIDs for foreign keys, not Clerk IDs. Webhooks convert Clerk IDs → internal UUIDs. If sync fails:
+- Foreign key violations occur
+- Authorization checks fail (missing user/restaurant records)
+- Audit logs break (can't convert Clerk IDs to internal UUIDs)
+
+See [test/webhooks/README.md](test/webhooks/README.md) for detailed documentation.
+
+### Test Coverage
+
+| Module | Tests | Coverage |
+|--------|-------|----------|
+| Tables | 29 | ✅ Complete |
+| Reservations | 34 | ✅ Complete |
+| QR Codes | 20 | ✅ Complete |
+| Orders | 18 | ✅ Complete |
+| Menu Categories | 17 | ✅ Complete |
+| Menu Items | 31 | ✅ Complete |
+| Restaurant Members | 20 | ✅ Complete |
+| Restaurants | 18 | ✅ Complete |
+| Users | 11 | ✅ Complete |
+| Audit Logs | 14 | ✅ Complete |
+| Usage Tracking | 19 | ✅ Complete |
+| **Webhook E2E** | 20 | ✅ Complete |
+| **Total** | **251** | **100%** |
+
+### Performance Targets
+
+- **Unit tests**: <100ms each (231 tests in ~243ms total)
+- **Integration tests**: 1-5s each
+- **Webhook E2E tests**: 3-5s each (~84s total for 20 tests)
+- **Full suite**: <2 minutes
+
+### CI/CD Testing
+
+```bash
+# CI mode: fail-fast on first failure
+bun run test:ci
+
+# Run with coverage
+bun run test:coverage
+```
+
+For detailed testing documentation, see:
+- [test/TEST_STRATEGY.md](test/TEST_STRATEGY.md) - Overall testing strategy
+- [test/webhooks/README.md](test/webhooks/README.md) - Webhook E2E tests
+- [test/helpers/README.md](test/helpers/README.md) - Test utilities
 
 ## 📚 API Documentation
 
