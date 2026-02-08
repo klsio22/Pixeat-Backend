@@ -3,6 +3,7 @@ import {
 	getInternalUserId,
 	logAuditEvent,
 } from "@/modules/shared/infra/audit-logger";
+import { ValidationError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { validateTableOwnershipUseCase } from "@/modules/tables/application";
@@ -47,7 +48,7 @@ export const createQRCodeUseCase = async (
 	// 3. Validate business rules by type
 	if (data.type === "table") {
 		if (!data.tableId) {
-			throw new Error("tableId é obrigatório para QR codes do tipo 'table'");
+			throw new ValidationError("tableId é obrigatório para QR codes do tipo 'table'");
 		}
 
 		// Validate that table belongs to restaurant
@@ -57,7 +58,7 @@ export const createQRCodeUseCase = async (
 		const existingQRCode = await QRCodeRepository.findByTableId(data.tableId);
 		if (existingQRCode?.isActive) {
 			throw new Error(
-				"This table already has an active QR code. Deactivate the previous one before creating a new one.",
+				"An active QR code already exists for this table. Deactivate it before creating a new one.",
 			);
 		}
 	}

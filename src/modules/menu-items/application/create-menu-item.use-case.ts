@@ -90,7 +90,7 @@ export const createMenuItemUseCase = async (
 		restaurantId: restaurant.id,
 		userId: internalUserId,
 		action: "create",
-		entityType: "menu_items",
+		entityType: "menuItems",
 		entityId: menuItem.id,
 		changes: {
 			name: menuItem.name,

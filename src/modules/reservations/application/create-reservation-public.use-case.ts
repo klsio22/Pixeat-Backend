@@ -3,6 +3,7 @@ import {
 	getInternalUserId,
 	logAuditEvent,
 } from "@/modules/shared/infra/audit-logger";
+import { ValidationError } from "@/modules/shared/infra/errors";
 import {
 	checkTableCapacityUseCase,
 	validateTableOwnershipUseCase,
@@ -40,7 +41,7 @@ export const createReservationPublicUseCase = async (
 ): Promise<Reservation> => {
 	// 1. Validate customer information
 	if (!data.customerId && !data.customerInfo) {
-		throw new Error("Either customerId or customerInfo must be provided");
+		throw new ValidationError("Either customerId or customerInfo must be provided");
 	}
 
 	// 2. Validate table ownership if tableId provided
@@ -55,7 +56,7 @@ export const createReservationPublicUseCase = async (
 		);
 
 		if (!hasCapacity) {
-			throw new Error("Table capacity is insufficient for the party size");
+			throw new ValidationError("Table capacity is insufficient for the party size");
 		}
 	}
 
@@ -69,7 +70,7 @@ export const createReservationPublicUseCase = async (
 	);
 
 	if (!isAvailable) {
-		throw new Error("Table is not available for the selected date and time");
+		throw new ValidationError("Table is not available for the selected date and time");
 	}
 
 	// 4. Generate unique confirmation code

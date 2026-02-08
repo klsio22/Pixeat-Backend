@@ -384,8 +384,8 @@ describe("QR Codes Routes", () => {
 				tableId: tableRes.data.id,
 			});
 
-			expect(status).toBe(400);
-			expect(data.message).toContain("already has an active QR code");
+			expect(status).toBe(409);
+			expect(data.message).toContain("already exists");
 		});
 
 		test("allows QR code for table after deactivating previous", async () => {
@@ -785,8 +785,8 @@ describe("QR Codes Routes", () => {
 		});
 
 		test("list requires authentication", async () => {
-			const { status } = await qrClient.get("/qr-codes");
-			expect([200, 401, 404]).toContain(status);
+			const { status } = await qrClient.get("/qr-codes", { auth: false });
+			expect(status).toBe(401);
 		});
 
 		test("scan is public (no permission required)", async () => {

@@ -79,7 +79,7 @@ export const deleteMenuItemUseCase = async (
 		restaurantId: restaurant.id,
 		userId: internalUserId,
 		action: "delete",
-		entityType: "menu_items",
+		entityType: "menuItems",
 		entityId: id,
 		changes: itemSnapshot,
 	});

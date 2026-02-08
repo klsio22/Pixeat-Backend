@@ -84,7 +84,7 @@ export async function inviteMemberUseCase(
 		restaurantId: restaurant.id,
 		userId: internalUserId,
 		action: "create",
-		entityType: "restaurant_members",
+		entityType: "restaurantMembers",
 		entityId: invitation.id,
 		changes: {
 			emailAddress: input.emailAddress,

@@ -202,6 +202,20 @@ describe("Restaurant Use Cases Integration", () => {
 					},
 				);
 
+				// Wait for webhook sync
+				let syncedRestaurant = null;
+				for (let i = 0; i < 20; i++) {
+					syncedRestaurant = await getRestaurantByClerkOrgIdUseCase(
+						firstRestaurant.clerkOrgId,
+					);
+					if (syncedRestaurant) break;
+					await new Promise((r) => setTimeout(r, 1000));
+				}
+
+				if (!syncedRestaurant) {
+					throw new Error("Restaurant not synced after 20 seconds");
+				}
+
 				// Tentar criar com mesmo slug deve falhar
 				await expect(
 					createRestaurantFromClerkUseCase(
@@ -221,7 +235,7 @@ describe("Restaurant Use Cases Integration", () => {
 					),
 				);
 			},
-			{ timeout: 10000 },
+			{ timeout: 30000 },
 		);
 	});
 });

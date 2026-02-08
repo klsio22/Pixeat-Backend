@@ -97,7 +97,7 @@ export const updateMenuItemUseCase = async (
 		restaurantId: restaurant.id,
 		userId: internalUserId,
 		action: "update",
-		entityType: "menu_items",
+		entityType: "menuItems",
 		entityId: id,
 		changes: {
 			before: beforeState,

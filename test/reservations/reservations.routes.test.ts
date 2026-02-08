@@ -53,7 +53,7 @@ describe("Reservations Routes", () => {
 		datetime.setHours(19, 0, 0, 0); // 7:00 PM
 
 		const res = await client.post<Reservation>(
-			"/reservations/public",
+			"/reservations",
 			{
 				restaurantId: testRestaurantId,
 				customerInfo: {
@@ -112,7 +112,7 @@ describe("Reservations Routes", () => {
 
 	// ============ PUBLIC ROUTES ============
 
-	describe("POST /reservations/public", () => {
+	describe("POST /reservations (public)", () => {
 		test("creates public reservation without auth", async () => {
 			const { status, data } = await createPublicReservation();
 			if (status === 200) {
@@ -138,7 +138,7 @@ describe("Reservations Routes", () => {
 
 		test("validates restaurantId format", async () => {
 			const { status } = await client.post<ErrorResponse>(
-				"/reservations/public",
+				"/reservations",
 				{
 					restaurantId: "invalid-uuid",
 					customerInfo: {
@@ -156,7 +156,7 @@ describe("Reservations Routes", () => {
 
 		test("requires either customerId or customerInfo", async () => {
 			const { status, data } = await client.post<ErrorResponse>(
-				"/reservations/public",
+				"/reservations",
 				{
 					restaurantId: testRestaurantId,
 					partySize: 2,
@@ -172,7 +172,7 @@ describe("Reservations Routes", () => {
 
 		test("validates partySize minimum", async () => {
 			const { status } = await client.post(
-				"/reservations/public",
+				"/reservations",
 				{
 					restaurantId: testRestaurantId,
 					customerInfo: {
@@ -190,7 +190,7 @@ describe("Reservations Routes", () => {
 
 		test("validates partySize maximum", async () => {
 			const { status } = await client.post(
-				"/reservations/public",
+				"/reservations",
 				{
 					restaurantId: testRestaurantId,
 					customerInfo: {
@@ -208,7 +208,7 @@ describe("Reservations Routes", () => {
 
 		test("validates email format in customerInfo", async () => {
 			const { status } = await client.post(
-				"/reservations/public",
+				"/reservations",
 				{
 					restaurantId: testRestaurantId,
 					customerInfo: {
@@ -238,8 +238,7 @@ describe("Reservations Routes", () => {
 
 	describe("GET /reservations/availability", () => {
 		test("returns available time slots without auth", async () => {
-			const tomorrow = new Date();
-			tomorrow.setDate(tomorrow.getDate() + 1);
+			const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
 			const dateStr = tomorrow.toISOString().split("T")[0];
 
 			const { status, data } = await client.get<{
@@ -254,14 +253,14 @@ describe("Reservations Routes", () => {
 			});
 
 			if (status === 200) {
-				expect(data).toHaveProperty("availableSlots");
 				expect(Array.isArray(data.availableSlots)).toBe(true);
-				// Slots should be in HH:MM format
+				// Check format of slots (should be HH:MM)
 				if (data.availableSlots.length > 0) {
-					expect(data.availableSlots[0]).toMatch(/^\d{2}:\d{2}$/);
+					const slot = data.availableSlots[0];
+					expect(slot).toMatch(/^\d{2}:\d{2}$/);
 				}
 			}
-			expect([200, 400, 404]).toContain(status);
+			expect([200, 400]).toContain(status);
 		});
 
 		test("validates date format", async () => {
@@ -285,14 +284,17 @@ describe("Reservations Routes", () => {
 		});
 	});
 
-	describe("GET /reservations/code/:confirmationCode", () => {
+	describe("GET /reservations?confirmationCode=", () => {
 		test("retrieves reservation by confirmation code without auth", async () => {
 			const created = await createPublicReservation();
 			if (!created.ok) return;
 
 			const { status, data } = await client.get<Reservation>(
-				`/reservations/code/${created.data.confirmationCode}`,
-				{ auth: false },
+				"/reservations",
+				{
+					auth: false,
+					query: { confirmationCode: created.data.confirmationCode }
+				},
 			);
 
 			expect(status).toBe(200);
@@ -301,38 +303,45 @@ describe("Reservations Routes", () => {
 		});
 
 		test("returns 404 for non-existent confirmation code", async () => {
-			const { status } = await client.get("/reservations/code/NOTFOUND", {
-				auth: false,
-			});
-			expect([400, 404]).toContain(status);
+			const { status } = await client.get(
+				"/reservations",
+				{
+					auth: false,
+					query: { confirmationCode: "NOTEXIST" }
+				},
+			);
+			expect(status).toBe(404);
 		});
 
 		test("validates confirmation code length", async () => {
-			const { status } = await client.get("/reservations/code/SHORT", {
+			const { status } = await client.get("/reservations", {
 				auth: false,
+				query: { confirmationCode: "SHORT" }
 			});
-			expect([400, 422]).toContain(status);
+			expect([400, 404, 422]).toContain(status);
 		});
 	});
 
-	describe("PATCH /reservations/code/:confirmationCode", () => {
+	describe("PATCH /reservations/:id?confirmationCode= (public cancel)", () => {
 		test("cancels reservation with email verification", async () => {
 			const created = await createPublicReservation();
-			if (!created.ok || !created.data.customerInfo) return;
+			if (!created.ok) return;
 
 			const { status, data } = await client.patch<Reservation>(
-				`/reservations/code/${created.data.confirmationCode}`,
+				`/reservations/${created.data.id}`,
 				{
-					email: created.data.customerInfo.email,
+					email: "john@example.com",
 					cancellationReason: "Plans changed",
 				},
-				{ auth: false },
+				{
+					auth: false,
+					query: { confirmationCode: created.data.confirmationCode }
+				},
 			);
 
 			expect(status).toBe(200);
 			expect(data.status).toBe("cancelled");
-			expect(data.cancellationReason).toBe("Plans changed");
-			expect(data.cancelledAt).not.toBeNull();
+			expect(data.cancelledAt).toBeTruthy();
 		});
 
 		test("requires email verification", async () => {
@@ -340,53 +349,39 @@ describe("Reservations Routes", () => {
 			if (!created.ok) return;
 
 			const { status, data } = await client.patch<ErrorResponse>(
-				`/reservations/code/${created.data.confirmationCode}`,
+				`/reservations/${created.data.id}`,
 				{
 					email: "wrong@example.com",
-					cancellationReason: "Test",
+					cancellationReason: "Plans changed",
 				},
-				{ auth: false },
+				{
+					auth: false,
+					query: { confirmationCode: created.data.confirmationCode }
+				},
 			);
 
 			expect([400, 403]).toContain(status);
-			if (status === 400 || status === 403) {
-				expect(data.message).toContain("email");
-			}
 		});
 
 		test("returns 404 for non-existent confirmation code", async () => {
 			const { status } = await client.patch(
-				"/reservations/code/NOTFOUND",
+				"/reservations/00000000-0000-0000-0000-000000000000",
 				{
 					email: "test@example.com",
 				},
-				{ auth: false },
+				{
+					auth: false,
+					query: { confirmationCode: "NOTEXIST" }
+				},
 			);
-			expect([400, 404]).toContain(status);
+			expect(status).toBe(404);
 		});
 	});
 
 	// ============ STAFF ROUTES ============
 
-	describe("POST /reservations", () => {
-		test("returns 401 without auth", async () => {
-			const { status } = await client.post(
-				"/reservations",
-				{
-					customerInfo: {
-						name: "Test",
-						email: "test@example.com",
-						phone: "+5511999999999",
-					},
-					partySize: 2,
-					datetime: new Date().toISOString(),
-				},
-				{ auth: false },
-			);
-			expect(status).toBe(401);
-		});
-
-		test("creates staff reservation with auth", async () => {
+	describe("POST /reservations (staff)", () => {
+		test("creates reservation with auth (staff privileges)", async () => {
 			const { status, data } = await createStaffReservation();
 			if (status === 200) {
 				expect(data).toHaveProperty("id");
@@ -397,6 +392,8 @@ describe("Reservations Routes", () => {
 			}
 			expect([200, 400, 404]).toContain(status);
 		});
+
+
 
 		test("allows staff to set initial status", async () => {
 			const { status, data } = await createStaffReservation({

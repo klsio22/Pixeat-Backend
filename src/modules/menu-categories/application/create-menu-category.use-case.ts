@@ -74,7 +74,7 @@ export const createMenuCategoryUseCase = async (
 		restaurantId: restaurant.id,
 		userId: internalUserId,
 		action: "create",
-		entityType: "menu_categories",
+		entityType: "menuCategories",
 		entityId: category.id,
 		changes: {
 			name: category.name,

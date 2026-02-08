@@ -1,4 +1,4 @@
-import { NotFoundError } from "@/modules/shared/infra/errors";
+import { NotFoundError, ValidationError } from "@/modules/shared/infra/errors";
 import { QRCodeRepository } from "../infra/qr-code.repository";
 import type { ScanQRCodeResult } from "./qr-code.dto";
 
@@ -44,7 +44,7 @@ export const scanQRCodeUseCase = async (
 
 	// 2. Validar se está ativo
 	if (!qrCode.isActive) {
-		throw new Error(
+		throw new ValidationError(
 			"Este QR code está desativado. Entre em contato com o restaurante.",
 		);
 	}
@@ -55,7 +55,7 @@ export const scanQRCodeUseCase = async (
 		const now = new Date();
 
 		if (expirationDate < now) {
-			throw new Error("Este QR code expirou. Solicite uma nova comanda.");
+			throw new ValidationError("Este QR code expirou. Solicite uma nova comanda.");
 		}
 	}
 

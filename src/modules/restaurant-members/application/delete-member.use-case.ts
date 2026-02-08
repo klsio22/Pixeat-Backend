@@ -90,7 +90,7 @@ export const deleteMemberUseCase = async (
 		restaurantId: member.restaurantId,
 		userId: internalUserId,
 		action: "delete",
-		entityType: "restaurant_members",
+		entityType: "restaurantMembers",
 		entityId: memberId,
 		changes: memberSnapshot,
 	});

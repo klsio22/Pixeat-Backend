@@ -78,10 +78,10 @@ describe("Restaurant Members Routes", () => {
 		});
 	});
 
-	describe("POST /members/invite", () => {
+	describe("POST /members", () => {
 		test("returns 401 without auth", async () => {
 			const { status } = await client.post(
-				"/members/invite",
+				"/members",
 				{ emailAddress: "test@example.com", role: "member" },
 				{ auth: false },
 			);
@@ -89,7 +89,7 @@ describe("Restaurant Members Routes", () => {
 		});
 
 		test("validates email format", async () => {
-			const { status } = await client.post("/members/invite", {
+			const { status } = await client.post("/members", {
 				emailAddress: "invalid-email",
 				role: "member",
 			});
@@ -97,7 +97,7 @@ describe("Restaurant Members Routes", () => {
 		});
 
 		test("validates role value", async () => {
-			const { status } = await client.post("/members/invite", {
+			const { status } = await client.post("/members", {
 				emailAddress: "test@example.com",
 				role: "superadmin",
 			});

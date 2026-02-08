@@ -58,7 +58,7 @@ export const updateMemberPermissionsUseCase = async (
 		restaurantId: restaurantId,
 		userId: internalUserId,
 		action: "update",
-		entityType: "restaurant_members",
+		entityType: "restaurantMembers",
 		entityId: memberId,
 		changes: {
 			before: { permissions: beforePermissions },

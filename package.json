@@ -3,6 +3,8 @@
 	"version": "1.0.50",
 	"scripts": {
 		"test": "echo \"Error: no test specified\" && exit 1",
+		"test:validate": "bun test test/helpers/token-validator.test.ts",
+		"test:all": "bun run test:validate && bun test",
 		"dev": "bun run --watch src/app.ts"
 	},
 	"dependencies": {

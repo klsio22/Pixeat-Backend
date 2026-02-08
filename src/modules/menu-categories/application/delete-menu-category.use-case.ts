@@ -77,7 +77,7 @@ export const deleteMenuCategoryUseCase = async (
 		restaurantId: restaurant.id,
 		userId: internalUserId,
 		action: "delete",
-		entityType: "menu_categories",
+		entityType: "menuCategories",
 		entityId: categoryId,
 		changes: categorySnapshot,
 	});
