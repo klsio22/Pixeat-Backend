@@ -176,7 +176,11 @@ describe("Restaurant Use Cases Integration", () => {
 					throw new Error("Restaurant clerkOrgId is undefined");
 				}
 				await deleteRestaurantFromClerkUseCase(
-					createMockAuthContext(CLERK_TEST_USER_ID, restaurant.clerkOrgId, "admin"),
+					createMockAuthContext(
+						CLERK_TEST_USER_ID,
+						restaurant.clerkOrgId,
+						"admin",
+					),
 				);
 
 				expect(true).toBe(true);

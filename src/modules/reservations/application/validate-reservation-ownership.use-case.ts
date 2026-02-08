@@ -21,18 +21,18 @@ import { ReservationRepository } from "../infra/reservation.repository";
  * @throws Error if reservation belongs to different restaurant
  */
 export const validateReservationOwnershipUseCase = async (
-    reservationId: string,
-    restaurantId: string,
+	reservationId: string,
+	restaurantId: string,
 ): Promise<Reservation> => {
-    const reservation = await ReservationRepository.findById(reservationId);
+	const reservation = await ReservationRepository.findById(reservationId);
 
-    if (!reservation) {
-        throw new NotFoundError("Reservation");
-    }
+	if (!reservation) {
+		throw new NotFoundError("Reservation");
+	}
 
-    if (reservation.restaurantId !== restaurantId) {
-        throw new Error("Reservation does not belong to this restaurant");
-    }
+	if (reservation.restaurantId !== restaurantId) {
+		throw new Error("Reservation does not belong to this restaurant");
+	}
 
-    return reservation;
+	return reservation;
 };

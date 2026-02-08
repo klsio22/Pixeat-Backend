@@ -1,5 +1,5 @@
-import { TableRepository } from "../infra/table.repository";
 import type { Table } from "../domain/table.entity";
+import { TableRepository } from "../infra/table.repository";
 
 /**
  * Use Case: Find Available Tables
@@ -21,17 +21,17 @@ import type { Table } from "../domain/table.entity";
  * @returns Promise<Table[]> List of suitable tables
  */
 export const findAvailableTablesUseCase = async (
-    restaurantId: string,
-    partySize: number,
+	restaurantId: string,
+	partySize: number,
 ): Promise<Table[]> => {
-    // Query all tables with high limit (we filter in memory for simplicity)
-    const allTables = await TableRepository.findByRestaurantIdPaginated(
-        restaurantId,
-        1000,
-        0,
-    );
+	// Query all tables with high limit (we filter in memory for simplicity)
+	const allTables = await TableRepository.findByRestaurantIdPaginated(
+		restaurantId,
+		1000,
+		0,
+	);
 
-    return allTables.filter(
-        (table: Table) => table.isActive && table.capacity >= partySize,
-    );
+	return allTables.filter(
+		(table: Table) => table.isActive && table.capacity >= partySize,
+	);
 };

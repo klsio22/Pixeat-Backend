@@ -177,8 +177,7 @@ export const TableController = new Elysia({ prefix: "/tables" })
 			detail: {
 				tags: ["Table"],
 				summary: "Delete table",
-				description:
-					"Permanently deletes a table from the database.",
+				description: "Permanently deletes a table from the database.",
 				security: [{ bearerAuth: [] }],
 			},
 		},

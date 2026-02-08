@@ -25,51 +25,51 @@ import type { ListOrdersQuery } from "./order.dto";
  * @returns Paginated orders with metadata
  */
 export const listOrdersUseCase = async (
-    authContext: SessionAuthObject,
-    query: ListOrdersQuery,
+	authContext: SessionAuthObject,
+	query: ListOrdersQuery,
 ): Promise<{
-    data: Order[];
-    meta: {
-        total: number;
-        page: number;
-        limit: number;
-        totalPages: number;
-    };
+	data: Order[];
+	meta: {
+		total: number;
+		page: number;
+		limit: number;
+		totalPages: number;
+	};
 }> => {
-    // 1. Validate active restaurant
-    const restaurant = await getActiveRestaurant(authContext);
+	// 1. Validate active restaurant
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Check permissions
-    await requirePermission(authContext, restaurant.id, "orders", "read");
+	// 2. Check permissions
+	await requirePermission(authContext, restaurant.id, "orders", "read");
 
-    // 3. Prepare filters
-    const filters: Parameters<typeof OrderRepository.findByRestaurantId>[1] = {};
+	// 3. Prepare filters
+	const filters: Parameters<typeof OrderRepository.findByRestaurantId>[1] = {};
 
-    if (query.status) {
-        filters.status = query.status;
-    }
-    if (query.tableId) {
-        filters.tableId = query.tableId;
-    }
-    if (query.customerId) {
-        filters.customerId = query.customerId;
-    }
-    if (query.startDate) {
-        filters.startDate = new Date(query.startDate);
-    }
-    if (query.endDate) {
-        filters.endDate = new Date(query.endDate);
-    }
+	if (query.status) {
+		filters.status = query.status;
+	}
+	if (query.tableId) {
+		filters.tableId = query.tableId;
+	}
+	if (query.customerId) {
+		filters.customerId = query.customerId;
+	}
+	if (query.startDate) {
+		filters.startDate = new Date(query.startDate);
+	}
+	if (query.endDate) {
+		filters.endDate = new Date(query.endDate);
+	}
 
-    // 4. Fetch paginated orders
-    const pagination = {
-        page: query.page ?? 1,
-        limit: query.limit ?? 10,
-    };
+	// 4. Fetch paginated orders
+	const pagination = {
+		page: query.page ?? 1,
+		limit: query.limit ?? 10,
+	};
 
-    return await OrderRepository.findByRestaurantId(
-        restaurant.id,
-        filters,
-        pagination,
-    );
+	return await OrderRepository.findByRestaurantId(
+		restaurant.id,
+		filters,
+		pagination,
+	);
 };

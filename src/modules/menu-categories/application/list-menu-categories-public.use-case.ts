@@ -1,8 +1,8 @@
 import { MenuCategoryRepository } from "@/modules/menu-categories/infra/menu-category.repository";
 import type {
-    ListMenuCategoriesFilters,
-    ListMenuCategoriesPagination,
-    ListMenuCategoriesResult,
+	ListMenuCategoriesFilters,
+	ListMenuCategoriesPagination,
+	ListMenuCategoriesResult,
 } from "./menu-category.dto";
 
 /**
@@ -23,28 +23,33 @@ import type {
  * @returns Promise<ListMenuCategoriesResult> Paginated result
  */
 export const listMenuCategoriesPublicUseCase = async (
-    restaurantId: string,
-    pagination?: ListMenuCategoriesPagination,
-    filters?: ListMenuCategoriesFilters,
+	restaurantId: string,
+	pagination?: ListMenuCategoriesPagination,
+	filters?: ListMenuCategoriesFilters,
 ): Promise<ListMenuCategoriesResult> => {
-    // Aplicar valores padrão para paginação
-    const page = pagination?.page ?? 1;
-    const limit = Math.min(pagination?.limit ?? 10, 100);
+	// Aplicar valores padrão para paginação
+	const page = pagination?.page ?? 1;
+	const limit = Math.min(pagination?.limit ?? 10, 100);
 
-    // Buscar categorias com paginação e filtros
-    const [data, total] = await Promise.all([
-        MenuCategoryRepository.findByRestaurantId(restaurantId, page, limit, filters),
-        MenuCategoryRepository.count(restaurantId, filters),
-    ]);
+	// Buscar categorias com paginação e filtros
+	const [data, total] = await Promise.all([
+		MenuCategoryRepository.findByRestaurantId(
+			restaurantId,
+			page,
+			limit,
+			filters,
+		),
+		MenuCategoryRepository.count(restaurantId, filters),
+	]);
 
-    // Retornar resultado paginado
-    return {
-        data,
-        meta: {
-            total,
-            page,
-            limit,
-            totalPages: Math.ceil(total / limit),
-        },
-    };
+	// Retornar resultado paginado
+	return {
+		data,
+		meta: {
+			total,
+			page,
+			limit,
+			totalPages: Math.ceil(total / limit),
+		},
+	};
 };

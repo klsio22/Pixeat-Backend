@@ -36,62 +36,64 @@ import type { CreateOrderInput } from "./order.dto";
  * @throws Error if menu items unavailable or from different restaurant
  */
 export const createOrderUseCase = async (
-    authContext: SessionAuthObject | null,
-    data: CreateOrderInput,
+	authContext: SessionAuthObject | null,
+	data: CreateOrderInput,
 ): Promise<Order & { items: OrderItem[] }> => {
-    // 1. Check quota before creating order
-    await checkQuotaUseCase(data.restaurantId);
+	// 1. Check quota before creating order
+	await checkQuotaUseCase(data.restaurantId);
 
-    // 2. Validate menu items and calculate total
-    const { validatedItems, totalInCents } = await validateMenuItemsForOrderUseCase(
-        data.restaurantId,
-        data.items,
-    );
+	// 2. Validate menu items and calculate total
+	const { validatedItems, totalInCents } =
+		await validateMenuItemsForOrderUseCase(data.restaurantId, data.items);
 
-    // 3. Prepare order items with snapshots
-    const orderItemsToCreate: Omit<
-        OrderItem,
-        "id" | "orderId" | "createdAt" | "updatedAt"
-    >[] = validatedItems.map((item) => ({
-        menuItemId: item.id,
-        restaurantId: item.restaurantId,
-        name: item.name,
-        priceInCents: item.priceInCents,
-        quantity: item.quantity,
-        selectedOptions: item.selectedOptions,
-        notes: item.notes,
-        status: "pending",
-    }));
+	// 3. Prepare order items with snapshots
+	const orderItemsToCreate: Omit<
+		OrderItem,
+		"id" | "orderId" | "createdAt" | "updatedAt"
+	>[] = validatedItems.map((item) => ({
+		menuItemId: item.id,
+		restaurantId: item.restaurantId,
+		name: item.name,
+		priceInCents: item.priceInCents,
+		quantity: item.quantity,
+		selectedOptions: item.selectedOptions,
+		notes: item.notes,
+		status: "pending",
+	}));
 
-    // 4. Generate unique order number
-    const orderNumber = await OrderRepository.generateOrderNumber(
-        data.restaurantId,
-    );
+	// 4. Generate unique order number
+	const orderNumber = await OrderRepository.generateOrderNumber(
+		data.restaurantId,
+	);
 
-    // 5. Extract customerId from auth context (if authenticated)
-    const customerId = authContext?.userId ?? null;
+	// 5. Extract customerId from auth context (if authenticated)
+	const customerId = authContext?.userId ?? null;
 
-    // 6. Create order with items in transaction (repository handles transaction)
-    const order = await OrderRepository.createWithItems({
-        orderNumber,
-        restaurantId: data.restaurantId,
-        qrCodeId: data.qrCodeId ?? null,
-        tableId: data.tableId ?? null,
-        customerId,
-        type: data.type ?? "dine_in",
-        status: "pending",
-        totalInCents,
-        notes: null,
-        specialRequests: data.specialRequests ?? null,
-        confirmedAt: null,
-        preparingAt: null,
-        readyAt: null,
-        completedAt: null,
-        cancelledAt: null,
-    }, orderItemsToCreate, OrderItemRepository);
+	// 6. Create order with items in transaction (repository handles transaction)
+	const order = await OrderRepository.createWithItems(
+		{
+			orderNumber,
+			restaurantId: data.restaurantId,
+			qrCodeId: data.qrCodeId ?? null,
+			tableId: data.tableId ?? null,
+			customerId,
+			type: data.type ?? "dine_in",
+			status: "pending",
+			totalInCents,
+			notes: null,
+			specialRequests: data.specialRequests ?? null,
+			confirmedAt: null,
+			preparingAt: null,
+			readyAt: null,
+			completedAt: null,
+			cancelledAt: null,
+		},
+		orderItemsToCreate,
+		OrderItemRepository,
+	);
 
-    // 7. Increment usage tracking (orders count for billing)
-    await incrementOrdersCount(data.restaurantId);
+	// 7. Increment usage tracking (orders count for billing)
+	await incrementOrdersCount(data.restaurantId);
 
-    return order;
+	return order;
 };

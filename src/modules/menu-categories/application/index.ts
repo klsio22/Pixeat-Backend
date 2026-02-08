@@ -7,13 +7,13 @@ export { listMenuCategoriesUseCase } from "./list-menu-categories.use-case";
 export { listMenuCategoriesPublicUseCase } from "./list-menu-categories-public.use-case";
 // DTOs
 export {
-    CreateMenuCategoryDTO,
-    type CreateMenuCategoryInput,
-    type ListMenuCategoriesFilters,
-    type ListMenuCategoriesPagination,
-    type ListMenuCategoriesResult,
-    UpdateMenuCategoryDTO,
-    type UpdateMenuCategoryInput,
+	CreateMenuCategoryDTO,
+	type CreateMenuCategoryInput,
+	type ListMenuCategoriesFilters,
+	type ListMenuCategoriesPagination,
+	type ListMenuCategoriesResult,
+	UpdateMenuCategoryDTO,
+	type UpdateMenuCategoryInput,
 } from "./menu-category.dto";
 export { updateMenuCategoryUseCase } from "./update-menu-category.use-case";
 export { validateCategoryOwnershipUseCase } from "./validate-category-ownership.use-case";

@@ -1,5 +1,8 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import {
@@ -82,9 +85,10 @@ export const deleteMemberUseCase = async (
 	});
 
 	// 7. Register removal audit log
+	const internalUserId = await getInternalUserId(authContext);
 	await logAuditEvent({
 		restaurantId: member.restaurantId,
-		userId: authContext.userId,
+		userId: internalUserId,
 		action: "delete",
 		entityType: "restaurant_members",
 		entityId: memberId,

@@ -36,13 +36,16 @@ describe("Restaurant Routes", () => {
 			const original = await client.get<Restaurant>("/restaurants/me");
 			if (!original.ok) return;
 
-			const { status, data } = await client.patch<Restaurant>("/restaurants/me", {
-				appFields: {
-					email: "updated@restaurant.com",
-					phone: "+5511999999999",
-					description: "Updated restaurant description",
+			const { status, data } = await client.patch<Restaurant>(
+				"/restaurants/me",
+				{
+					appFields: {
+						email: "updated@restaurant.com",
+						phone: "+5511999999999",
+						description: "Updated restaurant description",
+					},
 				},
-			});
+			);
 
 			expect(status).toBe(200);
 			expect(data).toHaveProperty("id");
@@ -60,12 +63,15 @@ describe("Restaurant Routes", () => {
 			const original = await client.get<Restaurant>("/restaurants/me");
 			if (!original.ok) return;
 
-			const { status, data } = await client.patch<Restaurant>("/restaurants/me", {
-				clerkFields: {
-					name: "Updated Restaurant Name",
-					slug: "updated-restaurant-slug",
+			const { status, data } = await client.patch<Restaurant>(
+				"/restaurants/me",
+				{
+					clerkFields: {
+						name: "Updated Restaurant Name",
+						slug: "updated-restaurant-slug",
+					},
 				},
-			});
+			);
 
 			expect(status).toBe(200);
 			expect(data).toHaveProperty("id");
@@ -91,7 +97,9 @@ describe("Restaurant Routes", () => {
 
 	describe("DELETE /restaurants/me", () => {
 		test("returns 401 without auth", async () => {
-			const { status } = await client.delete("/restaurants/me", { auth: false });
+			const { status } = await client.delete("/restaurants/me", {
+				auth: false,
+			});
 			expect(status).toBe(401);
 		});
 	});

@@ -2,9 +2,9 @@ import type { SessionAuthObject } from "elysia-clerk";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { QRCodeRepository } from "../infra/qr-code.repository";
 import type {
-    ListQRCodesFilters,
-    ListQRCodesPagination,
-    ListQRCodesResult,
+	ListQRCodesFilters,
+	ListQRCodesPagination,
+	ListQRCodesResult,
 } from "./qr-code.dto";
 
 /**
@@ -28,36 +28,31 @@ import type {
  * @returns Paginated result with QR codes
  */
 export const listQRCodesUseCase = async (
-    authContext: SessionAuthObject,
-    pagination?: ListQRCodesPagination,
-    filters?: ListQRCodesFilters,
+	authContext: SessionAuthObject,
+	pagination?: ListQRCodesPagination,
+	filters?: ListQRCodesFilters,
 ): Promise<ListQRCodesResult> => {
-    // 1. Validar restaurante ativo
-    const restaurant = await getActiveRestaurant(authContext);
+	// 1. Validar restaurante ativo
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Aplicar valores padrão para paginação
-    const page = pagination?.page ?? 1;
-    const limit = Math.min(pagination?.limit ?? 10, 100);
+	// 2. Aplicar valores padrão para paginação
+	const page = pagination?.page ?? 1;
+	const limit = Math.min(pagination?.limit ?? 10, 100);
 
-    // 3. Buscar QR codes com paginação e filtros
-    const [data, total] = await Promise.all([
-        QRCodeRepository.findByRestaurantId(
-            restaurant.id,
-            page,
-            limit,
-            filters,
-        ),
-        QRCodeRepository.count(restaurant.id, filters),
-    ]);
+	// 3. Buscar QR codes com paginação e filtros
+	const [data, total] = await Promise.all([
+		QRCodeRepository.findByRestaurantId(restaurant.id, page, limit, filters),
+		QRCodeRepository.count(restaurant.id, filters),
+	]);
 
-    // 4. Retornar resultado paginado
-    return {
-        data,
-        meta: {
-            total,
-            page,
-            limit,
-            totalPages: Math.ceil(total / limit),
-        },
-    };
+	// 4. Retornar resultado paginado
+	return {
+		data,
+		meta: {
+			total,
+			page,
+			limit,
+			totalPages: Math.ceil(total / limit),
+		},
+	};
 };

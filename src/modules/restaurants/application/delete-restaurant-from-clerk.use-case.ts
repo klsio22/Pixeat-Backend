@@ -1,5 +1,8 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import {
 	ensureActiveOrganization,
@@ -31,13 +34,36 @@ export const deleteRestaurantFromClerkUseCase = async (
 	const restaurant = await getActiveRestaurant(authContext);
 
 	// Capturar snapshot completo antes de deletar
-	const { id, clerkOrgId, name, slug, email, phone, address, subscriptionStatus, subscriptionPlan, createdAt } = restaurant;
-	const restaurantSnapshot = { id, clerkOrgId, name, slug, email, phone, address, subscriptionStatus, subscriptionPlan, createdAt };
+	const {
+		id,
+		clerkOrgId,
+		name,
+		slug,
+		email,
+		phone,
+		address,
+		subscriptionStatus,
+		subscriptionPlan,
+		createdAt,
+	} = restaurant;
+	const restaurantSnapshot = {
+		id,
+		clerkOrgId,
+		name,
+		slug,
+		email,
+		phone,
+		address,
+		subscriptionStatus,
+		subscriptionPlan,
+		createdAt,
+	};
 
 	// Register audit log before deleting
+	const internalUserId = await getInternalUserId(authContext);
 	await logAuditEvent({
 		restaurantId: restaurant.id,
-		userId: authContext.userId,
+		userId: internalUserId,
 		action: "delete",
 		entityType: "restaurants",
 		entityId: restaurant.id,

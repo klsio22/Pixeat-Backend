@@ -27,32 +27,32 @@ import { OrderItemRepository } from "../infra/order-item.repository";
  * @throws Error if order belongs to different restaurant
  */
 export const getOrderUseCase = async (
-    authContext: SessionAuthObject,
-    orderId: string,
+	authContext: SessionAuthObject,
+	orderId: string,
 ): Promise<Order & { items: OrderItem[] }> => {
-    // 1. Validate active restaurant
-    const restaurant = await getActiveRestaurant(authContext);
+	// 1. Validate active restaurant
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Check permissions
-    await requirePermission(authContext, restaurant.id, "orders", "read");
+	// 2. Check permissions
+	await requirePermission(authContext, restaurant.id, "orders", "read");
 
-    // 3. Fetch order
-    const order = await OrderRepository.findById(orderId);
+	// 3. Fetch order
+	const order = await OrderRepository.findById(orderId);
 
-    if (!order) {
-        throw new NotFoundError("Order");
-    }
+	if (!order) {
+		throw new NotFoundError("Order");
+	}
 
-    // 4. Validate order belongs to restaurant
-    if (order.restaurantId !== restaurant.id) {
-        throw new Error("Order does not belong to this restaurant");
-    }
+	// 4. Validate order belongs to restaurant
+	if (order.restaurantId !== restaurant.id) {
+		throw new Error("Order does not belong to this restaurant");
+	}
 
-    // 5. Fetch order items
-    const items = await OrderItemRepository.findByOrderId(orderId);
+	// 5. Fetch order items
+	const items = await OrderItemRepository.findByOrderId(orderId);
 
-    return {
-        ...order,
-        items,
-    };
+	return {
+		...order,
+		items,
+	};
 };

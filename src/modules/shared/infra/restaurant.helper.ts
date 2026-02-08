@@ -1,6 +1,10 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { getRestaurantByClerkOrgIdUseCase } from "@/modules/restaurants/application";
-import { AuthenticationError, NotFoundError, OrganizationError } from "./errors";
+import {
+	AuthenticationError,
+	NotFoundError,
+	OrganizationError,
+} from "./errors";
 
 /**
  * Helper to get active restaurant from authentication context

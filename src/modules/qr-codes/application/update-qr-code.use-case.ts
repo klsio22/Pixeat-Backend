@@ -1,5 +1,8 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
@@ -30,60 +33,61 @@ import type { UpdateQRCodeInput } from "./qr-code.dto";
  * @throws Error if validations fail
  */
 export const updateQRCodeUseCase = async (
-    authContext: SessionAuthObject,
-    id: string,
-    data: UpdateQRCodeInput,
+	authContext: SessionAuthObject,
+	id: string,
+	data: UpdateQRCodeInput,
 ): Promise<QRCode> => {
-    // 1. Validar restaurante ativo
-    const restaurant = await getActiveRestaurant(authContext);
+	// 1. Validar restaurante ativo
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Validar permissões
-    await requirePermission(authContext, restaurant.id, "qrCodes", "update");
+	// 2. Validar permissões
+	await requirePermission(authContext, restaurant.id, "qrCodes", "update");
 
-    // 3. Buscar QR code e validar ownership
-    const qrCode = await QRCodeRepository.findById(id);
+	// 3. Buscar QR code e validar ownership
+	const qrCode = await QRCodeRepository.findById(id);
 
-    if (!qrCode) {
-        throw new NotFoundError("QR code");
-    }
+	if (!qrCode) {
+		throw new NotFoundError("QR code");
+	}
 
-    if (qrCode.restaurantId !== restaurant.id) {
-        throw new Error("QR code does not belong to this restaurant");
-    }
+	if (qrCode.restaurantId !== restaurant.id) {
+		throw new Error("QR code does not belong to this restaurant");
+	}
 
-    // 4. Atualizar QR code
-    const updateData: Partial<QRCode> = {};
+	// 4. Atualizar QR code
+	const updateData: Partial<QRCode> = {};
 
-    if (data.isActive !== undefined) {
-        updateData.isActive = data.isActive;
-    }
+	if (data.isActive !== undefined) {
+		updateData.isActive = data.isActive;
+	}
 
-    if (data.metadata !== undefined) {
-        updateData.metadata = data.metadata;
-    }
+	if (data.metadata !== undefined) {
+		updateData.metadata = data.metadata;
+	}
 
-    if (data.expiresAt !== undefined) {
-        updateData.expiresAt = data.expiresAt ? new Date(data.expiresAt) : null;
-    }
+	if (data.expiresAt !== undefined) {
+		updateData.expiresAt = data.expiresAt ? new Date(data.expiresAt) : null;
+	}
 
-    const updatedQRCode = await QRCodeRepository.update(id, updateData);
+	const updatedQRCode = await QRCodeRepository.update(id, updateData);
 
-    // 5. Register update audit log
-    await logAuditEvent({
-        restaurantId: restaurant.id,
-        userId: authContext.userId,
-        action: "update",
-        entityType: "qrCodes",
-        entityId: id,
-        changes: updateData,
-        metadata: {
-            previousValues: {
-                isActive: qrCode.isActive,
-                metadata: qrCode.metadata,
-                expiresAt: qrCode.expiresAt,
-            },
-        },
-    });
+	// Register update audit log
+	const internalUserId = await getInternalUserId(authContext);
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: internalUserId,
+		action: "update",
+		entityType: "qrCodes",
+		entityId: id,
+		changes: updateData,
+		metadata: {
+			previousValues: {
+				isActive: qrCode.isActive,
+				metadata: qrCode.metadata,
+				expiresAt: qrCode.expiresAt,
+			},
+		},
+	});
 
-    return updatedQRCode;
+	return updatedQRCode;
 };

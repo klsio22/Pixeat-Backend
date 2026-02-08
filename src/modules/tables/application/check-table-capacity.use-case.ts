@@ -18,19 +18,19 @@ import { TableRepository } from "../infra/table.repository";
  * @throws NotFoundError if table not found
  */
 export const checkTableCapacityUseCase = async (
-    tableId: string,
-    restaurantId: string,
-    partySize: number,
+	tableId: string,
+	restaurantId: string,
+	partySize: number,
 ): Promise<boolean> => {
-    const table = await TableRepository.findById(tableId);
+	const table = await TableRepository.findById(tableId);
 
-    if (!table) {
-        throw new NotFoundError("Table");
-    }
+	if (!table) {
+		throw new NotFoundError("Table");
+	}
 
-    if (table.restaurantId !== restaurantId) {
-        throw new Error("Table does not belong to this restaurant");
-    }
+	if (table.restaurantId !== restaurantId) {
+		throw new Error("Table does not belong to this restaurant");
+	}
 
-    return table.capacity >= partySize;
+	return table.capacity >= partySize;
 };

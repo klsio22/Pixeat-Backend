@@ -1,6 +1,9 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { MenuCategoryRepository } from "@/modules/menu-categories/infra/menu-category.repository";
-import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import type { MenuCategory } from "../domain/menu-category.entity";
@@ -29,55 +32,56 @@ import type { CreateMenuCategoryInput } from "./menu-category.dto";
  * @throws Error if category name already exists
  */
 export const createMenuCategoryUseCase = async (
-    authContext: SessionAuthObject,
-    data: CreateMenuCategoryInput,
+	authContext: SessionAuthObject,
+	data: CreateMenuCategoryInput,
 ): Promise<MenuCategory> => {
-    // Validar organização ativa e buscar restaurante
-    const restaurant = await getActiveRestaurant(authContext);
+	// Validar organização ativa e buscar restaurante
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // Validar permissões
-    await requirePermission(
-        authContext,
-        restaurant.id,
-        "menuCategories",
-        "create",
-    );
+	// Validar permissões
+	await requirePermission(
+		authContext,
+		restaurant.id,
+		"menuCategories",
+		"create",
+	);
 
-    // Check if category with this name already exists in restaurant
-    const existingCategory = await MenuCategoryRepository.findByName(
-        restaurant.id,
-        data.name,
-    );
+	// Check if category with this name already exists in restaurant
+	const existingCategory = await MenuCategoryRepository.findByName(
+		restaurant.id,
+		data.name,
+	);
 
-    if (existingCategory) {
-        throw new Error(
-            `Category with name "${data.name}" already exists in this restaurant`,
-        );
-    }
+	if (existingCategory) {
+		throw new Error(
+			`Category with name "${data.name}" already exists in this restaurant`,
+		);
+	}
 
-    // Criar categoria
-    const category = await MenuCategoryRepository.create({
-        restaurantId: restaurant.id,
-        name: data.name,
-        description: data.description ?? null,
-        imageUrl: data.imageUrl ?? null,
-        displayOrder: data.displayOrder ?? 0,
-        isActive: true,
-    });
+	// Criar categoria
+	const category = await MenuCategoryRepository.create({
+		restaurantId: restaurant.id,
+		name: data.name,
+		description: data.description ?? null,
+		imageUrl: data.imageUrl ?? null,
+		displayOrder: data.displayOrder ?? 0,
+		isActive: true,
+	});
 
-    // Register creation audit log
-    await logAuditEvent({
-        restaurantId: restaurant.id,
-        userId: authContext.userId,
-        action: "create",
-        entityType: "menu_categories",
-        entityId: category.id,
-        changes: {
-            name: category.name,
-            description: category.description,
-            displayOrder: category.displayOrder,
-        },
-    });
+	// Register creation audit log
+	const internalUserId = await getInternalUserId(authContext);
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: internalUserId,
+		action: "create",
+		entityType: "menu_categories",
+		entityId: category.id,
+		changes: {
+			name: category.name,
+			description: category.description,
+			displayOrder: category.displayOrder,
+		},
+	});
 
-    return category;
+	return category;
 };

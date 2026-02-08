@@ -25,22 +25,22 @@ import { AuditLogRepository } from "../infra/audit-log.repository";
  * @throws Error if log belongs to different restaurant
  */
 export const getAuditLogUseCase = async (
-    authContext: SessionAuthObject,
-    id: string,
+	authContext: SessionAuthObject,
+	id: string,
 ): Promise<AuditLog> => {
-    // 1. Validar restaurante ativo
-    const restaurant = await getActiveRestaurant(authContext);
+	// 1. Validar restaurante ativo
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Buscar log de auditoria
-    const auditLog = await AuditLogRepository.findById(id);
-    if (!auditLog) {
-        throw new NotFoundError("Audit log");
-    }
+	// 2. Buscar log de auditoria
+	const auditLog = await AuditLogRepository.findById(id);
+	if (!auditLog) {
+		throw new NotFoundError("Audit log");
+	}
 
-    // 3. Verificar propriedade
-    if (auditLog.restaurantId !== restaurant.id) {
-        throw new Error("Audit log does not belong to this restaurant");
-    }
+	// 3. Verificar propriedade
+	if (auditLog.restaurantId !== restaurant.id) {
+		throw new Error("Audit log does not belong to this restaurant");
+	}
 
-    return auditLog;
+	return auditLog;
 };

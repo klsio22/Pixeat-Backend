@@ -1,5 +1,8 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import {
@@ -48,8 +51,32 @@ export const updateRestaurantUseCase = async (
 	await requirePermission(authContext, restaurant.id, "restaurants", "update");
 
 	// Capturar estado anterior para auditoria
-	const { name, slug, email, phone, address, subscriptionStatus, subscriptionPlan, subscriptionEndsAt, trialEndsAt, settings, isActive } = restaurant;
-	const beforeState = { name, slug, email, phone, address, subscriptionStatus, subscriptionPlan, subscriptionEndsAt, trialEndsAt, settings, isActive };
+	const {
+		name,
+		slug,
+		email,
+		phone,
+		address,
+		subscriptionStatus,
+		subscriptionPlan,
+		subscriptionEndsAt,
+		trialEndsAt,
+		settings,
+		isActive,
+	} = restaurant;
+	const beforeState = {
+		name,
+		slug,
+		email,
+		phone,
+		address,
+		subscriptionStatus,
+		subscriptionPlan,
+		subscriptionEndsAt,
+		trialEndsAt,
+		settings,
+		isActive,
+	};
 
 	const promises: Promise<unknown>[] = [];
 
@@ -78,9 +105,10 @@ export const updateRestaurantUseCase = async (
 	}
 
 	// Register audit log with before/after state
+	const internalUserId = await getInternalUserId(authContext);
 	await logAuditEvent({
 		restaurantId: restaurant.id,
-		userId: authContext.userId,
+		userId: internalUserId,
 		action: "update",
 		entityType: "restaurants",
 		entityId: restaurant.id,

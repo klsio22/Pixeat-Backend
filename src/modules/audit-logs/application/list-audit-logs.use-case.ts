@@ -29,23 +29,23 @@ import { AuditLogRepository } from "../infra/audit-log.repository";
  * @throws PermissionError if user doesn't have "auditLogs.read" permission
  */
 export const listAuditLogsUseCase = async (
-    authContext: SessionAuthObject,
-    pagination: { page: number; limit: number },
-    filters?: ListAuditLogsFilters,
+	authContext: SessionAuthObject,
+	pagination: { page: number; limit: number },
+	filters?: ListAuditLogsFilters,
 ): Promise<{
-    data: AuditLog[];
-    meta: { total: number; page: number; limit: number; totalPages: number };
+	data: AuditLog[];
+	meta: { total: number; page: number; limit: number; totalPages: number };
 }> => {
-    // 1. Validar restaurante ativo
-    const restaurant = await getActiveRestaurant(authContext);
+	// 1. Validar restaurante ativo
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Verificar permissões
-    await requirePermission(authContext, restaurant.id, "auditLogs", "read");
+	// 2. Verificar permissões
+	await requirePermission(authContext, restaurant.id, "auditLogs", "read");
 
-    // 3. Listar logs com paginação e filtros
-    return await AuditLogRepository.findByRestaurantId(
-        restaurant.id,
-        pagination,
-        filters,
-    );
+	// 3. Listar logs com paginação e filtros
+	return await AuditLogRepository.findByRestaurantId(
+		restaurant.id,
+		pagination,
+		filters,
+	);
 };

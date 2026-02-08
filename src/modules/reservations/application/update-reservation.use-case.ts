@@ -1,10 +1,13 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import {
-    checkTableCapacityUseCase,
-    validateTableOwnershipUseCase,
+	checkTableCapacityUseCase,
+	validateTableOwnershipUseCase,
 } from "@/modules/tables/application";
 import type { Reservation } from "../domain/reservation.entity";
 import { ReservationRepository } from "../infra/reservation.repository";
@@ -46,90 +49,94 @@ import { validateReservationOwnershipUseCase } from "./validate-reservation-owne
  * @throws Error if validation fails or table unavailable
  */
 export const updateReservationUseCase = async (
-    authContext: SessionAuthObject,
-    id: string,
-    data: UpdateReservationInput,
+	authContext: SessionAuthObject,
+	id: string,
+	data: UpdateReservationInput,
 ): Promise<Reservation> => {
-    const restaurant = await getActiveRestaurant(authContext);
-    await requirePermission(authContext, restaurant.id, "reservations", "update");
+	const restaurant = await getActiveRestaurant(authContext);
+	await requirePermission(authContext, restaurant.id, "reservations", "update");
 
-    const existing = await validateReservationOwnershipUseCase(id, restaurant.id);
+	const existing = await validateReservationOwnershipUseCase(id, restaurant.id);
 
-    // Validate table ownership if changing
-    if (data.tableId !== undefined && data.tableId !== null) {
-        await validateTableOwnershipUseCase(data.tableId, restaurant.id);
-    }
+	// Validate table ownership if changing
+	if (data.tableId !== undefined && data.tableId !== null) {
+		await validateTableOwnershipUseCase(data.tableId, restaurant.id);
+	}
 
-    // Determine final values for validation
-    const finalTableId = data.tableId !== undefined ? data.tableId : existing.tableId;
-    const finalPartySize = data.partySize ?? existing.partySize;
-    const finalDatetime = data.datetime ? new Date(data.datetime) : existing.datetime;
+	// Determine final values for validation
+	const finalTableId =
+		data.tableId !== undefined ? data.tableId : existing.tableId;
+	const finalPartySize = data.partySize ?? existing.partySize;
+	const finalDatetime = data.datetime
+		? new Date(data.datetime)
+		: existing.datetime;
 
-    // Check table capacity if table or party size changed
-    if ((data.tableId !== undefined || data.partySize) && finalTableId) {
-        const hasCapacity = await checkTableCapacityUseCase(
-            finalTableId,
-            restaurant.id,
-            finalPartySize,
-        );
-        if (!hasCapacity) {
-            throw new Error("Table capacity is insufficient for the party size");
-        }
-    }
+	// Check table capacity if table or party size changed
+	if ((data.tableId !== undefined || data.partySize) && finalTableId) {
+		const hasCapacity = await checkTableCapacityUseCase(
+			finalTableId,
+			restaurant.id,
+			finalPartySize,
+		);
+		if (!hasCapacity) {
+			throw new Error("Table capacity is insufficient for the party size");
+		}
+	}
 
-    // Check availability if datetime, table, or party size changed
-    if (data.datetime || data.tableId !== undefined || data.partySize) {
-        const isAvailable = await ReservationRepository.checkAvailability(
-            restaurant.id,
-            finalDatetime,
-            finalPartySize,
-            finalTableId ?? undefined,
-            id,
-        );
-        if (!isAvailable) {
-            throw new Error("Table is not available for the selected date and time");
-        }
-    }
+	// Check availability if datetime, table, or party size changed
+	if (data.datetime || data.tableId !== undefined || data.partySize) {
+		const isAvailable = await ReservationRepository.checkAvailability(
+			restaurant.id,
+			finalDatetime,
+			finalPartySize,
+			finalTableId ?? undefined,
+			id,
+		);
+		if (!isAvailable) {
+			throw new Error("Table is not available for the selected date and time");
+		}
+	}
 
-    // Build update data with auto-timestamps
-    const updateData: Partial<Reservation> = {
-        ...data,
-        datetime: data.datetime ? new Date(data.datetime) : undefined,
-    };
+	// Build update data with auto-timestamps
+	const updateData: Partial<Reservation> = {
+		...data,
+		datetime: data.datetime ? new Date(data.datetime) : undefined,
+	};
 
-    // Auto-set status transition timestamps
-    if (data.status && data.status !== existing.status) {
-        const now = new Date();
-        const timestampMap: Record<string, keyof Reservation> = {
-            confirmed: "confirmedAt",
-            seated: "seatedAt",
-            completed: "completedAt",
-            cancelled: "cancelledAt",
-        };
-        const timestampField = timestampMap[data.status];
-        if (timestampField && !existing[timestampField]) {
-            updateData[timestampField] = now as never;
-        }
-    }
+	// Auto-set status transition timestamps
+	if (data.status && data.status !== existing.status) {
+		const now = new Date();
+		const timestampMap: Record<string, keyof Reservation> = {
+			confirmed: "confirmedAt",
+			seated: "seatedAt",
+			completed: "completedAt",
+			cancelled: "cancelledAt",
+		};
+		const timestampField = timestampMap[data.status];
+		if (timestampField && !existing[timestampField]) {
+			updateData[timestampField] = now as never;
+		}
+	}
 
-    const updated = await ReservationRepository.update(id, updateData);
+	const updated = await ReservationRepository.update(id, updateData);
 
-    await logAuditEvent({
-        restaurantId: restaurant.id,
-        userId: authContext.userId ?? null,
-        action: "update",
-        entityType: "reservations",
-        entityId: id,
-        changes: {
-            before: {
-                status: existing.status,
-                datetime: existing.datetime,
-                tableId: existing.tableId,
-                partySize: existing.partySize,
-            },
-            after: data,
-        },
-    });
+	const internalUserId = await getInternalUserId(authContext);
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: internalUserId,
+		action: "update",
+		entityType: "reservations",
+		entityId: id,
+		changes: {
+			before: {
+				status: existing.status,
+				datetime: existing.datetime,
+				tableId: existing.tableId,
+				partySize: existing.partySize,
+			},
+			after: data,
+		},
+	});
 
-    return updated;
+	return updated;
 };

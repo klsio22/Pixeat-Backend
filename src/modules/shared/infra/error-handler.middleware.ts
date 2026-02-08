@@ -38,12 +38,11 @@ export const errorHandler = new Elysia({ name: "error-handler" })
 
 		// Generic error response (elysia-http-exception handles HTTP exceptions automatically)
 		return {
-			message:
-				error instanceof Error ? error.message : "Internal server error",
+			message: error instanceof Error ? error.message : "Internal server error",
 			...(process.env.NODE_ENV === "development" &&
 				set.status === 500 && {
-				error: error instanceof Error ? error.message : String(error),
-			}),
+					error: error instanceof Error ? error.message : String(error),
+				}),
 		};
 	})
 	.as("global");

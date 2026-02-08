@@ -33,6 +33,78 @@ Pixeat is a **B2B SaaS self-service ordering platform** for restaurants, built w
 - This backend does NOT handle webhook processing directly
 - Clerk-managed fields are updated via Clerk API, then synced to DB via webhooks
 
+## Design Principles
+
+### Decoupling from External Services
+
+**CRITICAL RULE**: The system must NEVER use external service IDs (like Clerk IDs) as foreign keys or primary identifiers in the database.
+
+**Why?**
+- Maintains independence from third-party services
+- Enables easier migration to different auth providers
+- Prevents vendor lock-in
+- Keeps internal data model clean
+
+**Pattern: External ID to Internal UUID Conversion**
+
+All external IDs (Clerk user IDs, Clerk org IDs, etc.) must be converted to internal UUIDs before being stored in relations or foreign keys.
+
+**Example - Users:**
+```typescript
+// ✅ CORRECT: Use internal UUID for foreign keys
+users table:
+- id: UUID (primary key, internal)
+- clerkUserId: VARCHAR (external reference, indexed)
+
+audit_logs table:
+- userId: UUID → references users.id ✅
+```
+
+```typescript
+// ❌ WRONG: Using Clerk ID directly
+audit_logs table:
+- userId: VARCHAR → stores "user_xxx" directly ❌
+```
+
+**Implementation Pattern - Audit Logger:**
+
+When receiving external IDs (e.g., from `SessionAuthObject`), always convert to internal UUIDs:
+
+```typescript
+export const logAuditEvent = async (data: CreateAuditLogData): Promise<void> => {
+  try {
+    // Convert Clerk user ID to internal UUID
+    let internalUserId: string | null = null;
+    if (data.userId) {
+      const isClerkId = data.userId.startsWith("user_");
+      if (isClerkId) {
+        const user = await UserRepository.findByClerkUserId(data.userId);
+        internalUserId = user?.id ?? null;
+      } else {
+        internalUserId = data.userId; // Already internal UUID
+      }
+    }
+    
+    await AuditLogRepository.create({
+      userId: internalUserId, // ✅ Internal UUID stored
+      // ...
+    });
+  } catch (error) {
+    console.error("Failed to create audit log:", error);
+  }
+};
+```
+
+**Application Rules:**
+1. ✅ Store external IDs only in their source entity (users.clerkUserId, restaurants.clerkOrgId)
+2. ✅ Use internal UUIDs for all foreign keys and relations
+3. ✅ Convert external IDs to internal UUIDs at service boundaries (helpers, loggers)
+4. ✅ Index external ID columns for fast lookups
+5. ✅ Always use `getInternalUserId()` helper before calling `logAuditEvent()`
+6. ❌ Never use external IDs as foreign keys
+7. ❌ Never pass external IDs to repositories expecting internal UUIDs
+8. ❌ Never pass authContext.userId directly to logAuditEvent (it's a Clerk ID)
+
 ## Technology Stack
 
 - **Runtime**: Bun v1.3.2

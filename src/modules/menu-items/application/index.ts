@@ -11,12 +11,12 @@ export type { CreateMenuItemInput, UpdateMenuItemInput } from "./menu-item.dto";
 export { CreateMenuItemDTO, UpdateMenuItemDTO } from "./menu-item.dto";
 export { updateMenuItemUseCase } from "./update-menu-item.use-case";
 export type {
-    MenuItemForOrder,
-    ValidatedMenuItemForOrder,
+	MenuItemForOrder,
+	ValidatedMenuItemForOrder,
 } from "./validate-menu-items.dto";
 export {
-    MenuItemForOrderDTO,
-    ValidatedMenuItemForOrderDTO,
+	MenuItemForOrderDTO,
+	ValidatedMenuItemForOrderDTO,
 } from "./validate-menu-items.dto";
 
 // Helper Use Cases

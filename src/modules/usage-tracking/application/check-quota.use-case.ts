@@ -19,20 +19,20 @@ import { UsageTrackingRepository } from "../infra/usage-tracking.repository";
  * @throws QuotaExceededError if monthly quota exceeded
  */
 export const checkQuotaUseCase = async (
-    restaurantId: string,
+	restaurantId: string,
 ): Promise<void> => {
-    const period = getCurrentPeriod();
-    const usage = await UsageTrackingRepository.findByRestaurantAndPeriod(
-        restaurantId,
-        period,
-    );
+	const period = getCurrentPeriod();
+	const usage = await UsageTrackingRepository.findByRestaurantAndPeriod(
+		restaurantId,
+		period,
+	);
 
-    const ordersUsed = usage?.ordersCount ?? 0;
-    const ordersLimit = 200; // Free tier limit
+	const ordersUsed = usage?.ordersCount ?? 0;
+	const ordersLimit = 200; // Free tier limit
 
-    if (ordersUsed >= ordersLimit) {
-        throw new QuotaExceededError(
-            `Monthly order quota exceeded (${ordersLimit} orders/month). Please upgrade your plan to continue.`,
-        );
-    }
+	if (ordersUsed >= ordersLimit) {
+		throw new QuotaExceededError(
+			`Monthly order quota exceeded (${ordersLimit} orders/month). Please upgrade your plan to continue.`,
+		);
+	}
 };

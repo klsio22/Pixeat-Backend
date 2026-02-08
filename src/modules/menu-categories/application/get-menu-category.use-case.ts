@@ -23,23 +23,23 @@ import type { MenuCategory } from "../domain/menu-category.entity";
  * @throws NotFoundError if restaurant or category not found
  */
 export const getMenuCategoryUseCase = async (
-    authContext: SessionAuthObject,
-    categoryId: string,
+	authContext: SessionAuthObject,
+	categoryId: string,
 ): Promise<MenuCategory> => {
-    // Validar organização ativa e buscar restaurante
-    const restaurant = await getActiveRestaurant(authContext);
+	// Validar organização ativa e buscar restaurante
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // Buscar categoria
-    const category = await MenuCategoryRepository.findById(categoryId);
+	// Buscar categoria
+	const category = await MenuCategoryRepository.findById(categoryId);
 
-    if (!category) {
-        throw new NotFoundError("Menu Category");
-    }
+	if (!category) {
+		throw new NotFoundError("Menu Category");
+	}
 
-    // Validate that category belongs to restaurant
-    if (category.restaurantId !== restaurant.id) {
-        throw new NotFoundError("Menu Category");
-    }
+	// Validate that category belongs to restaurant
+	if (category.restaurantId !== restaurant.id) {
+		throw new NotFoundError("Menu Category");
+	}
 
-    return category;
+	return category;
 };

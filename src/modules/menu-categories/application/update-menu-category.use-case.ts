@@ -1,6 +1,9 @@
 import type { SessionAuthObject } from "elysia-clerk";
 import { MenuCategoryRepository } from "@/modules/menu-categories/infra/menu-category.repository";
-import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
@@ -34,61 +37,62 @@ import type { UpdateMenuCategoryInput } from "./menu-category.dto";
  * @throws Error if category name already exists
  */
 export const updateMenuCategoryUseCase = async (
-    authContext: SessionAuthObject,
-    categoryId: string,
-    data: UpdateMenuCategoryInput,
+	authContext: SessionAuthObject,
+	categoryId: string,
+	data: UpdateMenuCategoryInput,
 ): Promise<MenuCategory> => {
-    // Validar organização ativa e buscar restaurante
-    const restaurant = await getActiveRestaurant(authContext);
+	// Validar organização ativa e buscar restaurante
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // Validar permissões
-    await requirePermission(
-        authContext,
-        restaurant.id,
-        "menuCategories",
-        "update",
-    );
+	// Validar permissões
+	await requirePermission(
+		authContext,
+		restaurant.id,
+		"menuCategories",
+		"update",
+	);
 
-    // Check if category exists and belongs to restaurant
-    const existingCategory = await MenuCategoryRepository.findById(categoryId);
+	// Check if category exists and belongs to restaurant
+	const existingCategory = await MenuCategoryRepository.findById(categoryId);
 
-    if (!existingCategory || existingCategory.restaurantId !== restaurant.id) {
-        throw new NotFoundError("Menu Category");
-    }
+	if (!existingCategory || existingCategory.restaurantId !== restaurant.id) {
+		throw new NotFoundError("Menu Category");
+	}
 
-    // Capturar estado anterior para auditoria
-    const { name, description, displayOrder, isActive } = existingCategory;
-    const beforeState = { name, description, displayOrder, isActive };
+	// Capturar estado anterior para auditoria
+	const { name, description, displayOrder, isActive } = existingCategory;
+	const beforeState = { name, description, displayOrder, isActive };
 
-    // If changing name, check if not in use
-    if (data.name && data.name !== existingCategory.name) {
-        const categoryWithName = await MenuCategoryRepository.findByName(
-            restaurant.id,
-            data.name,
-        );
+	// If changing name, check if not in use
+	if (data.name && data.name !== existingCategory.name) {
+		const categoryWithName = await MenuCategoryRepository.findByName(
+			restaurant.id,
+			data.name,
+		);
 
-        if (categoryWithName && categoryWithName.id !== categoryId) {
-            throw new Error(
-                `Category with name "${data.name}" already exists in this restaurant`,
-            );
-        }
-    }
+		if (categoryWithName && categoryWithName.id !== categoryId) {
+			throw new Error(
+				`Category with name "${data.name}" already exists in this restaurant`,
+			);
+		}
+	}
 
-    // Atualizar categoria
-    const updatedCategory = await MenuCategoryRepository.update(categoryId, data);
+	// Atualizar categoria
+	const updatedCategory = await MenuCategoryRepository.update(categoryId, data);
 
-    // Register update audit log
-    await logAuditEvent({
-        restaurantId: restaurant.id,
-        userId: authContext.userId,
-        action: "update",
-        entityType: "menu_categories",
-        entityId: categoryId,
-        changes: {
-            before: beforeState,
-            after: data,
-        },
-    });
+	// Register update audit log
+	const internalUserId = await getInternalUserId(authContext);
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: internalUserId,
+		action: "update",
+		entityType: "menu_categories",
+		entityId: categoryId,
+		changes: {
+			before: beforeState,
+			after: data,
+		},
+	});
 
-    return updatedCategory;
+	return updatedCategory;
 };
