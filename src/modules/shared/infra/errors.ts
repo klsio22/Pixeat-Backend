@@ -7,6 +7,7 @@
  * - ForbiddenException → 403
  * - NotFoundException → 404
  * - ConflictException → 409
+ * - ValidationError → 400
  */
 
 import {
@@ -30,5 +31,13 @@ export class OrganizationError extends UnauthorizedException {
 		message = "No active organization. Please select a restaurant first.",
 	) {
 		super(message);
+	}
+}
+
+// Validation error (400) - for business rule validation failures
+export class ValidationError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = "ValidationError";
 	}
 }

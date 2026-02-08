@@ -24,23 +24,23 @@ import { QRCodeRepository } from "../infra/qr-code.repository";
  * @throws Error if QR code doesn't belong to restaurant
  */
 export const getQRCodeUseCase = async (
-    authContext: SessionAuthObject,
-    id: string,
+	authContext: SessionAuthObject,
+	id: string,
 ): Promise<QRCode> => {
-    // 1. Validar restaurante ativo
-    const restaurant = await getActiveRestaurant(authContext);
+	// 1. Validar restaurante ativo
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Buscar QR code por ID
-    const qrCode = await QRCodeRepository.findById(id);
+	// 2. Buscar QR code por ID
+	const qrCode = await QRCodeRepository.findById(id);
 
-    if (!qrCode) {
-        throw new NotFoundError("QR code");
-    }
+	if (!qrCode) {
+		throw new NotFoundError("QR code");
+	}
 
-    // 3. Validar ownership
-    if (qrCode.restaurantId !== restaurant.id) {
-        throw new Error("QR code does not belong to this restaurant");
-    }
+	// 3. Validar ownership
+	if (qrCode.restaurantId !== restaurant.id) {
+		throw new Error("QR code does not belong to this restaurant");
+	}
 
-    return qrCode;
+	return qrCode;
 };

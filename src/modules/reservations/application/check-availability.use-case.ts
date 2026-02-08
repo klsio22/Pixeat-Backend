@@ -21,59 +21,59 @@ import type { CheckAvailabilityInput } from "./reservation.dto";
  * @returns Promise<string[]> List of available time slots (HH:MM format)
  */
 export const checkAvailabilityUseCase = async (
-    data: CheckAvailabilityInput,
+	data: CheckAvailabilityInput,
 ): Promise<string[]> => {
-    // 1. Check if restaurant has tables with sufficient capacity
-    const suitableTables = await findAvailableTablesUseCase(
-        data.restaurantId,
-        data.partySize,
-    );
+	// 1. Check if restaurant has tables with sufficient capacity
+	const suitableTables = await findAvailableTablesUseCase(
+		data.restaurantId,
+		data.partySize,
+	);
 
-    if (suitableTables.length === 0) {
-        return []; // No tables with sufficient capacity
-    }
+	if (suitableTables.length === 0) {
+		return []; // No tables with sufficient capacity
+	}
 
-    const availableSlots: string[] = [];
-    const date = new Date(data.date);
+	const availableSlots: string[] = [];
+	const date = new Date(data.date);
 
-    // Define operating hours (could be fetched from restaurant settings)
-    const startHour = 11; // 11:00 AM
-    const endHour = 22; // 10:00 PM
-    const intervalMinutes = 30;
+	// Define operating hours (could be fetched from restaurant settings)
+	const startHour = 11; // 11:00 AM
+	const endHour = 22; // 10:00 PM
+	const intervalMinutes = 30;
 
-    // 2. Generate time slots and check each one
-    for (let hour = startHour; hour < endHour; hour++) {
-        for (let minute = 0; minute < 60; minute += intervalMinutes) {
-            const slot = new Date(date);
-            slot.setHours(hour, minute, 0, 0);
+	// 2. Generate time slots and check each one
+	for (let hour = startHour; hour < endHour; hour++) {
+		for (let minute = 0; minute < 60; minute += intervalMinutes) {
+			const slot = new Date(date);
+			slot.setHours(hour, minute, 0, 0);
 
-            // Skip past times
-            if (slot < new Date()) {
-                continue;
-            }
+			// Skip past times
+			if (slot < new Date()) {
+				continue;
+			}
 
-            // Check if at least one suitable table is available at this time
-            let hasAvailableTable = false;
-            for (const table of suitableTables) {
-                const isAvailable = await ReservationRepository.checkAvailability(
-                    data.restaurantId,
-                    slot,
-                    data.partySize,
-                    table.id,
-                );
+			// Check if at least one suitable table is available at this time
+			let hasAvailableTable = false;
+			for (const table of suitableTables) {
+				const isAvailable = await ReservationRepository.checkAvailability(
+					data.restaurantId,
+					slot,
+					data.partySize,
+					table.id,
+				);
 
-                if (isAvailable) {
-                    hasAvailableTable = true;
-                    break; // Found one available table, slot is good
-                }
-            }
+				if (isAvailable) {
+					hasAvailableTable = true;
+					break; // Found one available table, slot is good
+				}
+			}
 
-            if (hasAvailableTable) {
-                const timeString = `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
-                availableSlots.push(timeString);
-            }
-        }
-    }
+			if (hasAvailableTable) {
+				const timeString = `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
+				availableSlots.push(timeString);
+			}
+		}
+	}
 
-    return availableSlots;
+	return availableSlots;
 };

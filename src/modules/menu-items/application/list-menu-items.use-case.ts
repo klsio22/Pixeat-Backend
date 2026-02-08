@@ -24,20 +24,20 @@ import { MenuItemRepository } from "../infra/menu-item.repository";
  * @throws OrganizationError if no active restaurant
  */
 export const listMenuItemsUseCase = async (
-    authContext: SessionAuthObject,
-    pagination: { page: number; limit: number },
-    filters?: ListMenuItemsFilters,
+	authContext: SessionAuthObject,
+	pagination: { page: number; limit: number },
+	filters?: ListMenuItemsFilters,
 ): Promise<{
-    data: MenuItem[];
-    meta: { total: number; page: number; limit: number; totalPages: number };
+	data: MenuItem[];
+	meta: { total: number; page: number; limit: number; totalPages: number };
 }> => {
-    // 1. Validar restaurante ativo
-    const restaurant = await getActiveRestaurant(authContext);
+	// 1. Validar restaurante ativo
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Listar itens de menu com paginação e filtros
-    return await MenuItemRepository.findByRestaurantId(
-        restaurant.id,
-        pagination,
-        filters,
-    );
+	// 2. Listar itens de menu com paginação e filtros
+	return await MenuItemRepository.findByRestaurantId(
+		restaurant.id,
+		pagination,
+		filters,
+	);
 };

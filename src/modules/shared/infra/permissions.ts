@@ -33,7 +33,9 @@ export const ensureAuthenticated = (
 /**
  * Checks if user is admin (based on orgRole from JWT)
  */
-export const isAdmin = (auth: SessionAuthObject | undefined | null): boolean => {
+export const isAdmin = (
+	auth: SessionAuthObject | undefined | null,
+): boolean => {
 	return auth?.orgRole === "admin";
 };
 
@@ -75,7 +77,7 @@ export const ensureAdmin = (
  * Verifica se o usuário tem permissão para realizar uma operação
  * - Admin: sempre retorna true
  * - Member: verifica permissões granulares no banco
- * 
+ *
  * NOTA: auth.userId é o Clerk User ID, mas a tabela RESTAURANT_MEMBERS.user_id
  * é o UUID interno da tabela USERS. Por isso, primeiro buscamos o usuário pelo
  * clerkUserId para obter o id interno.

@@ -5,23 +5,24 @@
     "": {
       "name": "app",
       "dependencies": {
-        "@clerk/backend": "^2.29.0",
+        "@clerk/backend": "^2.29.4",
         "@elysiajs/eden": "^1.4.6",
-        "@elysiajs/openapi": "^1.4.13",
+        "@elysiajs/openapi": "^1.4.14",
         "dotenv": "^17.2.3",
         "drizzle-orm": "^0.44.7",
         "elysia": "latest",
         "elysia-clerk": "^0.13.2",
         "elysia-http-exception": "^0.1.5",
-        "libphonenumber-js": "^1.12.33",
+        "libphonenumber-js": "^1.12.35",
         "nanoid": "^5.1.6",
-        "postgres": "^3.4.7",
+        "postgres": "^3.4.8",
       },
       "devDependencies": {
         "@biomejs/biome": "2.3.5",
+        "@faker-js/faker": "^10.3.0",
         "bun-types": "latest",
         "drizzle-kit": "^0.31.8",
-        "supabase": "^2.70.5",
+        "supabase": "^2.72.8",
         "tsx": "^4.21.0",
       },
     },
@@ -114,6 +115,8 @@
     "@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.25.12", "", { "os": "win32", "cpu": "ia32" }, "sha512-HkqnmmBoCbCwxUKKNPBixiWDGCpQGVsrQfJoVGYLPT41XWF8lHuE5N6WhVia2n4o5QK5M4tYr21827fNhi4byQ=="],
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.25.12", "", { "os": "win32", "cpu": "x64" }, "sha512-alJC0uCZpTFrSL0CCDjcgleBXPnCrEAhTBILpeAp7M/OFgoqtAetfBzX0xM00MUsVVPpVjlPuMbREqnZCXaTnA=="],
+
+    "@faker-js/faker": ["@faker-js/faker@10.3.0", "", {}, "sha512-It0Sne6P3szg7JIi6CgKbvTZoMjxBZhcv91ZrqrNuaZQfB5WoqYYbzCUOq89YR+VY8juY9M1vDWmDDa2TzfXCw=="],
 
     "@isaacs/fs-minipass": ["@isaacs/fs-minipass@4.0.1", "", { "dependencies": { "minipass": "^7.0.4" } }, "sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w=="],
 

@@ -19,15 +19,14 @@ import { ReservationRepository } from "../infra/reservation.repository";
  * @throws NotFoundError if reservation not found
  */
 export const getReservationPublicUseCase = async (
-    confirmationCode: string,
+	confirmationCode: string,
 ): Promise<Reservation> => {
-    const reservation = await ReservationRepository.findByConfirmationCode(
-        confirmationCode,
-    );
+	const reservation =
+		await ReservationRepository.findByConfirmationCode(confirmationCode);
 
-    if (!reservation) {
-        throw new NotFoundError("Reservation");
-    }
+	if (!reservation) {
+		throw new NotFoundError("Reservation");
+	}
 
-    return reservation;
+	return reservation;
 };

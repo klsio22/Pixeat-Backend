@@ -17,13 +17,13 @@ import type { MenuCategory } from "../domain/menu-category.entity";
  * @throws NotFoundError if category not found
  */
 export const getMenuCategoryPublicUseCase = async (
-    id: string,
+	id: string,
 ): Promise<MenuCategory> => {
-    const category = await MenuCategoryRepository.findById(id);
+	const category = await MenuCategoryRepository.findById(id);
 
-    if (!category) {
-        throw new NotFoundError("Menu category");
-    }
+	if (!category) {
+		throw new NotFoundError("Menu category");
+	}
 
-    return category;
+	return category;
 };

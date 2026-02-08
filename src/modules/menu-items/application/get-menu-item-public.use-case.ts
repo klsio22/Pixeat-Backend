@@ -16,12 +16,14 @@ import { MenuItemRepository } from "../infra/menu-item.repository";
  * @returns Menu item details
  * @throws NotFoundError if item not found
  */
-export const getMenuItemPublicUseCase = async (id: string): Promise<MenuItem> => {
-    const menuItem = await MenuItemRepository.findById(id);
+export const getMenuItemPublicUseCase = async (
+	id: string,
+): Promise<MenuItem> => {
+	const menuItem = await MenuItemRepository.findById(id);
 
-    if (!menuItem) {
-        throw new NotFoundError("Menu item");
-    }
+	if (!menuItem) {
+		throw new NotFoundError("Menu item");
+	}
 
-    return menuItem;
+	return menuItem;
 };

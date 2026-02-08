@@ -20,18 +20,18 @@ import { MenuCategoryRepository } from "../infra/menu-category.repository";
  * @throws Error if category belongs to different restaurant
  */
 export const validateCategoryOwnershipUseCase = async (
-    categoryId: string,
-    restaurantId: string,
+	categoryId: string,
+	restaurantId: string,
 ): Promise<MenuCategory> => {
-    const category = await MenuCategoryRepository.findById(categoryId);
+	const category = await MenuCategoryRepository.findById(categoryId);
 
-    if (!category) {
-        throw new NotFoundError("Menu category");
-    }
+	if (!category) {
+		throw new NotFoundError("Menu category");
+	}
 
-    if (category.restaurantId !== restaurantId) {
-        throw new Error("Menu category does not belong to this restaurant");
-    }
+	if (category.restaurantId !== restaurantId) {
+		throw new Error("Menu category does not belong to this restaurant");
+	}
 
-    return category;
+	return category;
 };

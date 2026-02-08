@@ -1,5 +1,8 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { TableRepository } from "@/modules/tables/infra/table.repository";
@@ -61,9 +64,10 @@ export const createTableUseCase = async (
 	});
 
 	// Register creation audit log
+	const internalUserId = await getInternalUserId(authContext);
 	await logAuditEvent({
 		restaurantId: restaurant.id,
-		userId: authContext.userId,
+		userId: internalUserId,
 		action: "create",
 		entityType: "tables",
 		entityId: table.id,

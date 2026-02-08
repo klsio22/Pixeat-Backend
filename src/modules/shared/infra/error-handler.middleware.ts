@@ -1,21 +1,31 @@
 import Elysia from "elysia";
 import { httpExceptionPlugin } from "elysia-http-exception";
+import { ValidationError } from "./errors";
 
 /**
  * Global error handler using elysia-http-exception
  *
  * Automatically handles HTTP exceptions with proper status codes:
+ * - ValidationError (custom) → 400
  * - UnauthorizedException → 401
- * - PaymentRequiredException → 402
  * - ForbiddenException → 403
  * - NotFoundException → 404
  * - ConflictException → 409
- * - ValidationError → 400
  * - Unhandled errors → 500
+ *
+ * Note: onError is registered BEFORE httpExceptionPlugin to ensure
+ * our custom handlers (ValidationError, conflict detection) run first.
  */
 export const errorHandler = new Elysia({ name: "error-handler" })
-	.use(httpExceptionPlugin())
-	.onError(({ error, set }) => {
+  .onError(({ error, set }) => {
+		// HTTP exceptions from elysia-http-exception (check isHttpException property)
+		if ("isHttpException" in error && error.isHttpException && "statusCode" in error) {
+			set.status = error.statusCode as number;
+			return {
+				message: error instanceof Error ? error.message : "Internal server error"
+			};
+		}
+
 		// Validation errors (Elysia built-in)
 		if ("code" in error && error.code === "VALIDATION") {
 			set.status = 400;
@@ -25,7 +35,13 @@ export const errorHandler = new Elysia({ name: "error-handler" })
 			};
 		}
 
-		// Conflict detection (unicidade, etc)
+		// Business rule validation errors (custom ValidationError class)
+		if (error instanceof ValidationError) {
+			set.status = 400;
+			return { message: error.message };
+		}
+
+		// Conflict detection by message pattern
 		if (error instanceof Error && error.message.includes("already exists")) {
 			set.status = 409;
 			return { message: error.message };
@@ -36,14 +52,14 @@ export const errorHandler = new Elysia({ name: "error-handler" })
 			console.error("Unhandled error:", error);
 		}
 
-		// Generic error response (elysia-http-exception handles HTTP exceptions automatically)
+		// Generic error response (httpExceptionPlugin will handle HTTP exceptions)
 		return {
-			message:
-				error instanceof Error ? error.message : "Internal server error",
+			message: error instanceof Error ? error.message : "Internal server error",
 			...(process.env.NODE_ENV === "development" &&
 				set.status === 500 && {
-				error: error instanceof Error ? error.message : String(error),
-			}),
+					error: error instanceof Error ? error.message : String(error),
+				}),
 		};
 	})
+	.use(httpExceptionPlugin())
 	.as("global");

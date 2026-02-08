@@ -15,10 +15,10 @@ import { usageTracking } from "@/db/schemas/usageTracking";
  * Get current period in format YYYY-MM
  */
 export const getCurrentPeriod = (): string => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    return `${year}-${month}`;
+	const now = new Date();
+	const year = now.getFullYear();
+	const month = String(now.getMonth() + 1).padStart(2, "0");
+	return `${year}-${month}`;
 };
 
 /**
@@ -31,28 +31,28 @@ export const getCurrentPeriod = (): string => {
  * @returns Updated ordersCount
  */
 export const incrementOrdersCount = async (
-    restaurantId: string,
+	restaurantId: string,
 ): Promise<number> => {
-    const period = getCurrentPeriod();
+	const period = getCurrentPeriod();
 
-    // Upsert usage tracking record
-    const result = await db
-        .insert(usageTracking)
-        .values({
-            restaurantId,
-            period,
-            ordersCount: 1,
-        })
-        .onConflictDoUpdate({
-            target: [usageTracking.restaurantId, usageTracking.period],
-            set: {
-                ordersCount: sql`${usageTracking.ordersCount} + 1`,
-                updatedAt: new Date(),
-            },
-        })
-        .returning();
+	// Upsert usage tracking record
+	const result = await db
+		.insert(usageTracking)
+		.values({
+			restaurantId,
+			period,
+			ordersCount: 1,
+		})
+		.onConflictDoUpdate({
+			target: [usageTracking.restaurantId, usageTracking.period],
+			set: {
+				ordersCount: sql`${usageTracking.ordersCount} + 1`,
+				updatedAt: new Date(),
+			},
+		})
+		.returning();
 
-    return result[0]?.ordersCount ?? 1;
+	return result[0]?.ordersCount ?? 1;
 };
 
 /**
@@ -65,44 +65,44 @@ export const incrementOrdersCount = async (
  * @returns Updated ordersCount
  */
 export const decrementOrdersCount = async (
-    restaurantId: string,
+	restaurantId: string,
 ): Promise<number> => {
-    const { eq, and } = await import("drizzle-orm");
-    const period = getCurrentPeriod();
+	const { eq, and } = await import("drizzle-orm");
+	const period = getCurrentPeriod();
 
-    // Find existing record
-    const existing = await db
-        .select()
-        .from(usageTracking)
-        .where(
-            and(
-                eq(usageTracking.restaurantId, restaurantId),
-                eq(usageTracking.period, period),
-            ),
-        )
-        .limit(1);
+	// Find existing record
+	const existing = await db
+		.select()
+		.from(usageTracking)
+		.where(
+			and(
+				eq(usageTracking.restaurantId, restaurantId),
+				eq(usageTracking.period, period),
+			),
+		)
+		.limit(1);
 
-    if (!existing || !existing[0]) {
-        // No record exists, nothing to decrement
-        return 0;
-    }
+	if (!existing || !existing[0]) {
+		// No record exists, nothing to decrement
+		return 0;
+	}
 
-    // Decrement (but not below 0)
-    const result = await db
-        .update(usageTracking)
-        .set({
-            ordersCount: sql`GREATEST(0, ${usageTracking.ordersCount} - 1)`,
-            updatedAt: new Date(),
-        })
-        .where(
-            and(
-                eq(usageTracking.restaurantId, restaurantId),
-                eq(usageTracking.period, period),
-            ),
-        )
-        .returning();
+	// Decrement (but not below 0)
+	const result = await db
+		.update(usageTracking)
+		.set({
+			ordersCount: sql`GREATEST(0, ${usageTracking.ordersCount} - 1)`,
+			updatedAt: new Date(),
+		})
+		.where(
+			and(
+				eq(usageTracking.restaurantId, restaurantId),
+				eq(usageTracking.period, period),
+			),
+		)
+		.returning();
 
-    return result[0]?.ordersCount ?? 0;
+	return result[0]?.ordersCount ?? 0;
 };
 
 /**
@@ -112,19 +112,19 @@ export const decrementOrdersCount = async (
  * @returns Usage tracking record or null if none exists
  */
 export const getCurrentUsage = async (restaurantId: string) => {
-    const { eq, and } = await import("drizzle-orm");
-    const period = getCurrentPeriod();
+	const { eq, and } = await import("drizzle-orm");
+	const period = getCurrentPeriod();
 
-    const result = await db
-        .select()
-        .from(usageTracking)
-        .where(
-            and(
-                eq(usageTracking.restaurantId, restaurantId),
-                eq(usageTracking.period, period),
-            ),
-        )
-        .limit(1);
+	const result = await db
+		.select()
+		.from(usageTracking)
+		.where(
+			and(
+				eq(usageTracking.restaurantId, restaurantId),
+				eq(usageTracking.period, period),
+			),
+		)
+		.limit(1);
 
-    return result[0] || null;
+	return result[0] || null;
 };

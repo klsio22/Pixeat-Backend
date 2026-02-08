@@ -39,7 +39,8 @@ export const RestaurantMemberEntity = t.Object({
 	// Campo sincronizado com Clerk (via OrganizationMembership)
 	// Apenas 'admin' e 'member' disponíveis no plano gratuito
 	role: t.Union([t.Literal("admin"), t.Literal("member")], {
-		description: "Member role: admin (full access) or member (granular permissions)",
+		description:
+			"Member role: admin (full access) or member (granular permissions)",
 	}),
 
 	// Campos exclusivos da aplicação
@@ -202,7 +203,8 @@ export const RestaurantMemberEntity = t.Object({
 				),
 			},
 			{
-				description: "Granular permissions by entity and operation (only for role=member)",
+				description:
+					"Granular permissions by entity and operation (only for role=member)",
 			},
 		),
 	),

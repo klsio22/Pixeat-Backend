@@ -181,10 +181,7 @@ export const TableRepository: ITableRepository = {
 	},
 
 	async delete(id: string): Promise<boolean> {
-		const result = await db
-			.delete(tables)
-			.where(eq(tables.id, id))
-			.returning();
+		const result = await db.delete(tables).where(eq(tables.id, id)).returning();
 
 		return result.length > 0;
 	},

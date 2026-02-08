@@ -24,45 +24,45 @@ import type { CurrentUsageResult } from "./usage-tracking.dto";
  * @throws OrganizationError if no active restaurant
  */
 export const getCurrentUsageUseCase = async (
-    authContext: SessionAuthObject,
+	authContext: SessionAuthObject,
 ): Promise<CurrentUsageResult> => {
-    const restaurant = await getActiveRestaurant(authContext);
-    const period = getCurrentPeriod();
+	const restaurant = await getActiveRestaurant(authContext);
+	const period = getCurrentPeriod();
 
-    const usage = await UsageTrackingRepository.getCurrentUsage(restaurant.id);
+	const usage = await UsageTrackingRepository.getCurrentUsage(restaurant.id);
 
-    // If no usage record exists yet, return default values
-    const ordersUsed = usage?.ordersCount ?? 0;
-    const ordersLimit = 200; // Free tier limit
-    const ordersRemaining = Math.max(0, ordersLimit - ordersUsed);
-    const percentageUsed = Math.min(100, (ordersUsed / ordersLimit) * 100);
-    const isQuotaExceeded = ordersUsed >= ordersLimit;
+	// If no usage record exists yet, return default values
+	const ordersUsed = usage?.ordersCount ?? 0;
+	const ordersLimit = 200; // Free tier limit
+	const ordersRemaining = Math.max(0, ordersLimit - ordersUsed);
+	const percentageUsed = Math.min(100, (ordersUsed / ordersLimit) * 100);
+	const isQuotaExceeded = ordersUsed >= ordersLimit;
 
-    // Create default usage record if none exists
-    const usageData = usage ?? {
-        id: "",
-        restaurantId: restaurant.id,
-        period,
-        ordersCount: 0,
-        tablesCount: 0,
-        menuItemsCount: 0,
-        reservationsCount: 0,
-        storageUsedBytes: 0,
-        apiCallsCount: 0,
-        revenue: "0",
-        metadata: null,
-        createdAt: new Date(),
-        updatedAt: null,
-    };
+	// Create default usage record if none exists
+	const usageData = usage ?? {
+		id: "",
+		restaurantId: restaurant.id,
+		period,
+		ordersCount: 0,
+		tablesCount: 0,
+		menuItemsCount: 0,
+		reservationsCount: 0,
+		storageUsedBytes: 0,
+		apiCallsCount: 0,
+		revenue: "0",
+		metadata: null,
+		createdAt: new Date(),
+		updatedAt: null,
+	};
 
-    return {
-        usage: usageData,
-        quota: {
-            ordersLimit,
-            ordersUsed,
-            ordersRemaining,
-            percentageUsed: Math.round(percentageUsed * 100) / 100,
-            isQuotaExceeded,
-        },
-    };
+	return {
+		usage: usageData,
+		quota: {
+			ordersLimit,
+			ordersUsed,
+			ordersRemaining,
+			percentageUsed: Math.round(percentageUsed * 100) / 100,
+			isQuotaExceeded,
+		},
+	};
 };

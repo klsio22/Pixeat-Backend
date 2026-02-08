@@ -1,5 +1,8 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import type { RestaurantMember } from "../domain/restaurant-member.entity";
@@ -50,11 +53,12 @@ export const updateMemberPermissionsUseCase = async (
 	});
 
 	// Register audit log for permissions change
+	const internalUserId = await getInternalUserId(authContext);
 	await logAuditEvent({
 		restaurantId: restaurantId,
-		userId: authContext.userId,
+		userId: internalUserId,
 		action: "update",
-		entityType: "restaurant_members",
+		entityType: "restaurantMembers",
 		entityId: memberId,
 		changes: {
 			before: { permissions: beforePermissions },

@@ -24,22 +24,22 @@ import { MenuItemRepository } from "../infra/menu-item.repository";
  * @throws Error if menu item belongs to different restaurant
  */
 export const getMenuItemUseCase = async (
-    authContext: SessionAuthObject,
-    id: string,
+	authContext: SessionAuthObject,
+	id: string,
 ): Promise<MenuItem> => {
-    // 1. Validar restaurante ativo
-    const restaurant = await getActiveRestaurant(authContext);
+	// 1. Validar restaurante ativo
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Buscar item de menu
-    const menuItem = await MenuItemRepository.findById(id);
-    if (!menuItem) {
-        throw new NotFoundError("Menu item");
-    }
+	// 2. Buscar item de menu
+	const menuItem = await MenuItemRepository.findById(id);
+	if (!menuItem) {
+		throw new NotFoundError("Menu item");
+	}
 
-    // 3. Verificar propriedade
-    if (menuItem.restaurantId !== restaurant.id) {
-        throw new Error("Menu item does not belong to this restaurant");
-    }
+	// 3. Verificar propriedade
+	if (menuItem.restaurantId !== restaurant.id) {
+		throw new Error("Menu item does not belong to this restaurant");
+	}
 
-    return menuItem;
+	return menuItem;
 };

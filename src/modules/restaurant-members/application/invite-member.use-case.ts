@@ -1,5 +1,8 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import {
 	ensureActiveOrganization,
@@ -76,11 +79,12 @@ export async function inviteMemberUseCase(
 		});
 
 	// Register audit log for invitation created
+	const internalUserId = await getInternalUserId(authContext);
 	await logAuditEvent({
 		restaurantId: restaurant.id,
-		userId: authContext.userId,
+		userId: internalUserId,
 		action: "create",
-		entityType: "restaurant_members",
+		entityType: "restaurantMembers",
 		entityId: invitation.id,
 		changes: {
 			emailAddress: input.emailAddress,

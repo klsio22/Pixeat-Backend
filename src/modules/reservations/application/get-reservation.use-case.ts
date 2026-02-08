@@ -24,17 +24,17 @@ import { validateReservationOwnershipUseCase } from "./validate-reservation-owne
  * @throws Error if reservation belongs to different restaurant
  */
 export const getReservationUseCase = async (
-    authContext: SessionAuthObject,
-    id: string,
+	authContext: SessionAuthObject,
+	id: string,
 ): Promise<Reservation> => {
-    // 1. Validate active restaurant
-    const restaurant = await getActiveRestaurant(authContext);
+	// 1. Validate active restaurant
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Fetch reservation validating ownership
-    const reservation = await validateReservationOwnershipUseCase(
-        id,
-        restaurant.id,
-    );
+	// 2. Fetch reservation validating ownership
+	const reservation = await validateReservationOwnershipUseCase(
+		id,
+		restaurant.id,
+	);
 
-    return reservation;
+	return reservation;
 };

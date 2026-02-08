@@ -1,9 +1,9 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { usageTracking } from "@/db/schemas/usageTracking";
+import { getCurrentPeriod } from "@/modules/shared/infra/usage-tracking.helper";
 import type { UsageTracking } from "../domain/usage-tracking.entity";
 import type { IUsageTrackingRepository } from "../domain/usage-tracking.repository";
-import { getCurrentPeriod } from "@/modules/shared/infra/usage-tracking.helper";
 
 class UsageTrackingRepositoryImpl implements IUsageTrackingRepository {
 	async findByRestaurantAndPeriod(

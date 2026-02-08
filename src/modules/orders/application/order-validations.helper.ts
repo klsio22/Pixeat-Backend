@@ -20,28 +20,28 @@ import { OrderRepository } from "../infra/order.repository";
  * @throws Error if order doesn't belong to restaurant
  */
 export const validateOrderOwnership = async (
-    authContext: SessionAuthObject,
-    orderId: string,
+	authContext: SessionAuthObject,
+	orderId: string,
 ): Promise<[Order, { id: string; name: string }]> => {
-    // Validate active restaurant
-    const restaurant = await getActiveRestaurant(authContext);
+	// Validate active restaurant
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // Check permissions
-    await requirePermission(authContext, restaurant.id, "orders", "update");
+	// Check permissions
+	await requirePermission(authContext, restaurant.id, "orders", "update");
 
-    // Fetch order
-    const order = await OrderRepository.findById(orderId);
+	// Fetch order
+	const order = await OrderRepository.findById(orderId);
 
-    if (!order) {
-        throw new NotFoundError("Order");
-    }
+	if (!order) {
+		throw new NotFoundError("Order");
+	}
 
-    // Validate order belongs to restaurant
-    if (order.restaurantId !== restaurant.id) {
-        throw new Error("Order does not belong to this restaurant");
-    }
+	// Validate order belongs to restaurant
+	if (order.restaurantId !== restaurant.id) {
+		throw new Error("Order does not belong to this restaurant");
+	}
 
-    return [order, restaurant];
+	return [order, restaurant];
 };
 
 /**
@@ -55,12 +55,12 @@ export const validateOrderOwnership = async (
  * @throws Error if order cannot be cancelled
  */
 export const validateOrderCancellable = (order: Order): void => {
-    if (order.status === "cancelled") {
-        throw new Error("Order is already cancelled");
-    }
-    if (order.status === "completed") {
-        throw new Error("Cannot cancel completed order");
-    }
+	if (order.status === "cancelled") {
+		throw new Error("Order is already cancelled");
+	}
+	if (order.status === "completed") {
+		throw new Error("Cannot cancel completed order");
+	}
 };
 
 /**
@@ -74,10 +74,10 @@ export const validateOrderCancellable = (order: Order): void => {
  * @throws Error if order status cannot be updated
  */
 export const validateOrderUpdatable = (order: Order): void => {
-    if (order.status === "completed") {
-        throw new Error("Cannot update status of completed order");
-    }
-    if (order.status === "cancelled") {
-        throw new Error("Cannot update status of cancelled order");
-    }
+	if (order.status === "completed") {
+		throw new Error("Cannot update status of completed order");
+	}
+	if (order.status === "cancelled") {
+		throw new Error("Cannot update status of cancelled order");
+	}
 };

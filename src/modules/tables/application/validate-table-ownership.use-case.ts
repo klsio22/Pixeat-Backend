@@ -15,18 +15,18 @@ import { TableRepository } from "../infra/table.repository";
  * @throws Error if table doesn't belong to restaurant
  */
 export const validateTableOwnershipUseCase = async (
-    tableId: string,
-    restaurantId: string,
+	tableId: string,
+	restaurantId: string,
 ): Promise<Table> => {
-    const table = await TableRepository.findById(tableId);
+	const table = await TableRepository.findById(tableId);
 
-    if (!table) {
-        throw new NotFoundError("Table");
-    }
+	if (!table) {
+		throw new NotFoundError("Table");
+	}
 
-    if (table.restaurantId !== restaurantId) {
-        throw new Error("Table does not belong to this restaurant");
-    }
+	if (table.restaurantId !== restaurantId) {
+		throw new Error("Table does not belong to this restaurant");
+	}
 
-    return table;
+	return table;
 };

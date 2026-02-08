@@ -20,16 +20,16 @@ import { MenuItemRepository } from "../infra/menu-item.repository";
  * @returns Paginated menu items with metadata
  */
 export const listMenuItemsPublicUseCase = async (
-    restaurantId: string,
-    pagination: { page: number; limit: number },
-    filters?: ListMenuItemsFilters,
+	restaurantId: string,
+	pagination: { page: number; limit: number },
+	filters?: ListMenuItemsFilters,
 ): Promise<{
-    data: MenuItem[];
-    meta: { total: number; page: number; limit: number; totalPages: number };
+	data: MenuItem[];
+	meta: { total: number; page: number; limit: number; totalPages: number };
 }> => {
-    return await MenuItemRepository.findByRestaurantId(
-        restaurantId,
-        pagination,
-        filters,
-    );
+	return await MenuItemRepository.findByRestaurantId(
+		restaurantId,
+		pagination,
+		filters,
+	);
 };

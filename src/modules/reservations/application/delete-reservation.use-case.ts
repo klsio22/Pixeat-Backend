@@ -1,5 +1,8 @@
 import type { SessionAuthObject } from "elysia-clerk";
-import { logAuditEvent } from "@/modules/shared/infra/audit-logger";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { ReservationRepository } from "../infra/reservation.repository";
@@ -30,31 +33,35 @@ import { validateReservationOwnershipUseCase } from "./validate-reservation-owne
  * @throws NotFoundError if reservation not found
  */
 export const deleteReservationUseCase = async (
-    authContext: SessionAuthObject,
-    id: string,
+	authContext: SessionAuthObject,
+	id: string,
 ): Promise<void> => {
-    // 1. Validate active restaurant
-    const restaurant = await getActiveRestaurant(authContext);
+	// 1. Validate active restaurant
+	const restaurant = await getActiveRestaurant(authContext);
 
-    // 2. Check permissions
-    await requirePermission(authContext, restaurant.id, "reservations", "delete");
+	// 2. Check permissions
+	await requirePermission(authContext, restaurant.id, "reservations", "delete");
 
-    // 3. Verify reservation exists and belongs to restaurant
-    const reservation = await validateReservationOwnershipUseCase(id, restaurant.id);
+	// 3. Verify reservation exists and belongs to restaurant
+	const reservation = await validateReservationOwnershipUseCase(
+		id,
+		restaurant.id,
+	);
 
-    // 4. Capture snapshot for audit log
-    const snapshot = { ...reservation };
+	// 4. Capture snapshot for audit log
+	const snapshot = { ...reservation };
 
-    // 5. Delete reservation
-    await ReservationRepository.delete(id);
+	// 5. Delete reservation
+	await ReservationRepository.delete(id);
 
-    // 6. Register audit log
-    await logAuditEvent({
-        restaurantId: restaurant.id,
-        userId: authContext.userId ?? null,
-        action: "delete",
-        entityType: "reservations",
-        entityId: id,
-        changes: snapshot,
-    });
+	// 6. Register audit log
+	const internalUserId = await getInternalUserId(authContext);
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: internalUserId,
+		action: "delete",
+		entityType: "reservations",
+		entityId: id,
+		changes: snapshot,
+	});
 };
