@@ -37,24 +37,7 @@ export {
 } from "./test-utils";
 
 // ============ Database Transaction ============
-export {
-	getTestConnection,
-	getTestDb,
-	closeTestConnection,
-	createTestTransaction,
-	rollbackTransaction,
-	releaseTransaction,
-	withTransaction,
-	withNestedTransaction,
-	createTransactionManager,
-	seedTestData,
-	createSeeder,
-	cleanupTables,
-	resetSequences,
-	type TestTransaction,
-	type TransactionOptions,
-	type PostgresJsDatabase,
-} from "./db-transaction";
+export { TestDataTracker, db } from "./db-transaction";
 
 // ============ Auth Helpers ============
 export {
@@ -62,14 +45,3 @@ export {
 	getTestOrgId,
 	createMockAuthContext,
 } from "./auth.helper";
-
-// ============ Test Client ============
-export {
-	TestClient,
-	FAKE_UUID,
-	randomNumber,
-	type PaginationMeta,
-	type PaginatedResponse,
-	type ErrorResponse,
-	type DeleteResponse,
-} from "./test-client";
