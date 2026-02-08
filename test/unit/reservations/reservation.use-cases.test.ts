@@ -464,4 +464,296 @@ describe("Reservation Use Cases", () => {
       expect(result).toEqual([]);
     });
   });
+
+  describe("getReservationUseCase", () => {
+    test("returns reservation by id for staff", async () => {
+      const restaurant = f.restaurant();
+      const reservation = f.reservation({ restaurantId: restaurant.id });
+
+      t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+      t.mock.reservation.findById.mockResolvedValue(reservation);
+
+      const { getReservationUseCase } = await import(
+        "../../../src/modules/reservations/application/get-reservation.use-case"
+      );
+
+      const result = await getReservationUseCase(t.auth.admin(), reservation.id);
+
+      expect(result.id).toBe(reservation.id);
+    });
+
+    test("throws when reservation not found", async () => {
+      const restaurant = f.restaurant();
+
+      t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+      t.mock.reservation.findById.mockResolvedValue(null);
+
+      const { getReservationUseCase } = await import(
+        "../../../src/modules/reservations/application/get-reservation.use-case"
+      );
+
+      expect(
+        getReservationUseCase(t.auth.admin(), f.id())
+      ).rejects.toThrow(/reservation/i);
+    });
+
+    test("throws when reservation belongs to different restaurant", async () => {
+      const restaurant = f.restaurant();
+      const otherRestaurantReservation = f.reservation({ restaurantId: f.id() });
+
+      t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+      t.mock.reservation.findById.mockResolvedValue(otherRestaurantReservation);
+
+      const { getReservationUseCase } = await import(
+        "../../../src/modules/reservations/application/get-reservation.use-case"
+      );
+
+      expect(
+        getReservationUseCase(t.auth.admin(), otherRestaurantReservation.id)
+      ).rejects.toThrow(/does not belong/i);
+    });
+  });
+
+  describe("createReservationStaffUseCase", () => {
+    test("creates reservation with customerInfo", async () => {
+      const restaurant = f.restaurant();
+      const customerInfo = f.customerInfo();
+      const datetime = new Date(Date.now() + 86400000).toISOString();
+      const createdReservation = f.reservation({
+        restaurantId: restaurant.id,
+        customerInfo,
+        partySize: 4,
+        status: "pending",
+      });
+
+      t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+      t.mock.reservation.checkAvailability.mockResolvedValue(true);
+      t.mock.reservation.create.mockResolvedValue(createdReservation);
+
+      const { createReservationStaffUseCase } = await import(
+        "../../../src/modules/reservations/application/create-reservation-staff.use-case"
+      );
+
+      const result = await createReservationStaffUseCase(t.auth.admin(), {
+        customerInfo,
+        partySize: 4,
+        datetime,
+      });
+
+      expect(result.restaurantId).toBe(restaurant.id);
+      expect(result.customerInfo).toEqual(customerInfo);
+    });
+
+    test("creates reservation with specific status", async () => {
+      const restaurant = f.restaurant();
+      const customerInfo = f.customerInfo();
+      const datetime = new Date(Date.now() + 86400000).toISOString();
+      const createdReservation = f.reservation({
+        restaurantId: restaurant.id,
+        customerInfo,
+        status: "confirmed",
+      });
+
+      t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+      t.mock.reservation.checkAvailability.mockResolvedValue(true);
+      t.mock.reservation.create.mockResolvedValue(createdReservation);
+
+      const { createReservationStaffUseCase } = await import(
+        "../../../src/modules/reservations/application/create-reservation-staff.use-case"
+      );
+
+      const result = await createReservationStaffUseCase(t.auth.admin(), {
+        customerInfo,
+        partySize: 4,
+        datetime,
+        status: "confirmed",
+      });
+
+      expect(result.status).toBe("confirmed");
+    });
+
+    test("creates reservation with tableId", async () => {
+      const restaurant = f.restaurant();
+      const table = f.table({ restaurantId: restaurant.id, capacity: 6 });
+      const customerInfo = f.customerInfo();
+      const datetime = new Date(Date.now() + 86400000).toISOString();
+      const createdReservation = f.reservation({
+        restaurantId: restaurant.id,
+        tableId: table.id,
+        customerInfo,
+      });
+
+      t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+      t.mock.table.findById.mockResolvedValue(table);
+      t.mock.reservation.checkAvailability.mockResolvedValue(true);
+      t.mock.reservation.create.mockResolvedValue(createdReservation);
+
+      const { createReservationStaffUseCase } = await import(
+        "../../../src/modules/reservations/application/create-reservation-staff.use-case"
+      );
+
+      const result = await createReservationStaffUseCase(t.auth.admin(), {
+        customerInfo,
+        partySize: 4,
+        datetime,
+        tableId: table.id,
+      });
+
+      expect(result.tableId).toBe(table.id);
+    });
+
+    test("throws when neither customerId nor customerInfo provided", async () => {
+      const restaurant = f.restaurant();
+      const datetime = new Date(Date.now() + 86400000).toISOString();
+
+      t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+
+      const { createReservationStaffUseCase } = await import(
+        "../../../src/modules/reservations/application/create-reservation-staff.use-case"
+      );
+
+      expect(
+        createReservationStaffUseCase(t.auth.admin(), {
+          partySize: 4,
+          datetime,
+        } as any)
+      ).rejects.toThrow(/customerid|customerinfo/i);
+    });
+
+    test("throws when table capacity insufficient", async () => {
+      const restaurant = f.restaurant();
+      const table = f.table({ restaurantId: restaurant.id, capacity: 2 });
+      const customerInfo = f.customerInfo();
+      const datetime = new Date(Date.now() + 86400000).toISOString();
+
+      t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+      t.mock.table.findById.mockResolvedValue(table);
+
+      const { createReservationStaffUseCase } = await import(
+        "../../../src/modules/reservations/application/create-reservation-staff.use-case"
+      );
+
+      expect(
+        createReservationStaffUseCase(t.auth.admin(), {
+          customerInfo,
+          partySize: 6,
+          datetime,
+          tableId: table.id,
+        })
+      ).rejects.toThrow(/capacity/i);
+    });
+
+    test("throws when time slot not available", async () => {
+      const restaurant = f.restaurant();
+      const customerInfo = f.customerInfo();
+      const datetime = new Date(Date.now() + 86400000).toISOString();
+
+      t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+      t.mock.reservation.checkAvailability.mockResolvedValue(false);
+
+      const { createReservationStaffUseCase } = await import(
+        "../../../src/modules/reservations/application/create-reservation-staff.use-case"
+      );
+
+      expect(
+        createReservationStaffUseCase(t.auth.admin(), {
+          customerInfo,
+          partySize: 4,
+          datetime,
+        })
+      ).rejects.toThrow(/not available/i);
+    });
+
+    test("checks permissions before creating", async () => {
+      const restaurant = f.restaurant();
+      t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+      t.mock.permissions.require.mockRejectedValue(new Error("Permission denied"));
+
+      const { createReservationStaffUseCase } = await import(
+        "../../../src/modules/reservations/application/create-reservation-staff.use-case"
+      );
+
+      expect(
+        createReservationStaffUseCase(t.auth.member(), {
+          customerInfo: f.customerInfo(),
+          partySize: 4,
+          datetime: new Date(Date.now() + 86400000).toISOString(),
+        })
+      ).rejects.toThrow(/permission/i);
+    });
+
+    test("logs audit event after creation", async () => {
+      const restaurant = f.restaurant();
+      const createdReservation = f.reservation({ restaurantId: restaurant.id });
+
+      t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+      t.mock.reservation.checkAvailability.mockResolvedValue(true);
+      t.mock.reservation.create.mockResolvedValue(createdReservation);
+
+      const { createReservationStaffUseCase } = await import(
+        "../../../src/modules/reservations/application/create-reservation-staff.use-case"
+      );
+
+      await createReservationStaffUseCase(t.auth.admin(), {
+        customerInfo: f.customerInfo(),
+        partySize: 4,
+        datetime: new Date(Date.now() + 86400000).toISOString(),
+      });
+
+      expect(t.mock.audit.log.calls.length).toBeGreaterThan(0);
+      const auditCall = t.mock.audit.log.calls[0]?.[0] as {
+        action: string;
+        entityType: string;
+      };
+      expect(auditCall.action).toBe("create");
+      expect(auditCall.entityType).toBe("reservations");
+    });
+  });
+
+  describe("validateReservationOwnershipUseCase", () => {
+    test("returns reservation when ownership valid", async () => {
+      const restaurantId = f.id();
+      const reservation = f.reservation({ restaurantId });
+
+      t.mock.reservation.findById.mockResolvedValue(reservation);
+
+      const { validateReservationOwnershipUseCase } = await import(
+        "../../../src/modules/reservations/application/validate-reservation-ownership.use-case"
+      );
+
+      const result = await validateReservationOwnershipUseCase(
+        reservation.id,
+        restaurantId,
+      );
+
+      expect(result.id).toBe(reservation.id);
+    });
+
+    test("throws when reservation not found", async () => {
+      t.mock.reservation.findById.mockResolvedValue(null);
+
+      const { validateReservationOwnershipUseCase } = await import(
+        "../../../src/modules/reservations/application/validate-reservation-ownership.use-case"
+      );
+
+      expect(
+        validateReservationOwnershipUseCase(f.id(), f.id())
+      ).rejects.toThrow(/reservation/i);
+    });
+
+    test("throws when reservation belongs to different restaurant", async () => {
+      const reservation = f.reservation({ restaurantId: f.id() });
+      const differentRestaurantId = f.id();
+
+      t.mock.reservation.findById.mockResolvedValue(reservation);
+
+      const { validateReservationOwnershipUseCase } = await import(
+        "../../../src/modules/reservations/application/validate-reservation-ownership.use-case"
+      );
+
+      expect(
+        validateReservationOwnershipUseCase(reservation.id, differentRestaurantId)
+      ).rejects.toThrow(/does not belong/i);
+    });
+  });
 });

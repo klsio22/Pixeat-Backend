@@ -1,463 +1,182 @@
 /**
- * Database Transaction Helper for Test Isolation
+ * Database Test Helper for Test Isolation
  *
- * This module provides utilities for running database tests in isolation
- * using transactions that are rolled back after each test.
+ * This module provides utilities for running database tests in isolation.
+ * Uses the existing database connection from @/db/connection to avoid duplication.
  *
  * Key features:
- * - Transaction-based isolation: Each test runs in its own transaction
- * - Automatic rollback: Changes are never committed to the database
- * - Savepoint support: Nested transactions for complex test scenarios
- * - Connection pooling: Efficient reuse of database connections
+ * - Reuses the application's database connection
+ * - Manual cleanup after each test via TestDataTracker
+ * - No additional connection management needed
  *
- * Usage patterns:
+ * Usage pattern:
  *
- * 1. Single test isolation:
  * ```typescript
- * import { withTransaction } from "../helpers/db-transaction";
- *
- * test("creates reservation", async () => {
- *   await withTransaction(async (tx) => {
- *     const repo = new ReservationRepositoryImpl(tx);
- *     const reservation = await repo.create({ ... });
- *     expect(reservation.id).toBeDefined();
- *     // Transaction is rolled back automatically
- *   });
- * });
- * ```
- *
- * 2. Test suite with shared setup:
- * ```typescript
- * import { createTestTransaction, rollbackTransaction } from "../helpers/db-transaction";
- *
- * describe("Reservation Repository", () => {
- *   let tx: TestTransaction;
- *
- *   beforeEach(async () => {
- *     tx = await createTestTransaction();
- *   });
- *
- *   afterEach(async () => {
- *     await rollbackTransaction(tx);
- *   });
- *
- *   test("creates reservation", async () => {
- *     // Use tx.db for database operations
- *   });
- * });
- * ```
- */
-
-import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { sql } from "drizzle-orm";
-import postgres from "postgres";
-
-// ============ Types ============
-
-export interface TestTransaction {
-	/** Drizzle database instance for this transaction */
-	db: PostgresJsDatabase;
-	/** Unique savepoint name for this transaction */
-	savepointName: string;
-	/** Whether the transaction has been rolled back */
-	isRolledBack: boolean;
-	/** Timestamp when transaction was created */
-	createdAt: Date;
-}
-
-export interface TransactionOptions {
-	/** Custom savepoint name (auto-generated if not provided) */
-	savepointName?: string;
-	/** Timeout in milliseconds (default: 30000) */
-	timeout?: number;
-	/** Whether to log transaction operations */
-	debug?: boolean;
-}
-
-// ============ Connection Management ============
-
-let testConnection: ReturnType<typeof postgres> | null = null;
-let testDb: PostgresJsDatabase | null = null;
-let transactionCounter = 0;
-
-/**
- * Get or create the test database connection
- * Uses a single connection for all tests to maintain transaction isolation
- */
-export function getTestConnection(): ReturnType<typeof postgres> {
-	if (!testConnection) {
-		const connectionString = process.env.DATABASE_URL;
-
-		if (!connectionString) {
-			throw new Error(
-				"DATABASE_URL environment variable is not set. " +
-				"Please configure your test database connection."
-			);
-		}
-
-		testConnection = postgres(connectionString, {
-			max: 1, // Single connection for transaction isolation
-			idle_timeout: 60,
-			connect_timeout: 10,
-			prepare: false,
-			debug: process.env.DEBUG_SQL === "true",
-		});
-	}
-
-	return testConnection;
-}
-
-/**
- * Get or create the test Drizzle database instance
- */
-export function getTestDb(): PostgresJsDatabase {
-	if (!testDb) {
-		testDb = drizzle(getTestConnection());
-	}
-	return testDb;
-}
-
-/**
- * Close the test database connection
- * Call this in global teardown or after all tests complete
- */
-export async function closeTestConnection(): Promise<void> {
-	if (testConnection) {
-		await testConnection.end();
-		testConnection = null;
-		testDb = null;
-	}
-}
-
-// ============ Transaction Management ============
-
-/**
- * Generate a unique savepoint name
- */
-function generateSavepointName(): string {
-	transactionCounter++;
-	return `test_sp_${Date.now()}_${transactionCounter}`;
-}
-
-/**
- * Create a new test transaction with a savepoint
- *
- * This creates a savepoint that can be rolled back to isolate test changes.
- * The transaction is NOT automatically started - you must use withTransaction()
- * for automatic management, or manually call BEGIN TRANSACTION first.
- *
- * @param options Transaction options
- * @returns TestTransaction object
- */
-export async function createTestTransaction(
-	options: TransactionOptions = {}
-): Promise<TestTransaction> {
-	const {
-		savepointName = generateSavepointName(),
-		debug = false,
-	} = options;
-
-	const db = getTestDb();
-
-	if (debug) {
-		console.log(`[TX] Creating savepoint: ${savepointName}`);
-	}
-
-	// Create savepoint
-	await db.execute(sql.raw(`SAVEPOINT ${savepointName}`));
-
-	return {
-		db,
-		savepointName,
-		isRolledBack: false,
-		createdAt: new Date(),
-	};
-}
-
-/**
- * Rollback a test transaction to its savepoint
- *
- * @param tx TestTransaction to rollback
- */
-export async function rollbackTransaction(
-	tx: TestTransaction,
-	debug = false
-): Promise<void> {
-	if (tx.isRolledBack) {
-		if (debug) {
-			console.log(`[TX] Transaction ${tx.savepointName} already rolled back`);
-		}
-		return;
-	}
-
-	if (debug) {
-		console.log(`[TX] Rolling back to savepoint: ${tx.savepointName}`);
-	}
-
-	await tx.db.execute(sql.raw(`ROLLBACK TO SAVEPOINT ${tx.savepointName}`));
-	tx.isRolledBack = true;
-}
-
-/**
- * Release a savepoint (commit the transaction within the savepoint)
- * Use this only if you want to persist changes made in the transaction
- *
- * @param tx TestTransaction to release
- */
-export async function releaseTransaction(
-	tx: TestTransaction,
-	debug = false
-): Promise<void> {
-	if (tx.isRolledBack) {
-		throw new Error(
-			`Cannot release transaction ${tx.savepointName} - already rolled back`
-		);
-	}
-
-	if (debug) {
-		console.log(`[TX] Releasing savepoint: ${tx.savepointName}`);
-	}
-
-	await tx.db.execute(sql.raw(`RELEASE SAVEPOINT ${tx.savepointName}`));
-}
-
-// ============ High-Level Transaction Wrapper ============
-
-/**
- * Execute a function within an isolated transaction that is automatically rolled back
- *
- * This is the recommended way to run isolated database tests.
- * The transaction is automatically rolled back after the function completes,
- * regardless of whether it succeeds or throws an error.
- *
- * @param fn Function to execute within the transaction
- * @param options Transaction options
- * @returns Result of the function
- *
- * @example
- * ```typescript
- * test("creates reservation", async () => {
- *   const result = await withTransaction(async (db) => {
- *     // All database operations here are isolated
- *     const reservation = await db.insert(reservations).values({...}).returning();
- *     return reservation[0];
- *   });
- *
- *   expect(result.id).toBeDefined();
- *   // Changes are automatically rolled back
- * });
- * ```
- */
-export async function withTransaction<T>(
-	fn: (db: PostgresJsDatabase) => Promise<T>,
-	options: TransactionOptions = {}
-): Promise<T> {
-	const tx = await createTestTransaction(options);
-
-	try {
-		const result = await fn(tx.db);
-		return result;
-	} finally {
-		await rollbackTransaction(tx, options.debug);
-	}
-}
-
-/**
- * Execute a function within a nested savepoint
- *
- * Use this when you need nested transaction isolation within a test,
- * such as testing rollback behavior or error handling.
- *
- * @param tx Parent transaction
- * @param fn Function to execute
- * @returns Result of the function
- */
-export async function withNestedTransaction<T>(
-	tx: TestTransaction,
-	fn: (db: PostgresJsDatabase) => Promise<T>,
-	options: Omit<TransactionOptions, "savepointName"> = {}
-): Promise<T> {
-	const nestedTx = await createTestTransaction({
-		...options,
-		savepointName: `${tx.savepointName}_nested_${Date.now()}`,
-	});
-
-	try {
-		const result = await fn(nestedTx.db);
-		return result;
-	} finally {
-		await rollbackTransaction(nestedTx, options.debug);
-	}
-}
-
-// ============ Test Lifecycle Helpers ============
-
-/**
- * Create a transaction manager for use in beforeEach/afterEach hooks
- *
- * @example
- * ```typescript
- * import { createTransactionManager } from "../helpers/db-transaction";
+ * import { afterEach, beforeEach, describe, test } from "bun:test";
+ * import { TestDataTracker } from "../helpers/db-transaction";
  *
  * describe("Repository Tests", () => {
- *   const txManager = createTransactionManager();
+ *   const tracker = new TestDataTracker();
  *
- *   beforeEach(async () => {
- *     await txManager.begin();
+ *   beforeEach(() => {
+ *     tracker.reset();
  *   });
  *
  *   afterEach(async () => {
- *     await txManager.rollback();
+ *     await tracker.cleanup();
  *   });
  *
  *   test("my test", async () => {
- *     const db = txManager.getDb();
- *     // Use db for database operations
+ *     const [user] = await db.insert(users).values({...}).returning();
+ *     tracker.track("USERS", user.id);
+ *     // ... test assertions
  *   });
  * });
  * ```
  */
-export function createTransactionManager(options: TransactionOptions = {}) {
-	let currentTx: TestTransaction | null = null;
 
-	return {
-		/**
-		 * Begin a new transaction
-		 */
-		async begin(): Promise<void> {
-			if (currentTx && !currentTx.isRolledBack) {
-				throw new Error(
-					"Transaction already in progress. Call rollback() first."
-				);
-			}
-			currentTx = await createTestTransaction(options);
-		},
+import { sql } from "drizzle-orm";
+import { db } from "@/db/connection";
 
-		/**
-		 * Rollback the current transaction
-		 */
-		async rollback(): Promise<void> {
-			if (!currentTx) {
-				throw new Error("No transaction in progress. Call begin() first.");
-			}
-			await rollbackTransaction(currentTx, options.debug);
-			currentTx = null;
-		},
+// Re-export db for convenience
+export { db };
 
-		/**
-		 * Get the current database instance
-		 */
-		getDb(): PostgresJsDatabase {
-			if (!currentTx || currentTx.isRolledBack) {
-				throw new Error(
-					"No active transaction. Call begin() in beforeEach."
-				);
-			}
-			return currentTx.db;
-		},
-
-		/**
-		 * Get the current transaction object
-		 */
-		getTransaction(): TestTransaction | null {
-			return currentTx;
-		},
-
-		/**
-		 * Check if a transaction is active
-		 */
-		isActive(): boolean {
-			return currentTx !== null && !currentTx.isRolledBack;
-		},
-	};
-}
-
-// ============ Seeding Utilities ============
+// ============ Test Data Tracker ============
 
 /**
- * Seed the database with test data within a transaction
- *
- * @param tx Transaction to use
- * @param seedFn Seeding function
- */
-export async function seedTestData<T>(
-	tx: TestTransaction,
-	seedFn: (db: PostgresJsDatabase) => Promise<T>
-): Promise<T> {
-	return seedFn(tx.db);
-}
-
-/**
- * Create a seeder that can be reused across tests
+ * Helper class to track created test data for cleanup
  *
  * @example
  * ```typescript
- * const seeder = createSeeder(async (db) => {
- *   const restaurant = await db.insert(restaurants).values({...}).returning();
- *   const tables = await db.insert(tables).values([...]).returning();
- *   return { restaurant: restaurant[0], tables };
+ * const tracker = new TestDataTracker();
+ *
+ * beforeEach(() => {
+ *   tracker.reset();
  * });
  *
- * test("my test", async () => {
- *   await withTransaction(async (db) => {
- *     const { restaurant, tables } = await seeder.seed(db);
- *     // Use seeded data
- *   });
+ * afterEach(async () => {
+ *   await tracker.cleanup();
+ * });
+ *
+ * test("creates user", async () => {
+ *   const [user] = await db.insert(users).values({...}).returning();
+ *   tracker.track("USERS", user.id);
+ *   // ...
  * });
  * ```
  */
-export function createSeeder<T>(
-	seedFn: (db: PostgresJsDatabase) => Promise<T>
-) {
-	return {
-		async seed(db: PostgresJsDatabase): Promise<T> {
-			return seedFn(db);
-		},
-	};
+export class TestDataTracker {
+	private data: Map<string, string[]> = new Map();
+
+	/**
+	 * Track a created entity for later cleanup
+	 * @param tableName The database table name (e.g., "USERS", "RESTAURANTS")
+	 * @param id The entity ID
+	 */
+	track(tableName: string, id: string): void {
+		const ids = this.data.get(tableName) || [];
+		ids.push(id);
+		this.data.set(tableName, ids);
+	}
+
+	/**
+	 * Reset tracking (call in beforeEach)
+	 */
+	reset(): void {
+		this.data.clear();
+	}
+
+	/**
+	 * Cleanup all tracked data (call in afterEach)
+	 * Deletes in reverse order of insertion for foreign key safety
+	 */
+	async cleanup(): Promise<void> {
+		// Get tables in reverse order of tracking
+		const tables = Array.from(this.data.keys()).reverse();
+
+		for (const tableName of tables) {
+			const ids = this.data.get(tableName) || [];
+			// Delete in reverse order within each table
+			for (const id of ids.reverse()) {
+				try {
+					await db.execute(
+						sql.raw(`DELETE FROM "${tableName}" WHERE id = '${id}'`)
+					);
+				} catch (e) {
+					// Ignore errors (might have been cascade deleted)
+					if (process.env.DEBUG_SQL === "true") {
+						console.log(`[Cleanup] Could not delete ${tableName}:${id}`, e);
+					}
+				}
+			}
+		}
+
+		this.reset();
+	}
+
+	/**
+	 * Get tracked IDs for a table
+	 */
+	getIds(tableName: string): string[] {
+		return this.data.get(tableName) || [];
+	}
+
+	/**
+	 * Check if any data is being tracked
+	 */
+	hasTrackedData(): boolean {
+		return this.data.size > 0;
+	}
 }
 
 // ============ Cleanup Utilities ============
 
 /**
- * Clean up specific tables within a transaction
+ * Delete records from specified tables by IDs
  *
- * @param tx Transaction to use
- * @param tableNames Table names to truncate
+ * @param tableName Table name (as it appears in the schema)
+ * @param ids Array of IDs to delete
  */
-export async function cleanupTables(
-	tx: TestTransaction,
-	tableNames: string[]
+export async function cleanupByIds(
+	tableName: string,
+	ids: string[]
 ): Promise<void> {
-	for (const tableName of tableNames) {
-		await tx.db.execute(
-			sql.raw(`DELETE FROM "${tableName}" WHERE 1=1`)
+	if (ids.length === 0) return;
+
+	for (const id of ids) {
+		await db.execute(
+			sql.raw(`DELETE FROM "${tableName}" WHERE id = '${id}'`)
 		);
 	}
 }
 
 /**
- * Reset sequences for tables (useful after seeding with specific IDs)
+ * Delete all records from specified tables
+ * Use with caution - only in isolated test databases
  *
- * @param tx Transaction to use
- * @param tableNames Table names to reset sequences for
+ * @param tableNames Table names to truncate
  */
-export async function resetSequences(
-	tx: TestTransaction,
+export async function cleanupTables(
 	tableNames: string[]
 ): Promise<void> {
 	for (const tableName of tableNames) {
-		try {
-			await tx.db.execute(
-				sql.raw(
-					`SELECT setval(pg_get_serial_sequence('"${tableName}"', 'id'), COALESCE((SELECT MAX(id) FROM "${tableName}"), 0) + 1, false)`
-				)
-			);
-		} catch {
-			// Table might not have a serial id column - ignore
-		}
+		await db.execute(sql.raw(`DELETE FROM "${tableName}" WHERE 1=1`));
 	}
 }
 
-// ============ Exports ============
+// ============ Deprecated Functions (for backward compatibility) ============
 
-export type { PostgresJsDatabase };
+/**
+ * @deprecated Use `db` from @/db/connection directly
+ */
+export function getTestDb() {
+	return db;
+}
+
+/**
+ * @deprecated No longer needed - connection is managed by the application
+ */
+export async function closeTestConnection(): Promise<void> {
+	// No-op: connection is managed by the application
+	// Kept for backward compatibility
+}

@@ -187,7 +187,7 @@ class ReservationRepositoryImpl implements IReservationRepository {
 	async update(id: string, data: Partial<Reservation>): Promise<Reservation> {
 		const result = await db
 			.update(reservations)
-			.set(data)
+			.set({ ...data, updatedAt: new Date() })
 			.where(eq(reservations.id, id))
 			.returning();
 

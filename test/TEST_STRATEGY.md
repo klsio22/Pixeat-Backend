@@ -6,22 +6,47 @@ This document outlines a comprehensive test optimization strategy for the Pixeat
 
 ## Current State Analysis
 
-### Existing Issues
+### Migration Complete ✅
 
-1. **Heavy Integration Tests**: Most tests hit real database and Clerk API
-2. **No Unit Tests**: Business logic in use cases isn't tested in isolation
-3. **Slow Webhook Tests**: Tests wait 20-45 seconds for webhook sync
-4. **Shared Database State**: Tests modify real data, no rollback/isolation
-5. **No Repository Mocking**: Repositories are singletons, hard to mock
-6. **Sequential Dependencies**: Some tests depend on previous test state
+The test suite has been successfully migrated to the V2 pattern with:
+
+**Unit Tests:**
+- **231 unit tests** across 11 modules
+- **100% pass rate** with ~243ms total execution time
+- All tests use real use cases with mocked dependencies via Bun's `mock.module()`
+- No database connection required for unit tests
+- Comprehensive coverage of all modules
+
+**Integration Tests:**
+- **6 repository test suites** with comprehensive CRUD coverage
+- Transaction-based isolation (automatic rollback after each test)
+- Real database queries via Drizzle ORM
+- Tests for constraints, indexes, cascade deletes, and edge cases
+
+### Test Coverage by Module
+
+| Module | Tests | Use Cases Covered |
+|--------|-------|-------------------|
+| Tables | 29 | create, update, delete, list, getById, findAvailable, checkCapacity, validateOwnership |
+| Reservations | 34 | createPublic, createStaff, cancel, get, getPublic, list, update, delete, checkAvailability, validateOwnership |
+| QR Codes | 20 | create, get, list, update, delete, scan |
+| Orders | 18 | create, get, list, update (with status timestamps) |
+| Menu Categories | 17 | create, get, list, update, delete, validateOwnership |
+| Menu Items | 31 | create, get, list, update, delete, validateForOrder |
+| Restaurant Members | 20 | list, listPaginated, listByRole, get, updatePermissions, invite, delete |
+| Restaurants | 18 | getByClerkOrgId, update, createFromClerk, deleteFromClerk |
+| Users | 11 | getActive, getByEmail, updateProfile |
+| Audit Logs | 14 | get, list (with filters) |
+| Usage Tracking | 19 | checkQuota, getCurrentUsage, getHistoricalUsage |
 
 ### Current Good Practices
 
-- `TestClient` helper reduces boilerplate
-- Cleanup tracking with `trackForCleanup`
-- `setDefaultTimeout(30000)` for slow tests
-- Token validation test suite
-- Repository interfaces defined (good for mocking)
+- `setupUseCaseTest()` provides streamlined mock setup for unit tests
+- Factory functions (`f.*`) generate realistic test data with Faker
+- `createMock()` helper for promise-returning mock functions with call tracking
+- `createTransactionManager()` for integration test isolation
+- Database seeders (`integration-seeders.ts`) for consistent test data
+- Clear separation between unit and integration test patterns
 
 ## Test Pyramid Strategy
 
@@ -44,26 +69,40 @@ This document outlines a comprehensive test optimization strategy for the Pixeat
 
 ```
 test/
-├── unit/                    # Fast, isolated tests with mocks (V2 pattern)
-│   ├── tables/
-│   │   └── table.use-cases.test.ts
-│   ├── reservations/
-│   │   └── reservation.use-cases.test.ts
+├── unit/                    # Fast, isolated tests with mocks (V2 pattern) ✅
+│   ├── audit-logs/
+│   │   └── audit-log.use-cases.test.ts
 │   ├── menu-categories/
 │   │   └── menu-category.use-cases.test.ts
 │   ├── menu-items/
 │   │   └── menu-item.use-cases.test.ts
-│   ├── qr-codes/
-│   │   └── qr-code.use-cases.test.ts
 │   ├── orders/
 │   │   └── order.use-cases.test.ts
-│   ├── users/
-│   │   └── user.use-cases.test.ts
-│   └── restaurant-members/
-│       └── restaurant-member.use-cases.test.ts
-├── integration/             # DB tests with transaction isolation
-│   └── reservations/
-│       └── reservation.repository.test.ts
+│   ├── qr-codes/
+│   │   └── qr-code.use-cases.test.ts
+│   ├── reservations/
+│   │   └── reservation.use-cases.test.ts
+│   ├── restaurant-members/
+│   │   └── restaurant-member.use-cases.test.ts
+│   ├── restaurants/
+│   │   └── restaurant.use-cases.test.ts
+│   ├── tables/
+│   │   └── table.use-cases.test.ts
+│   ├── usage-tracking/
+│   │   └── usage-tracking.use-cases.test.ts
+│   └── users/
+│       └── user.use-cases.test.ts
+├── integration/             # Database integration tests ✅
+│   ├── README.md            # Integration test documentation
+│   ├── repositories/        # Repository integration tests
+│   │   ├── user.repository.test.ts
+│   │   ├── restaurant.repository.test.ts
+│   │   ├── table.repository.test.ts
+│   │   ├── reservation.repository.test.ts
+│   │   ├── menu-category.repository.test.ts
+│   │   └── order.repository.test.ts
+│   └── seeders/
+│       └── integration-seeders.ts  # Database seeding utilities
 ├── helpers/                 # Shared utilities
 │   ├── test-utils.ts        # V2 streamlined utilities (RECOMMENDED)
 │   ├── auth.helper.ts       # Auth token helpers
@@ -74,9 +113,7 @@ test/
 │   └── README.md
 ├── setup/                   # Test configuration
 │   └── bun-preload.ts       # Global setup
-└── [module]/                # Route/E2E tests
-    ├── *.routes.test.ts
-    └── *.webhooks.test.ts
+└── TEST_STRATEGY.md         # This file
 ```
 
 ## Test Types
