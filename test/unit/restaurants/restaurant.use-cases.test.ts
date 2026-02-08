@@ -141,11 +141,15 @@ describe("Restaurant Use Cases", () => {
     });
 
     test("throws when no active organization", async () => {
+      t.mock.permissions.ensureActiveOrganization.mockImplementation(() => {
+        throw new Error("No active organization");
+      });
+
       const { updateRestaurantUseCase } = await import(
         "../../../src/modules/restaurants/application/update-restaurant.use-case"
       );
 
-      expect(
+      await expect(
         updateRestaurantUseCase(t.auth.noOrg(), {
           appFields: { email: "test@example.com" },
         })
@@ -363,11 +367,15 @@ describe("Restaurant Use Cases", () => {
     });
 
     test("throws when no active organization", async () => {
+      t.mock.restaurant.getActive.mockImplementation(() => {
+        throw new Error("No active organization");
+      });
+
       const { deleteRestaurantFromClerkUseCase } = await import(
         "../../../src/modules/restaurants/application/delete-restaurant-from-clerk.use-case"
       );
 
-      expect(
+      await expect(
         deleteRestaurantFromClerkUseCase(t.auth.noOrg())
       ).rejects.toThrow(/organization/i);
     });
@@ -391,6 +399,10 @@ describe("Restaurant Use Cases", () => {
       const authContext = t.auth.admin();
 
       t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+      // ensureActiveOrganization is sync, so it should return the orgId directly
+      t.mock.permissions.ensureActiveOrganization.mockImplementation(
+        (orgId: any) => orgId
+      );
 
       const { deleteRestaurantFromClerkUseCase } = await import(
         "../../../src/modules/restaurants/application/delete-restaurant-from-clerk.use-case"

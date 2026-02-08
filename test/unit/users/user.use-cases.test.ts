@@ -89,6 +89,126 @@ describe("User Use Cases", () => {
     });
   });
 
+  describe("createUserFromClerkUseCase", () => {
+    test("creates user via Clerk SDK successfully", async () => {
+      const clerkUser = {
+        id: "user_123",
+        firstName: "John",
+        lastName: "Doe",
+        emailAddresses: [{ emailAddress: "john@example.com" }],
+        phoneNumbers: [],
+        imageUrl: "https://example.com/avatar.jpg",
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+
+      t.mock.clerk.users.createUser.mockResolvedValue(clerkUser);
+
+      const { createUserFromClerkUseCase } = await import(
+        "../../../src/modules/users/application/create-user-from-clerk.use-case"
+      );
+
+      const result = await createUserFromClerkUseCase({
+        email: "john@example.com",
+        firstName: "John",
+        lastName: "Doe",
+        password: "SecurePass123",
+      });
+
+      expect(result.email).toBe("john@example.com");
+      expect(result.firstName).toBe("John");
+      expect(result.clerkUserId).toBe("user_123");
+      expect(t.mock.clerk.users.createUser.calls.length).toBe(1);
+    });
+
+    test("throws when email is missing", async () => {
+      const { createUserFromClerkUseCase } = await import(
+        "../../../src/modules/users/application/create-user-from-clerk.use-case"
+      );
+
+      expect(
+        createUserFromClerkUseCase({
+          email: "",
+          firstName: "John",
+          lastName: "Doe",
+          password: "SecurePass123",
+        })
+      ).rejects.toThrow();
+    });
+
+    test("throws when password and skipPasswordRequirement both missing", async () => {
+      const { createUserFromClerkUseCase } = await import(
+        "../../../src/modules/users/application/create-user-from-clerk.use-case"
+      );
+
+      expect(
+        createUserFromClerkUseCase({
+          email: "john@example.com",
+          firstName: "John",
+          lastName: "Doe",
+        })
+      ).rejects.toThrow(/password or skipPasswordRequirement/i);
+    });
+
+    test("works with skipPasswordRequirement flag", async () => {
+      const clerkUser = {
+        id: "user_456",
+        firstName: "Jane",
+        lastName: "Smith",
+        emailAddresses: [{ emailAddress: "jane@example.com" }],
+        phoneNumbers: [],
+        imageUrl: null,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+
+      t.mock.clerk.users.createUser.mockResolvedValue(clerkUser);
+
+      const { createUserFromClerkUseCase } = await import(
+        "../../../src/modules/users/application/create-user-from-clerk.use-case"
+      );
+
+      const result = await createUserFromClerkUseCase({
+        email: "jane@example.com",
+        firstName: "Jane",
+        lastName: "Smith",
+        skipPasswordRequirement: true,
+      });
+
+      expect(result.email).toBe("jane@example.com");
+      expect(t.mock.clerk.users.createUser.calls.length).toBe(1);
+    });
+  });
+
+  describe("deleteUserFromClerkUseCase", () => {
+    test("deletes user from Clerk successfully", async () => {
+      t.mock.clerk.users.deleteUser.mockResolvedValue(undefined);
+
+      const { deleteUserFromClerkUseCase } = await import(
+        "../../../src/modules/users/application/delete-user-from-clerk.use-case"
+      );
+
+      const result = await deleteUserFromClerkUseCase(t.auth.admin());
+
+      expect(result).toBe(true);
+      expect(t.mock.clerk.users.deleteUser.calls.length).toBe(1);
+    });
+
+    test("throws AuthenticationError when not authenticated", async () => {
+      t.mock.permissions.ensureAuthenticated.mockImplementation(() => {
+        throw new Error("Not authenticated");
+      });
+
+      const { deleteUserFromClerkUseCase } = await import(
+        "../../../src/modules/users/application/delete-user-from-clerk.use-case"
+      );
+
+      await expect(
+        deleteUserFromClerkUseCase({ userId: null } as any)
+      ).rejects.toThrow();
+    });
+  });
+
   describe("updateUserProfileUseCase", () => {
     test("updates app fields only", async () => {
       const user = f.user();

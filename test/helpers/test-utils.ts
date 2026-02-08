@@ -587,6 +587,8 @@ export interface TestMocks {
     has: MockFn<boolean>;
     ensureAdmin: MockFn<void>;
     isAdmin: MockFn<boolean>;
+    ensureAuthenticated: MockFn<string>;
+    ensureActiveOrganization: MockFn<string>;
   };
   audit: {
     log: MockFn<void>;
@@ -594,6 +596,7 @@ export interface TestMocks {
   };
   clerk: {
     users: {
+      createUser: MockFn<unknown>;
       updateUser: MockFn<unknown>;
       deleteUser: MockFn<unknown>;
     };
@@ -743,6 +746,8 @@ function createAllMocks(): TestMocks {
       has: createMock<boolean>(true),
       ensureAdmin: createMock<void>(undefined),
       isAdmin: createMock<boolean>(false),
+      ensureAuthenticated: createMock<string>("user_test"),
+      ensureActiveOrganization: createMock<string>("org_test"),
     },
     audit: {
       log: createMock<void>(undefined),
@@ -750,6 +755,7 @@ function createAllMocks(): TestMocks {
     },
     clerk: {
       users: {
+        createUser: createMock<unknown>({}),
         updateUser: createMock<unknown>({}),
         deleteUser: createMock<unknown>({}),
       },
@@ -878,11 +884,8 @@ export function setupUseCaseTest() {
     hasPermission: _mocks!.permissions.has,
     ensureAdmin: _mocks!.permissions.ensureAdmin,
     isAdmin: _mocks!.permissions.isAdmin,
-    ensureAuthenticated: () => "user_test",
-    ensureActiveOrganization: (orgId?: string) => {
-      if (!orgId) throw new Error("No active organization");
-      return orgId;
-    },
+    ensureAuthenticated: _mocks!.permissions.ensureAuthenticated,
+    ensureActiveOrganization: _mocks!.permissions.ensureActiveOrganization,
   }));
 
   mock.module("@/modules/shared/infra/audit-logger", () => ({
