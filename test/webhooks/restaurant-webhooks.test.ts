@@ -211,7 +211,10 @@ describe("Restaurant (Organization) Webhooks - E2E Critical Tests", () => {
 		const initialRestaurant = await RestaurantRepository.findByClerkOrgId(
 			clerkOrg.id,
 		);
-		expect(initialRestaurant?.avatarUrl === null || typeof initialRestaurant?.avatarUrl === "string").toBe(true);
+		expect(
+			initialRestaurant?.avatarUrl === null ||
+				typeof initialRestaurant?.avatarUrl === "string",
+		).toBe(true);
 	});
 
 	test("organization.deleted webhook removes restaurant from database (cascade)", async () => {
@@ -243,6 +246,7 @@ describe("Restaurant (Organization) Webhooks - E2E Critical Tests", () => {
 			capacity: 4,
 			status: "available",
 			isActive: true,
+			location: null,
 		});
 
 		// 5. Delete organization via Clerk
@@ -290,10 +294,11 @@ describe("Restaurant (Organization) Webhooks - E2E Critical Tests", () => {
 			async () => {
 				const owner = await UserRepository.findByClerkUserId(testOwnerClerkId);
 				if (!owner) return false;
-				const membership = await RestaurantMemberRepository.findByRestaurantAndUser(
-					restaurant!.id,
-					owner.id,
-				);
+				const membership =
+					await RestaurantMemberRepository.findByRestaurantAndUser(
+						restaurant!.id,
+						owner.id,
+					);
 				return membership !== null;
 			},
 			{ operation: "organizationMembership.created webhook (owner)" },
@@ -301,10 +306,11 @@ describe("Restaurant (Organization) Webhooks - E2E Critical Tests", () => {
 
 		// 4. Verify member exists
 		const owner = await UserRepository.findByClerkUserId(testOwnerClerkId);
-		const memberBeforeDelete = await RestaurantMemberRepository.findByRestaurantAndUser(
-			restaurant!.id,
-			owner!.id,
-		);
+		const memberBeforeDelete =
+			await RestaurantMemberRepository.findByRestaurantAndUser(
+				restaurant!.id,
+				owner!.id,
+			);
 		expect(memberBeforeDelete).not.toBeNull();
 
 		// 5. Delete organization
@@ -317,10 +323,11 @@ describe("Restaurant (Organization) Webhooks - E2E Critical Tests", () => {
 		);
 
 		// 7. Validate cascade delete of members
-		const memberAfterDelete = await RestaurantMemberRepository.findByRestaurantAndUser(
-			restaurant!.id,
-			owner!.id,
-		);
+		const memberAfterDelete =
+			await RestaurantMemberRepository.findByRestaurantAndUser(
+				restaurant!.id,
+				owner!.id,
+			);
 		expect(memberAfterDelete).toBeNull();
 	});
 
