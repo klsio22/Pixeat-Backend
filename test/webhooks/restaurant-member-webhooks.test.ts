@@ -19,9 +19,9 @@ import {
 	test,
 } from "bun:test";
 import { faker } from "@faker-js/faker";
-import { clerkClient } from "@/modules/shared/infra/clerkClient";
-import { RestaurantRepository } from "@/modules/restaurants/infra/restaurant.repository";
 import { RestaurantMemberRepository } from "@/modules/restaurant-members/infra/restaurant-member.repository";
+import { RestaurantRepository } from "@/modules/restaurants/infra/restaurant.repository";
+import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import { UserRepository } from "@/modules/users/infra/user.repository";
 import {
 	type ClerkCleanupManager,
@@ -78,9 +78,8 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 			"test restaurant organization.created webhook",
 		);
 
-		const restaurant = await RestaurantRepository.findByClerkOrgId(
-			testClerkOrgId,
-		);
+		const restaurant =
+			await RestaurantRepository.findByClerkOrgId(testClerkOrgId);
 		testRestaurantId = restaurant!.id;
 	});
 
@@ -101,10 +100,11 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 		// Wait for membership webhook
 		await waitForWebhookSync(
 			async () => {
-				const membership = await RestaurantMemberRepository.findByRestaurantAndUser(
-					testRestaurantId,
-					owner!.id,
-				);
+				const membership =
+					await RestaurantMemberRepository.findByRestaurantAndUser(
+						testRestaurantId,
+						owner!.id,
+					);
 				return membership !== null;
 			},
 			{ operation: "organizationMembership.created webhook (admin)" },
@@ -153,10 +153,11 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 		const dbUser = await UserRepository.findByClerkUserId(memberUser.id);
 		await waitForWebhookSync(
 			async () => {
-				const membership = await RestaurantMemberRepository.findByRestaurantAndUser(
-					testRestaurantId,
-					dbUser!.id,
-				);
+				const membership =
+					await RestaurantMemberRepository.findByRestaurantAndUser(
+						testRestaurantId,
+						dbUser!.id,
+					);
 				return membership !== null;
 			},
 			{ operation: "organizationMembership.created webhook (member)" },
@@ -191,19 +192,21 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 			"user.created webhook",
 		);
 
-		const clerkMembership = await clerkClient.organizations.createOrganizationMembership({
-			organizationId: testClerkOrgId,
-			userId: memberUser.id,
-			role: "basic_member",
-		});
+		const clerkMembership =
+			await clerkClient.organizations.createOrganizationMembership({
+				organizationId: testClerkOrgId,
+				userId: memberUser.id,
+				role: "basic_member",
+			});
 
 		const dbUser = await UserRepository.findByClerkUserId(memberUser.id);
 		await waitForWebhookSync(
 			async () => {
-				const membership = await RestaurantMemberRepository.findByRestaurantAndUser(
-					testRestaurantId,
-					dbUser!.id,
-				);
+				const membership =
+					await RestaurantMemberRepository.findByRestaurantAndUser(
+						testRestaurantId,
+						dbUser!.id,
+					);
 				return membership !== null && membership.role === "member";
 			},
 			{ operation: "organizationMembership.created webhook" },
@@ -218,17 +221,22 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 
 		// 3. Wait for role update webhook
 		await waitForRecordUpdate(
-			() => RestaurantMemberRepository.findByRestaurantAndUser(testRestaurantId, dbUser!.id),
+			() =>
+				RestaurantMemberRepository.findByRestaurantAndUser(
+					testRestaurantId,
+					dbUser!.id,
+				),
 			(member) => member?.role,
 			"admin",
 			"organizationMembership.updated webhook (role: member → admin)",
 		);
 
 		// 4. Validate role change
-		const updatedMember = await RestaurantMemberRepository.findByRestaurantAndUser(
-			testRestaurantId,
-			dbUser!.id,
-		);
+		const updatedMember =
+			await RestaurantMemberRepository.findByRestaurantAndUser(
+				testRestaurantId,
+				dbUser!.id,
+			);
 		expect(updatedMember?.role).toBe("admin");
 		expect(updatedMember?.updatedAt).toBeDefined();
 	});
@@ -259,10 +267,11 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 		const dbUser = await UserRepository.findByClerkUserId(memberUser.id);
 		await waitForWebhookSync(
 			async () => {
-				const membership = await RestaurantMemberRepository.findByRestaurantAndUser(
-					testRestaurantId,
-					dbUser!.id,
-				);
+				const membership =
+					await RestaurantMemberRepository.findByRestaurantAndUser(
+						testRestaurantId,
+						dbUser!.id,
+					);
 				return membership !== null && membership.role === "admin";
 			},
 			{ operation: "organizationMembership.created webhook" },
@@ -277,17 +286,22 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 
 		// 3. Wait for role update webhook
 		await waitForRecordUpdate(
-			() => RestaurantMemberRepository.findByRestaurantAndUser(testRestaurantId, dbUser!.id),
+			() =>
+				RestaurantMemberRepository.findByRestaurantAndUser(
+					testRestaurantId,
+					dbUser!.id,
+				),
 			(member) => member?.role,
 			"member",
 			"organizationMembership.updated webhook (role: admin → member)",
 		);
 
 		// 4. Validate role change
-		const updatedMember = await RestaurantMemberRepository.findByRestaurantAndUser(
-			testRestaurantId,
-			dbUser!.id,
-		);
+		const updatedMember =
+			await RestaurantMemberRepository.findByRestaurantAndUser(
+				testRestaurantId,
+				dbUser!.id,
+			);
 		expect(updatedMember?.role).toBe("member");
 	});
 
@@ -317,20 +331,22 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 		const dbUser = await UserRepository.findByClerkUserId(memberUser.id);
 		await waitForWebhookSync(
 			async () => {
-				const membership = await RestaurantMemberRepository.findByRestaurantAndUser(
-					testRestaurantId,
-					dbUser!.id,
-				);
+				const membership =
+					await RestaurantMemberRepository.findByRestaurantAndUser(
+						testRestaurantId,
+						dbUser!.id,
+					);
 				return membership !== null;
 			},
 			{ operation: "organizationMembership.created webhook" },
 		);
 
 		// Verify member exists
-		const memberBeforeDelete = await RestaurantMemberRepository.findByRestaurantAndUser(
-			testRestaurantId,
-			dbUser!.id,
-		);
+		const memberBeforeDelete =
+			await RestaurantMemberRepository.findByRestaurantAndUser(
+				testRestaurantId,
+				dbUser!.id,
+			);
 		expect(memberBeforeDelete).not.toBeNull();
 
 		// 2. Delete membership via Clerk
@@ -341,15 +357,20 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 
 		// 3. Wait for deletion webhook
 		await waitForRecordDeletion(
-			() => RestaurantMemberRepository.findByRestaurantAndUser(testRestaurantId, dbUser!.id),
+			() =>
+				RestaurantMemberRepository.findByRestaurantAndUser(
+					testRestaurantId,
+					dbUser!.id,
+				),
 			"organizationMembership.deleted webhook",
 		);
 
 		// 4. Validate hard delete
-		const memberAfterDelete = await RestaurantMemberRepository.findByRestaurantAndUser(
-			testRestaurantId,
-			dbUser!.id,
-		);
+		const memberAfterDelete =
+			await RestaurantMemberRepository.findByRestaurantAndUser(
+				testRestaurantId,
+				dbUser!.id,
+			);
 		expect(memberAfterDelete).toBeNull();
 	});
 
@@ -379,10 +400,11 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 		const dbUser = await UserRepository.findByClerkUserId(memberUser.id);
 		await waitForWebhookSync(
 			async () => {
-				const membership = await RestaurantMemberRepository.findByRestaurantAndUser(
-					testRestaurantId,
-					dbUser!.id,
-				);
+				const membership =
+					await RestaurantMemberRepository.findByRestaurantAndUser(
+						testRestaurantId,
+						dbUser!.id,
+					);
 				return membership !== null;
 			},
 			{ operation: "organizationMembership.created webhook" },
@@ -396,7 +418,7 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 
 		expect(member?.permissions).toBeDefined();
 		expect(typeof member?.permissions).toBe("object");
-		
+
 		// Members should have limited permissions by default
 		// (exact permissions depend on business rules, but field should exist)
 	});

@@ -203,9 +203,8 @@ describe("User Webhooks - E2E Critical Tests", () => {
 		);
 
 		// Verify user exists
-		const userBeforeDelete = await UserRepository.findByClerkUserId(
-			clerkUserId,
-		);
+		const userBeforeDelete =
+			await UserRepository.findByClerkUserId(clerkUserId);
 		expect(userBeforeDelete).not.toBeNull();
 
 		// 3. Delete user via Clerk
@@ -218,8 +217,7 @@ describe("User Webhooks - E2E Critical Tests", () => {
 		);
 
 		// 5. Validate hard delete
-		const userAfterDelete =
-			await UserRepository.findByClerkUserId(clerkUserId);
+		const userAfterDelete = await UserRepository.findByClerkUserId(clerkUserId);
 		expect(userAfterDelete).toBeNull();
 	});
 
@@ -243,7 +241,9 @@ describe("User Webhooks - E2E Critical Tests", () => {
 		const dbUser = await UserRepository.findByClerkUserId(clerkUser.id);
 		// avatarUrl should exist (Clerk provides default) or be null
 		expect(dbUser).not.toBeNull();
-		expect(dbUser?.avatarUrl === null || typeof dbUser?.avatarUrl === "string").toBe(true);
+		expect(
+			dbUser?.avatarUrl === null || typeof dbUser?.avatarUrl === "string",
+		).toBe(true);
 	});
 
 	test("clerkUserId is unique constraint - duplicate creates fail at DB level", async () => {
