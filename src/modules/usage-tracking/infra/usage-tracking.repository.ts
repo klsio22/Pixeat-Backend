@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { usageTracking } from "@/db/schemas/usageTracking";
+import type { TransactionClient } from "@/modules/shared/infra/transaction.helper";
 import { getCurrentPeriod } from "@/modules/shared/infra/usage-tracking.helper";
 import type { UsageTracking } from "../domain/usage-tracking.entity";
 import type { IUsageTrackingRepository } from "../domain/usage-tracking.repository";
@@ -9,8 +10,10 @@ class UsageTrackingRepositoryImpl implements IUsageTrackingRepository {
 	async findByRestaurantAndPeriod(
 		restaurantId: string,
 		period: string,
+		tx?: TransactionClient,
 	): Promise<UsageTracking | null> {
-		const result = await db
+		const client = tx ?? db;
+		const result = await client
 			.select()
 			.from(usageTracking)
 			.where(
@@ -58,8 +61,10 @@ class UsageTrackingRepositoryImpl implements IUsageTrackingRepository {
 		restaurantId: string,
 		period: string,
 		data: Partial<UsageTracking>,
+		tx?: TransactionClient,
 	): Promise<UsageTracking> {
-		const result = await db
+		const client = tx ?? db;
+		const result = await client
 			.insert(usageTracking)
 			.values({
 				restaurantId,
@@ -82,11 +87,23 @@ class UsageTrackingRepositoryImpl implements IUsageTrackingRepository {
 		return result[0] as UsageTracking;
 	}
 
+	/**
+	 * Increment order count for a period within transaction support
+	 *
+	 * Creates or updates usage record atomically.
+	 * Should be called INSIDE order creation transaction.
+	 *
+	 * @param restaurantId Restaurant ID
+	 * @param period Period in YYYY-MM format
+	 * @param tx Optional transaction client (for atomicity with order creation)
+	 */
 	async incrementOrderCount(
 		restaurantId: string,
 		period: string,
+		tx?: TransactionClient,
 	): Promise<void> {
-		await db
+		const client = tx ?? db;
+		await client
 			.insert(usageTracking)
 			.values({
 				restaurantId,
@@ -102,17 +119,33 @@ class UsageTrackingRepositoryImpl implements IUsageTrackingRepository {
 			});
 	}
 
+	/**
+	 * Decrement order count for a period within transaction support
+	 *
+	 * Used when orders are cancelled (to adjust billing).
+	 * Will not go below 0.
+	 *
+	 * @param restaurantId Restaurant ID
+	 * @param period Period in YYYY-MM format
+	 * @param tx Optional transaction client (for atomicity with order update)
+	 */
 	async decrementOrderCount(
 		restaurantId: string,
 		period: string,
+		tx?: TransactionClient,
 	): Promise<void> {
-		const existing = await this.findByRestaurantAndPeriod(restaurantId, period);
+		const existing = await this.findByRestaurantAndPeriod(
+			restaurantId,
+			period,
+			tx,
+		);
 
 		if (!existing) {
 			return;
 		}
 
-		await db
+		const client = tx ?? db;
+		await client
 			.update(usageTracking)
 			.set({
 				ordersCount: sql`GREATEST(0, ${usageTracking.ordersCount} - 1)`,

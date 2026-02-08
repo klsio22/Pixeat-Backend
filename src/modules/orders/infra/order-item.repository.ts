@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { orderItems } from "@/db/schemas/orderItems";
+import type { TransactionClient } from "@/modules/shared/infra/transaction.helper";
 import type { OrderItem } from "../domain/order.entity";
 import type { IOrderItemRepository } from "../domain/order-item.repository";
 
@@ -31,12 +32,14 @@ class OrderItemRepositoryImpl implements IOrderItemRepository {
 
 	async createMany(
 		items: Omit<OrderItem, "id" | "createdAt" | "updatedAt">[],
+		tx?: TransactionClient,
 	): Promise<OrderItem[]> {
 		if (items.length === 0) {
 			return [];
 		}
 
-		const result = await db
+		const client = tx ?? db;
+		const result = await client
 			.insert(orderItems)
 			.values(items as (typeof orderItems.$inferInsert)[])
 			.returning();
