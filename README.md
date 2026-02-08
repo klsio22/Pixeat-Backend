@@ -27,7 +27,7 @@ A modern B2B SaaS backend for restaurant management built with Clean Architectur
 - ✅ **Menu Categories** - Category management with public/staff endpoints
 - ✅ **Menu Items** - Product catalog with images and customization options
 - ✅ **Tables Management** - Table registration with QR code generation
-- ✅ **QR Codes** - Dynamic QR code generation and tracking
+- ✅ **QR Codes** - Dynamic QR code generation (8-character human-readable codes) and tracking
 - ✅ **Orders** - Self-service ordering via QR code (public + staff)
 - ✅ **Reservations** - Table reservation system (public + staff)
 - ✅ **Usage Tracking** - Quota enforcement (200 orders/month free tier)

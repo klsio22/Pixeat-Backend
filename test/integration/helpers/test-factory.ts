@@ -27,32 +27,31 @@
  * ```
  */
 
+import { nanoid } from "nanoid";
 import { db } from "../../../src/db/connection";
-import { TestDataTracker } from "../../helpers/db-transaction";
-
 // Import schemas for entities without create methods
-import { users } from "../../../src/db/schemas/users";
-import { restaurants } from "../../../src/db/schemas/restaurants";
 import { restaurantMembers } from "../../../src/db/schemas/restaurantMembers";
+import { restaurants } from "../../../src/db/schemas/restaurants";
+import { users } from "../../../src/db/schemas/users";
+// Import types
+import type { MenuCategory } from "../../../src/modules/menu-categories/domain/menu-category.entity";
 
 // Import actual repositories from infra layer
-import { TableRepository } from "../../../src/modules/tables/infra/table.repository";
-import { ReservationRepository } from "../../../src/modules/reservations/infra/reservation.repository";
 import { MenuCategoryRepository } from "../../../src/modules/menu-categories/infra/menu-category.repository";
-import { MenuItemRepository } from "../../../src/modules/menu-items/infra/menu-item.repository";
-import { OrderRepository } from "../../../src/modules/orders/infra/order.repository";
-import { QRCodeRepository } from "../../../src/modules/qr-codes/infra/qr-code.repository";
-
-// Import types
-import type { Table } from "../../../src/modules/tables/domain/table.entity";
-import type { Reservation } from "../../../src/modules/reservations/domain/reservation.entity";
-import type { MenuCategory } from "../../../src/modules/menu-categories/domain/menu-category.entity";
 import type { MenuItem } from "../../../src/modules/menu-items/domain/menu-item.entity";
+import { MenuItemRepository } from "../../../src/modules/menu-items/infra/menu-item.repository";
 import type { Order } from "../../../src/modules/orders/domain/order.entity";
+import { OrderRepository } from "../../../src/modules/orders/infra/order.repository";
 import type { QRCode } from "../../../src/modules/qr-codes/domain/qr-code.entity";
+import { QRCodeRepository } from "../../../src/modules/qr-codes/infra/qr-code.repository";
+import type { Reservation } from "../../../src/modules/reservations/domain/reservation.entity";
+import { ReservationRepository } from "../../../src/modules/reservations/infra/reservation.repository";
+import type { Table } from "../../../src/modules/tables/domain/table.entity";
+import { TableRepository } from "../../../src/modules/tables/infra/table.repository";
+import { TestDataTracker } from "../../helpers/db-transaction";
 
 // Re-export for convenience
-export { TestDataTracker, db };
+export { db, TestDataTracker };
 
 // ============ Test Context (for backward compatibility) ============
 
@@ -82,7 +81,8 @@ export function createTestContext(): TestContext {
 
 // ============ ID Generators ============
 
-const generateId = () => Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+const generateId = () =>
+	Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
 const generateClerkUserId = () => `user_${generateId()}`;
 const generateClerkOrgId = () => `org_${generateId()}`;
 const generateClerkMembershipId = () => `orgmem_${generateId()}`;
@@ -102,7 +102,7 @@ export const TestFactory = {
 			phone: string | null;
 			avatarUrl: string | null;
 			metadata: Record<string, unknown> | null;
-		}> = {}
+		}> = {},
 	) {
 		const id = generateId();
 		const [user] = await db
@@ -138,7 +138,7 @@ export const TestFactory = {
 			subscriptionStatus: "active" | "past_due" | "canceled" | "trialing";
 			subscriptionPlan: "free" | "basic" | "premium" | "enterprise";
 			isActive: boolean;
-		}> = {}
+		}> = {},
 	) {
 		const id = generateId();
 		const [restaurant] = await db
@@ -167,10 +167,16 @@ export const TestFactory = {
 	async createRestaurantWithOwner(
 		tracker: TestDataTracker,
 		userOverrides: Parameters<typeof TestFactory.createUser>[1] = {},
-		restaurantOverrides: Parameters<typeof TestFactory.createRestaurant>[2] = {}
+		restaurantOverrides: Parameters<
+			typeof TestFactory.createRestaurant
+		>[2] = {},
 	) {
 		const user = await TestFactory.createUser(tracker, userOverrides);
-		const restaurant = await TestFactory.createRestaurant(tracker, user.id, restaurantOverrides);
+		const restaurant = await TestFactory.createRestaurant(
+			tracker,
+			user.id,
+			restaurantOverrides,
+		);
 		return { user, restaurant };
 	},
 
@@ -185,14 +191,15 @@ export const TestFactory = {
 			role: "admin" | "member";
 			permissions: Record<string, unknown>;
 			isActive: boolean;
-		}> = {}
+		}> = {},
 	) {
 		const [member] = await db
 			.insert(restaurantMembers)
 			.values({
 				restaurantId,
 				userId,
-				clerkMembershipId: overrides.clerkMembershipId ?? generateClerkMembershipId(),
+				clerkMembershipId:
+					overrides.clerkMembershipId ?? generateClerkMembershipId(),
 				role: overrides.role ?? "member",
 				permissions: overrides.permissions ?? {
 					restaurants: { update: false, delete: false },
@@ -224,7 +231,7 @@ export const TestFactory = {
 			status: Table["status"];
 			location: Record<string, unknown> | null;
 			isActive: boolean;
-		}> = {}
+		}> = {},
 	) {
 		const table = await TableRepository.create({
 			restaurantId,
@@ -248,7 +255,7 @@ export const TestFactory = {
 			status: Table["status"];
 			location: Record<string, unknown> | null;
 			isActive: boolean;
-		}> = {}
+		}> = {},
 	) {
 		const tables: Table[] = [];
 		for (let i = 0; i < count; i++) {
@@ -281,7 +288,7 @@ export const TestFactory = {
 			cancelledAt: Date | null;
 			cancellationReason: string | null;
 			reminderSent: boolean;
-		}> = {}
+		}> = {},
 	) {
 		const id = generateId();
 		const futureDate = new Date();
@@ -300,7 +307,8 @@ export const TestFactory = {
 			datetime: overrides.datetime ?? futureDate,
 			status: overrides.status ?? "pending",
 			specialRequests: overrides.specialRequests ?? null,
-			confirmationCode: overrides.confirmationCode ?? id.toUpperCase().slice(0, 8),
+			confirmationCode:
+				overrides.confirmationCode ?? id.toUpperCase().slice(0, 8),
 			confirmedAt: overrides.confirmedAt ?? null,
 			seatedAt: overrides.seatedAt ?? null,
 			completedAt: overrides.completedAt ?? null,
@@ -324,7 +332,7 @@ export const TestFactory = {
 			imageUrl: string | null;
 			displayOrder: number;
 			isActive: boolean;
-		}> = {}
+		}> = {},
 	) {
 		const id = generateId();
 		const category = await MenuCategoryRepository.create({
@@ -343,14 +351,18 @@ export const TestFactory = {
 	async createMenuCategories(
 		tracker: TestDataTracker,
 		restaurantId: string,
-		count: number
+		count: number,
 	) {
 		const categories: MenuCategory[] = [];
 		for (let i = 0; i < count; i++) {
-			const category = await TestFactory.createMenuCategory(tracker, restaurantId, {
-				name: `Category ${i + 1}`,
-				displayOrder: i,
-			});
+			const category = await TestFactory.createMenuCategory(
+				tracker,
+				restaurantId,
+				{
+					name: `Category ${i + 1}`,
+					displayOrder: i,
+				},
+			);
 			categories.push(category);
 		}
 		return categories;
@@ -375,7 +387,7 @@ export const TestFactory = {
 			isFeatured: boolean;
 			displayOrder: number;
 			isActive: boolean;
-		}> = {}
+		}> = {},
 	) {
 		const id = generateId();
 		const item = await MenuItemRepository.create({
@@ -415,15 +427,18 @@ export const TestFactory = {
 			lastScannedAt: Date | null;
 			isActive: boolean;
 			expiresAt: Date | null;
-		}> = {}
+		}> = {},
 	) {
-		const id = generateId();
+		// Generate human-readable unique code (8 characters, uppercase)
+		const code = overrides.code ?? nanoid(8).toUpperCase();
+		const type = overrides.type ?? "table";
+
 		const qrCode = await QRCodeRepository.create({
 			restaurantId,
 			tableId: overrides.tableId ?? null,
-			type: overrides.type ?? "table",
-			code: overrides.code ?? `QR-${id}`,
-			url: overrides.url ?? `https://example.com/qr/${id}`,
+			type,
+			code,
+			url: overrides.url ?? `https://example.com/qr/${code}`,
 			imageUrl: overrides.imageUrl ?? null,
 			metadata: overrides.metadata ?? null,
 			scanCount: overrides.scanCount ?? 0,
@@ -457,12 +472,13 @@ export const TestFactory = {
 			completedAt: Date | null;
 			cancelledAt: Date | null;
 			cancellationReason: string | null;
-		}> = {}
+		}> = {},
 	) {
 		const id = generateId();
 		const order = await OrderRepository.create({
 			restaurantId,
-			orderNumber: overrides.orderNumber ?? `ORD-${id.slice(0, 8).toUpperCase()}`,
+			orderNumber:
+				overrides.orderNumber ?? `ORD-${id.slice(0, 8).toUpperCase()}`,
 			qrCodeId: overrides.qrCodeId ?? null,
 			tableId: overrides.tableId ?? null,
 			customerId: overrides.customerId ?? null,
@@ -476,7 +492,6 @@ export const TestFactory = {
 			readyAt: overrides.readyAt ?? null,
 			completedAt: overrides.completedAt ?? null,
 			cancelledAt: overrides.cancelledAt ?? null,
-			cancellationReason: overrides.cancellationReason ?? null,
 		});
 
 		tracker.track("ORDERS", order.id);
@@ -491,21 +506,35 @@ export const TestFactory = {
 			tableCount?: number;
 			categoryCount?: number;
 			itemsPerCategory?: number;
-		} = {}
+		} = {},
 	) {
 		const { tableCount = 5, categoryCount = 3, itemsPerCategory = 5 } = options;
 
-		const { user, restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
-		const tables = await TestFactory.createTables(tracker, restaurant.id, tableCount);
-		const categories = await TestFactory.createMenuCategories(tracker, restaurant.id, categoryCount);
+		const { user, restaurant } =
+			await TestFactory.createRestaurantWithOwner(tracker);
+		const tables = await TestFactory.createTables(
+			tracker,
+			restaurant.id,
+			tableCount,
+		);
+		const categories = await TestFactory.createMenuCategories(
+			tracker,
+			restaurant.id,
+			categoryCount,
+		);
 
 		const menuItems: MenuItem[] = [];
 		for (const category of categories) {
 			for (let i = 0; i < itemsPerCategory; i++) {
-				const item = await TestFactory.createMenuItem(tracker, restaurant.id, category.id, {
-					name: `${category.name} Item ${i + 1}`,
-					displayOrder: i,
-				});
+				const item = await TestFactory.createMenuItem(
+					tracker,
+					restaurant.id,
+					category.id,
+					{
+						name: `${category.name} Item ${i + 1}`,
+						displayOrder: i,
+					},
+				);
 				menuItems.push(item);
 			}
 		}

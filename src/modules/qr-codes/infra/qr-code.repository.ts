@@ -160,7 +160,7 @@ class QRCodeRepositoryImpl implements IQRCodeRepository {
 			.from(qrCodes)
 			.where(and(...conditions));
 
-		return result[0]?.count ?? 0;
+		return Number(result[0]?.count ?? 0);
 	}
 
 	async findByTableId(tableId: string): Promise<QRCode | null> {
@@ -287,7 +287,13 @@ class QRCodeRepositoryImpl implements IQRCodeRepository {
 			throw new Error("QR code not found");
 		}
 
-		return result[0] as QRCode;
+		const qrCode = result[0] as QRCode;
+		// Convert lastScannedAt string to Date
+		if (qrCode.lastScannedAt) {
+			qrCode.lastScannedAt = new Date(qrCode.lastScannedAt);
+		}
+
+		return qrCode;
 	}
 }
 

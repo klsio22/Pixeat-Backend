@@ -1,4 +1,5 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import { nanoid } from "nanoid";
 import {
 	getInternalUserId,
 	logAuditEvent,
@@ -19,7 +20,7 @@ import type { CreateQRCodeInput } from "./qr-code.dto";
  * 2. Fetch active restaurant
  * 3. Validate tableId ownership (if provided)
  * 4. Validate business rules (table must have tableId)
- * 5. Generate unique code
+ * 5. Generate unique human-readable code (8 characters)
  * 6. Generate QR code URL
  * 7. Create QR code in database
  *
@@ -27,7 +28,8 @@ import type { CreateQRCodeInput } from "./qr-code.dto";
  * - Requires authentication and qrCodes.create permission
  * - type='table' must have tableId defined
  * - tableId must belong to restaurant
- * - code must be unique (UUID)
+ * - code is 8-character alphanumeric uppercase (e.g., "A2B5C7D9", "X1Y2Z3W4")
+ * - code is generated using nanoid for uniqueness and human-readability
  * - URL follows pattern: /menu/{slug}?qr={code}
  *
  * @param authContext Authentication context
@@ -48,7 +50,9 @@ export const createQRCodeUseCase = async (
 	// 3. Validate business rules by type
 	if (data.type === "table") {
 		if (!data.tableId) {
-			throw new ValidationError("tableId é obrigatório para QR codes do tipo 'table'");
+			throw new ValidationError(
+				"tableId é obrigatório para QR codes do tipo 'table'",
+			);
 		}
 
 		// Validate that table belongs to restaurant
@@ -63,8 +67,8 @@ export const createQRCodeUseCase = async (
 		}
 	}
 
-	// 4. Gerar código único (UUID-based)
-	const code = crypto.randomUUID();
+	// 4. Generate human-readable unique code (8 characters, uppercase)
+	const code = nanoid(8).toUpperCase();
 
 	// 5. Gerar URL do QR code
 	const url = `https://app.pixeat.com/menu/${restaurant.slug}?qr=${code}`;

@@ -8,10 +8,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { TableRepository } from "@/modules/tables/infra/table.repository";
-import { TestFactory } from "../helpers/test-factory";
-import { TestDataTracker } from "../../helpers/db-transaction";
 import type { Table } from "@/modules/tables/domain/table.entity";
+import { TableRepository } from "@/modules/tables/infra/table.repository";
+import { TestDataTracker } from "../../helpers/db-transaction";
+import { TestFactory } from "../helpers/test-factory";
 
 describe("TableRepository Integration Tests", () => {
 	// ============ create ============
@@ -20,7 +20,8 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("creates table with all required fields", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 
 				const table = await TestFactory.createTable(tracker, restaurant.id, {
 					number: 1,
@@ -45,7 +46,8 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("creates table with null location", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 
 				const table = await TestFactory.createTable(tracker, restaurant.id, {
 					number: 2,
@@ -63,8 +65,14 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("creates tables with different statuses", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
-				const statuses: Table["status"][] = ["available", "occupied", "reserved", "maintenance"];
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
+				const statuses: Table["status"][] = [
+					"available",
+					"occupied",
+					"reserved",
+					"maintenance",
+				];
 
 				for (let i = 0; i < statuses.length; i++) {
 					const table = await TestFactory.createTable(tracker, restaurant.id, {
@@ -85,7 +93,8 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("returns table when found", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 				const table = await TestFactory.createTable(tracker, restaurant.id, {
 					number: 1,
 					capacity: 4,
@@ -105,14 +114,17 @@ describe("TableRepository Integration Tests", () => {
 		});
 
 		test.concurrent("returns null when table not found", async () => {
-			const result = await TableRepository.findById("00000000-0000-0000-0000-000000000000");
+			const result = await TableRepository.findById(
+				"00000000-0000-0000-0000-000000000000",
+			);
 			expect(result).toBeNull();
 		});
 
 		test.concurrent("returns null for inactive tables", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 				const table = await TestFactory.createTable(tracker, restaurant.id, {
 					number: 99,
 					isActive: false,
@@ -129,36 +141,44 @@ describe("TableRepository Integration Tests", () => {
 	// ============ findByIdAndRestaurantId ============
 
 	describe("findByIdAndRestaurantId", () => {
-		test.concurrent("returns table when found with matching restaurant", async () => {
-			const tracker = new TestDataTracker();
-			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
-				const table = await TestFactory.createTable(tracker, restaurant.id, {
-					number: 1,
-					capacity: 6,
-				});
+		test.concurrent(
+			"returns table when found with matching restaurant",
+			async () => {
+				const tracker = new TestDataTracker();
+				try {
+					const { restaurant } =
+						await TestFactory.createRestaurantWithOwner(tracker);
+					const table = await TestFactory.createTable(tracker, restaurant.id, {
+						number: 1,
+						capacity: 6,
+					});
 
-				const result = await TableRepository.findByIdAndRestaurantId(table.id, restaurant.id);
+					const result = await TableRepository.findByIdAndRestaurantId(
+						table.id,
+						restaurant.id,
+					);
 
-				expect(result).not.toBeNull();
-				expect(result!.id).toBe(table.id);
-				expect(result!.restaurantId).toBe(restaurant.id);
-			} finally {
-				await tracker.cleanup();
-			}
-		});
+					expect(result).not.toBeNull();
+					expect(result!.id).toBe(table.id);
+					expect(result!.restaurantId).toBe(restaurant.id);
+				} finally {
+					await tracker.cleanup();
+				}
+			},
+		);
 
 		test.concurrent("returns null when restaurant doesn't match", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 				const table = await TestFactory.createTable(tracker, restaurant.id, {
 					number: 1,
 				});
 
 				const result = await TableRepository.findByIdAndRestaurantId(
 					table.id,
-					"00000000-0000-0000-0000-000000000000"
+					"00000000-0000-0000-0000-000000000000",
 				);
 
 				expect(result).toBeNull();
@@ -170,13 +190,17 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("returns null for inactive tables", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 				const table = await TestFactory.createTable(tracker, restaurant.id, {
 					number: 1,
 					isActive: false,
 				});
 
-				const result = await TableRepository.findByIdAndRestaurantId(table.id, restaurant.id);
+				const result = await TableRepository.findByIdAndRestaurantId(
+					table.id,
+					restaurant.id,
+				);
 				expect(result).toBeNull();
 			} finally {
 				await tracker.cleanup();
@@ -187,30 +211,41 @@ describe("TableRepository Integration Tests", () => {
 	// ============ findByRestaurantAndNumber ============
 
 	describe("findByRestaurantAndNumber", () => {
-		test.concurrent("returns table when found by restaurant and number", async () => {
-			const tracker = new TestDataTracker();
-			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
-				const table = await TestFactory.createTable(tracker, restaurant.id, {
-					number: 42,
-				});
+		test.concurrent(
+			"returns table when found by restaurant and number",
+			async () => {
+				const tracker = new TestDataTracker();
+				try {
+					const { restaurant } =
+						await TestFactory.createRestaurantWithOwner(tracker);
+					const table = await TestFactory.createTable(tracker, restaurant.id, {
+						number: 42,
+					});
 
-				const result = await TableRepository.findByRestaurantAndNumber(restaurant.id, 42);
+					const result = await TableRepository.findByRestaurantAndNumber(
+						restaurant.id,
+						42,
+					);
 
-				expect(result).not.toBeNull();
-				expect(result!.id).toBe(table.id);
-				expect(result!.number).toBe(42);
-			} finally {
-				await tracker.cleanup();
-			}
-		});
+					expect(result).not.toBeNull();
+					expect(result!.id).toBe(table.id);
+					expect(result!.number).toBe(42);
+				} finally {
+					await tracker.cleanup();
+				}
+			},
+		);
 
 		test.concurrent("returns null when number doesn't exist", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 
-				const result = await TableRepository.findByRestaurantAndNumber(restaurant.id, 9999);
+				const result = await TableRepository.findByRestaurantAndNumber(
+					restaurant.id,
+					9999,
+				);
 				expect(result).toBeNull();
 			} finally {
 				await tracker.cleanup();
@@ -221,41 +256,64 @@ describe("TableRepository Integration Tests", () => {
 	// ============ findByRestaurantIdPaginated ============
 
 	describe("findByRestaurantIdPaginated", () => {
-		test.concurrent("returns paginated tables for restaurant", async () => {
-			const tracker = new TestDataTracker();
-			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
-				await TestFactory.createTables(tracker, restaurant.id, 5);
+		test.concurrent(
+			"returns paginated tables for restaurant",
+			async () => {
+				const tracker = new TestDataTracker();
+				try {
+					const { restaurant } =
+						await TestFactory.createRestaurantWithOwner(tracker);
+					await TestFactory.createTables(tracker, restaurant.id, 5);
 
-				const page1 = await TableRepository.findByRestaurantIdPaginated(restaurant.id, 2, 0);
-				expect(page1.length).toBe(2);
+					const page1 = await TableRepository.findByRestaurantIdPaginated(
+						restaurant.id,
+						2,
+						0,
+					);
+					expect(page1.length).toBe(2);
 
-				const page2 = await TableRepository.findByRestaurantIdPaginated(restaurant.id, 2, 2);
-				expect(page2.length).toBe(2);
+					const page2 = await TableRepository.findByRestaurantIdPaginated(
+						restaurant.id,
+						2,
+						2,
+					);
+					expect(page2.length).toBe(2);
 
-				// Ensure different pages have different tables
-				expect(page1[0].id).not.toBe(page2[0].id);
-			} finally {
-				await tracker.cleanup();
-			}
-		}, { timeout: 10000 });
+					// Ensure different pages have different tables
+					expect(page1[0].id).not.toBe(page2[0].id);
+				} finally {
+					await tracker.cleanup();
+				}
+			},
+			{ timeout: 10000 },
+		);
 
 		test.concurrent("filters by status", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
-				await TestFactory.createTable(tracker, restaurant.id, { number: 1, status: "available" });
-				await TestFactory.createTable(tracker, restaurant.id, { number: 2, status: "occupied" });
-				await TestFactory.createTable(tracker, restaurant.id, { number: 3, status: "available" });
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
+				await TestFactory.createTable(tracker, restaurant.id, {
+					number: 1,
+					status: "available",
+				});
+				await TestFactory.createTable(tracker, restaurant.id, {
+					number: 2,
+					status: "occupied",
+				});
+				await TestFactory.createTable(tracker, restaurant.id, {
+					number: 3,
+					status: "available",
+				});
 
 				const results = await TableRepository.findByRestaurantIdPaginated(
 					restaurant.id,
 					10,
 					0,
-					{ status: "available" }
+					{ status: "available" },
 				);
 
-				expect(results.every(t => t.status === "available")).toBe(true);
+				expect(results.every((t) => t.status === "available")).toBe(true);
 				expect(results.length).toBe(2);
 			} finally {
 				await tracker.cleanup();
@@ -265,15 +323,22 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("filters by zone", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
-				await TestFactory.createTable(tracker, restaurant.id, { number: 1, location: { zone: "patio" } });
-				await TestFactory.createTable(tracker, restaurant.id, { number: 2, location: { zone: "indoor" } });
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
+				await TestFactory.createTable(tracker, restaurant.id, {
+					number: 1,
+					location: { zone: "patio" },
+				});
+				await TestFactory.createTable(tracker, restaurant.id, {
+					number: 2,
+					location: { zone: "indoor" },
+				});
 
 				const results = await TableRepository.findByRestaurantIdPaginated(
 					restaurant.id,
 					10,
 					0,
-					{ zone: "patio" }
+					{ zone: "patio" },
 				);
 
 				expect(results.length).toBe(1);
@@ -286,11 +351,22 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("excludes inactive tables", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
-				const active = await TestFactory.createTable(tracker, restaurant.id, { number: 1, isActive: true });
-				await TestFactory.createTable(tracker, restaurant.id, { number: 2, isActive: false });
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
+				const active = await TestFactory.createTable(tracker, restaurant.id, {
+					number: 1,
+					isActive: true,
+				});
+				await TestFactory.createTable(tracker, restaurant.id, {
+					number: 2,
+					isActive: false,
+				});
 
-				const results = await TableRepository.findByRestaurantIdPaginated(restaurant.id, 10, 0);
+				const results = await TableRepository.findByRestaurantIdPaginated(
+					restaurant.id,
+					10,
+					0,
+				);
 
 				expect(results.length).toBe(1);
 				expect(results[0].id).toBe(active.id);
@@ -299,24 +375,33 @@ describe("TableRepository Integration Tests", () => {
 			}
 		});
 
-		test.concurrent("orders tables by number", async () => {
-			const tracker = new TestDataTracker();
-			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
-				await TestFactory.createTable(tracker, restaurant.id, { number: 5 });
-				await TestFactory.createTable(tracker, restaurant.id, { number: 2 });
-				await TestFactory.createTable(tracker, restaurant.id, { number: 8 });
-				await TestFactory.createTable(tracker, restaurant.id, { number: 1 });
+		test.concurrent(
+			"orders tables by number",
+			async () => {
+				const tracker = new TestDataTracker();
+				try {
+					const { restaurant } =
+						await TestFactory.createRestaurantWithOwner(tracker);
+					await TestFactory.createTable(tracker, restaurant.id, { number: 5 });
+					await TestFactory.createTable(tracker, restaurant.id, { number: 2 });
+					await TestFactory.createTable(tracker, restaurant.id, { number: 8 });
+					await TestFactory.createTable(tracker, restaurant.id, { number: 1 });
 
-				const results = await TableRepository.findByRestaurantIdPaginated(restaurant.id, 10, 0);
+					const results = await TableRepository.findByRestaurantIdPaginated(
+						restaurant.id,
+						10,
+						0,
+					);
 
-				for (let i = 1; i < results.length; i++) {
-					expect(results[i].number).toBeGreaterThan(results[i - 1].number);
+					for (let i = 1; i < results.length; i++) {
+						expect(results[i].number).toBeGreaterThan(results[i - 1].number);
+					}
+				} finally {
+					await tracker.cleanup();
 				}
-			} finally {
-				await tracker.cleanup();
-			}
-		}, { timeout: 10000 });
+			},
+			{ timeout: 10000 },
+		);
 	});
 
 	// ============ update ============
@@ -325,7 +410,8 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("updates table fields correctly", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 				const table = await TestFactory.createTable(tracker, restaurant.id, {
 					number: 1,
 					capacity: 4,
@@ -348,7 +434,8 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("updates number correctly", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 				const table = await TestFactory.createTable(tracker, restaurant.id, {
 					number: 1,
 				});
@@ -368,13 +455,17 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("updates status correctly", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 				const table = await TestFactory.createTable(tracker, restaurant.id, {
 					number: 1,
 					status: "available",
 				});
 
-				const updated = await TableRepository.updateStatus(table.id, "occupied");
+				const updated = await TableRepository.updateStatus(
+					table.id,
+					"occupied",
+				);
 
 				expect(updated.status).toBe("occupied");
 				expect(updated.updatedAt).not.toBeNull();
@@ -386,13 +477,19 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("cycles through all statuses", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 				const table = await TestFactory.createTable(tracker, restaurant.id, {
 					number: 1,
 					status: "available",
 				});
 
-				const statuses: Table["status"][] = ["reserved", "occupied", "maintenance", "available"];
+				const statuses: Table["status"][] = [
+					"reserved",
+					"occupied",
+					"maintenance",
+					"available",
+				];
 
 				for (const status of statuses) {
 					const updated = await TableRepository.updateStatus(table.id, status);
@@ -410,7 +507,8 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("deletes table and returns true", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 
 				// Create table without tracking (we're testing delete)
 				const table = await TableRepository.create({
@@ -433,7 +531,9 @@ describe("TableRepository Integration Tests", () => {
 		});
 
 		test.concurrent("returns false when table doesn't exist", async () => {
-			const result = await TableRepository.delete("00000000-0000-0000-0000-000000000000");
+			const result = await TableRepository.delete(
+				"00000000-0000-0000-0000-000000000000",
+			);
 			expect(result).toBe(false);
 		});
 	});
@@ -444,7 +544,8 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("returns correct count", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 				await TestFactory.createTables(tracker, restaurant.id, 3);
 
 				const count = await TableRepository.countByRestaurantId(restaurant.id);
@@ -457,20 +558,30 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("filters count by status", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
-				await TestFactory.createTable(tracker, restaurant.id, { number: 1, status: "available" });
-				await TestFactory.createTable(tracker, restaurant.id, { number: 2, status: "occupied" });
-				await TestFactory.createTable(tracker, restaurant.id, { number: 3, status: "available" });
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
+				await TestFactory.createTable(tracker, restaurant.id, {
+					number: 1,
+					status: "available",
+				});
+				await TestFactory.createTable(tracker, restaurant.id, {
+					number: 2,
+					status: "occupied",
+				});
+				await TestFactory.createTable(tracker, restaurant.id, {
+					number: 3,
+					status: "available",
+				});
 
 				const availableCount = await TableRepository.countByRestaurantId(
 					restaurant.id,
-					{ status: "available" }
+					{ status: "available" },
 				);
 				expect(availableCount).toBe(2);
 
 				const occupiedCount = await TableRepository.countByRestaurantId(
 					restaurant.id,
-					{ status: "occupied" }
+					{ status: "occupied" },
 				);
 				expect(occupiedCount).toBe(1);
 			} finally {
@@ -481,9 +592,16 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("excludes inactive tables from count", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
-				await TestFactory.createTable(tracker, restaurant.id, { number: 1, isActive: true });
-				await TestFactory.createTable(tracker, restaurant.id, { number: 2, isActive: false });
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
+				await TestFactory.createTable(tracker, restaurant.id, {
+					number: 1,
+					isActive: true,
+				});
+				await TestFactory.createTable(tracker, restaurant.id, {
+					number: 2,
+					isActive: false,
+				});
 
 				const count = await TableRepository.countByRestaurantId(restaurant.id);
 				expect(count).toBe(1);
@@ -499,7 +617,8 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("handles large capacity values", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 				const table = await TestFactory.createTable(tracker, restaurant.id, {
 					number: 1,
 					capacity: 100,
@@ -514,7 +633,8 @@ describe("TableRepository Integration Tests", () => {
 		test.concurrent("handles complex location JSON", async () => {
 			const tracker = new TestDataTracker();
 			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+				const { restaurant } =
+					await TestFactory.createRestaurantWithOwner(tracker);
 				const complexLocation = {
 					zone: "outdoor",
 					floor: 1,
@@ -535,16 +655,24 @@ describe("TableRepository Integration Tests", () => {
 			}
 		});
 
-		test.concurrent("returns empty array for restaurant with no tables", async () => {
-			const tracker = new TestDataTracker();
-			try {
-				const { restaurant } = await TestFactory.createRestaurantWithOwner(tracker);
+		test.concurrent(
+			"returns empty array for restaurant with no tables",
+			async () => {
+				const tracker = new TestDataTracker();
+				try {
+					const { restaurant } =
+						await TestFactory.createRestaurantWithOwner(tracker);
 
-				const results = await TableRepository.findByRestaurantIdPaginated(restaurant.id, 10, 0);
-				expect(results).toEqual([]);
-			} finally {
-				await tracker.cleanup();
-			}
-		});
+					const results = await TableRepository.findByRestaurantIdPaginated(
+						restaurant.id,
+						10,
+						0,
+					);
+					expect(results).toEqual([]);
+				} finally {
+					await tracker.cleanup();
+				}
+			},
+		);
 	});
 });

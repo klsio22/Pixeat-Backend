@@ -8,13 +8,13 @@
  * Each test creates its own tracker for isolation while sharing the db connection.
  */
 
-import { afterAll, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
 // Import the ACTUAL repository from infra layer
 import { UserRepository } from "../../../src/modules/users/infra/user.repository";
 
 // Import test helpers
-import { TestFactory, TestDataTracker } from "../helpers/test-factory";
+import { TestDataTracker, TestFactory } from "../helpers/test-factory";
 
 // ============ Tests ============
 
@@ -42,7 +42,9 @@ describe("UserRepository Integration Tests", () => {
 		});
 
 		test.concurrent("returns null when user not found", async () => {
-			const result = await UserRepository.findById("00000000-0000-0000-0000-000000000000");
+			const result = await UserRepository.findById(
+				"00000000-0000-0000-0000-000000000000",
+			);
 			expect(result).toBeNull();
 		});
 	});
@@ -67,7 +69,9 @@ describe("UserRepository Integration Tests", () => {
 		});
 
 		test.concurrent("returns null when Clerk ID not found", async () => {
-			const result = await UserRepository.findByClerkUserId("user_nonexistent123");
+			const result = await UserRepository.findByClerkUserId(
+				"user_nonexistent123",
+			);
 			expect(result).toBeNull();
 		});
 	});
@@ -92,7 +96,9 @@ describe("UserRepository Integration Tests", () => {
 		});
 
 		test.concurrent("returns null when email not found", async () => {
-			const result = await UserRepository.findByEmail("nonexistent@example.com");
+			const result = await UserRepository.findByEmail(
+				"nonexistent@example.com",
+			);
 			expect(result).toBeNull();
 		});
 	});
@@ -196,30 +202,33 @@ describe("UserRepository Integration Tests", () => {
 			await expect(
 				UserRepository.update("00000000-0000-0000-0000-000000000000", {
 					firstName: "Test",
-				})
+				}),
 			).rejects.toThrow("User not found");
 		});
 
-		test.concurrent("preserves existing fields when updating partial data", async () => {
-			const tracker = new TestDataTracker();
-			try {
-				const user = await TestFactory.createUser(tracker, {
-					firstName: "Original",
-					lastName: "User",
-					phone: "+5511999998888",
-				});
+		test.concurrent(
+			"preserves existing fields when updating partial data",
+			async () => {
+				const tracker = new TestDataTracker();
+				try {
+					const user = await TestFactory.createUser(tracker, {
+						firstName: "Original",
+						lastName: "User",
+						phone: "+5511999998888",
+					});
 
-				const updated = await UserRepository.update(user.id, {
-					firstName: "Changed",
-				});
+					const updated = await UserRepository.update(user.id, {
+						firstName: "Changed",
+					});
 
-				expect(updated.firstName).toBe("Changed");
-				expect(updated.lastName).toBe("User");
-				expect(updated.phone).toBe("+5511999998888");
-			} finally {
-				await tracker.cleanup();
-			}
-		});
+					expect(updated.firstName).toBe("Changed");
+					expect(updated.lastName).toBe("User");
+					expect(updated.phone).toBe("+5511999998888");
+				} finally {
+					await tracker.cleanup();
+				}
+			},
+		);
 	});
 
 	// ============ Edge Cases ============

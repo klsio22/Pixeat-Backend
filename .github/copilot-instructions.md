@@ -798,67 +798,365 @@ await clerkClient.organizations.createOrganizationInvitation({ ... });
 
 ## Testing Patterns
 
-### Integration Tests Structure
+### Test Pyramid Strategy
 
-**Location**: `test/{module}/{module}.routes.test.ts`
+```
+                    ╱╲
+                   ╱  ╲
+                  ╱ E2E╲         (~10% of tests)
+                 ╱──────╲        - Real Clerk + DB
+                ╱        ╲       - Slowest (30s+)
+               ╱Integration╲     (~30% of tests)
+              ╱────────────╲     - Real DB, mocked services
+             ╱              ╲    - Medium speed (1-5s)
+            ╱   Unit Tests   ╲   (~60% of tests)
+           ╱──────────────────╲  - All mocked
+          ╱                    ╲ - Fast (<100ms)
+         ╱______________________╲
+```
 
+### Directory Structure
+
+```
+test/
+├── unit/                    # Fast, isolated tests with mocks ✅
+│   ├── {module}/
+│   │   └── {module}.use-cases.test.ts
+├── integration/             # Database integration tests ✅
+│   ├── repositories/
+│   │   └── {module}.repository.test.ts
+│   └── seeders/
+│       └── integration-seeders.ts
+├── helpers/                 # Shared utilities
+│   ├── test-utils.ts        # V2 streamlined utilities (RECOMMENDED)
+│   ├── db-transaction.ts    # Transaction isolation
+│   └── README.md
+└── TEST_STRATEGY.md         # Complete testing documentation
+```
+
+### Core Testing Principles
+
+**CRITICAL**: All tests must be:
+1. ✅ **Simple** - Easy to read and understand at a glance
+2. ✅ **Maintainable** - Use shared helpers, avoid duplication
+3. ✅ **Concise** - Minimize code lines, use utilities and factories
+4. ✅ **Fast** - Unit tests <100ms, integration tests <5s
+5. ✅ **Isolated** - No shared state, each test is independent
+
+### 1. Unit Tests (RECOMMENDED APPROACH)
+
+**Purpose**: Test REAL use cases with mocked dependencies using Bun's `mock.module()`.
+
+**Location**: `test/unit/{module}/{module}.use-cases.test.ts`
+
+**Pattern**:
 ```typescript
-import { beforeEach, describe, expect, test } from "bun:test";
+import { describe, test, expect, beforeEach } from "bun:test";
+import { setupUseCaseTest, f } from "../../helpers/test-utils";
+
+// Setup mocks BEFORE importing use cases
+const t = setupUseCaseTest();
+
+describe("createTableUseCase", () => {
+  beforeEach(() => t.reset());
+
+  test("creates table successfully", async () => {
+    // 1. Create test data with factories
+    const restaurant = f.restaurant();
+    const tableData = { number: 1, capacity: 4 };
+    const createdTable = f.table({ ...tableData, restaurantId: restaurant.id });
+
+    // 2. Setup mock return values
+    t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+    t.mock.table.findByRestaurantAndNumber.mockResolvedValue(null);
+    t.mock.table.create.mockResolvedValue(createdTable);
+
+    // 3. Import REAL use case (uses mocked modules)
+    const { createTableUseCase } = await import(
+      "../../../src/modules/tables/application/create-table.use-case"
+    );
+
+    // 4. Execute use case
+    const result = await createTableUseCase(t.auth.admin(), tableData);
+
+    // 5. Assert results
+    expect(result.number).toBe(tableData.number);
+    expect(result.restaurantId).toBe(restaurant.id);
+    expect(t.mock.table.create.calls.length).toBeGreaterThan(0);
+  });
+
+  test("throws when table number already exists", async () => {
+    const restaurant = f.restaurant();
+    const existingTable = f.table({ number: 5, restaurantId: restaurant.id });
+
+    t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+    t.mock.table.findByRestaurantAndNumber.mockResolvedValue(existingTable);
+
+    const { createTableUseCase } = await import(
+      "../../../src/modules/tables/application/create-table.use-case"
+    );
+
+    await expect(
+      createTableUseCase(t.auth.admin(), { number: 5, capacity: 4 })
+    ).rejects.toThrow(/already exists/i);
+  });
+});
+```
+
+**Key Benefits**:
+- Tests actual production code, not re-implemented logic
+- 70% less verbose than legacy approach
+- Fast execution (<100ms per test)
+- Easy to write with factory functions (`f.restaurant()`, `f.table()`)
+- Clear mock setup: `t.mock.repository.method.mockResolvedValue(value)`
+
+**Available Utilities**:
+- `setupUseCaseTest()` - Sets up mocked dependencies
+- `f.restaurant()`, `f.table()`, `f.reservation()` - Factory functions
+- `t.auth.admin()`, `t.auth.member()` - Auth context helpers
+- `t.mock.*` - Repository and service mocks
+- `t.reset()` - Reset all mocks between tests
+
+### 2. Integration Tests
+
+**Purpose**: Test database operations with real queries but isolated transactions.
+
+**Location**: `test/integration/repositories/{module}.repository.test.ts`
+
+**Pattern**:
+```typescript
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createTransactionManager } from "../../helpers/db-transaction";
+import { TableRepository } from "../../../src/modules/tables/infra/table.repository";
+
+describe("TableRepository - Integration Tests", () => {
+  const txManager = createTransactionManager();
+
+  beforeEach(async () => {
+    await txManager.begin(); // Start transaction
+    // Seed test data if needed
+  });
+
+  afterEach(async () => {
+    await txManager.rollback(); // All changes discarded automatically
+  });
+
+  test("creates and retrieves table", async () => {
+    const db = txManager.getDb();
+
+    // Create table
+    const table = await TableRepository.create({
+      restaurantId: testRestaurantId,
+      number: 1,
+      capacity: 4,
+    });
+
+    // Retrieve table
+    const retrieved = await TableRepository.findById(table.id);
+
+    // Assert
+    expect(retrieved).toBeDefined();
+    expect(retrieved!.number).toBe(1);
+    expect(retrieved!.capacity).toBe(4);
+    
+    // No cleanup needed - transaction rolled back
+  });
+
+  test("update - sets updatedAt timestamp", async () => {
+    const table = await TableRepository.create({
+      restaurantId: testRestaurantId,
+      number: 1,
+      capacity: 4,
+    });
+
+    const updated = await TableRepository.update(table.id, {
+      capacity: 6,
+    });
+
+    expect(updated.capacity).toBe(6);
+    expect(updated.updatedAt).not.toBeNull(); // Must be set by repository
+  });
+});
+```
+
+**Key Features**:
+- Real database queries via Drizzle ORM
+- Automatic transaction rollback (no cleanup needed)
+- Tests actual repository implementation
+- Medium speed (1-5s per test)
+
+### 3. E2E Tests
+
+**Purpose**: Full stack tests against real services.
+
+**Location**: `test/{module}/{module}.routes.test.ts` or `test/e2e/`
+
+**Pattern**:
+```typescript
+import { describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
 import { EntityController } from "../../src/modules/entities/infra/entity.controller";
 import { errorHandler } from "../../src/modules/shared/infra/error-handler.middleware";
 
 describe("Entity Routes", () => {
-  let testApp: any;
-  const CLERK_TEST_TOKEN = process.env.CLERK_TEST_TOKEN || "";
+  const app = new Elysia().use(errorHandler).use(EntityController);
+  const token = process.env.CLERK_TEST_TOKEN || "";
   
-  beforeEach(() => {
-    testApp = new Elysia().use(errorHandler).use(EntityController);
-  });
-  
-  describe("GET /entities", () => {
-    test("should return entities with valid token", async () => {
-      const response = await testApp.handle(
-        new Request("http://localhost/entities", {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${CLERK_TEST_TOKEN}`,
-          },
-        }),
-      );
-      
-      expect(response.status).toBe(200);
-      const data = await response.json();
-      expect(data).toHaveProperty("data");
-      expect(data).toHaveProperty("meta");
-    });
+  test("POST /entities - creates entity", async () => {
+    const response = await app.handle(
+      new Request("http://localhost/entities", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ name: "Test Entity" }),
+      })
+    );
+    
+    expect(response.status).toBe(200);
+    const entity = await response.json();
+    expect(entity.name).toBe("Test Entity");
+    
+    // Cleanup required for E2E tests
+    await EntityRepository.delete(entity.id);
   });
 });
 ```
 
-### Webhook Integration Tests
+**When to Use**:
+- Critical user flows
+- Webhook synchronization
+- Third-party API integration
+- Smoke tests
 
-**Location**: `test/{module}/{module}.webhooks.test.ts`
+### Best Practices
 
-For operations that create/delete via Clerk SDK and wait for webhook sync:
+**1. Test Independence**
+- Each test should be independent
+- Don't rely on execution order
+- Use transactions for DB isolation
+- Clean up created resources in E2E tests
 
+**2. Descriptive Test Names**
 ```typescript
-test("should create entity and sync via webhook", async () => {
-  // 1. Create via use case
-  const entity = await createEntityFromClerkUseCase(authContext, data);
-  
-  // 2. Wait for webhook sync (with retry)
-  let dbEntity = null;
-  for (let i = 0; i < 20; i++) {
-    dbEntity = await getEntityByClerkIdUseCase(entity.clerkId);
-    if (dbEntity) break;
-    await new Promise(r => setTimeout(r, 1000));
-  }
-  
-  // 3. Validate sync
-  expect(dbEntity).not.toBeNull();
-}, { timeout: 30000 });
+// ❌ Bad
+test("test1", async () => {...});
+
+// ✅ Good
+test("throws ValidationError when party size exceeds table capacity", async () => {...});
+```
+
+**3. Arrange-Act-Assert Pattern**
+```typescript
+test("creates reservation with confirmation code", async () => {
+  // Arrange
+  const restaurant = f.restaurant();
+  t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+
+  // Act
+  const result = await createReservationUseCase(t.auth.member(), input);
+
+  // Assert
+  expect(result.confirmationCode).toMatch(/^[A-Z0-9]{8}$/);
+});
+```
+
+**4. Use Test Data Factories**
+```typescript
+import { f } from "../../helpers/test-utils";
+
+// ✅ Use factories with sensible defaults
+const restaurant = f.restaurant();
+const table = f.table({ capacity: 10 });
+const reservation = f.reservation({ partySize: 6 });
+```
+
+**5. Error Testing**
+```typescript
+// ✅ Test specific error types/messages
+test("rejects invalid email format", async () => {
+  await expect(createUser({ email: "invalid" }))
+    .rejects.toThrow("Invalid email format");
+});
+```
+
+### Test Scripts
+
+```bash
+# Run all tests
+bun test
+
+# Unit tests only (fast, recommended for development)
+bun run test:unit
+
+# Integration tests only
+bun run test:integration
+
+# E2E tests only
+bun run test:e2e
+
+# Fast mode (unit + integration, no E2E)
+bun run test:fast
+
+# With coverage
+bun run test:coverage
+```
+
+### Performance Targets
+
+- **Unit tests**: <100ms per test
+- **Integration tests**: 1-5s per test
+- **E2E tests**: 10-60s per test
+- **Total suite**: <5 minutes
+
+### Testing Anti-Patterns (DO NOT DO)
+
+❌ **Code duplication in tests**
+```typescript
+// WRONG - Duplicating setup logic
+test("test 1", async () => {
+  const restaurant = { id: "123", name: "Test" };
+  // ... test
+});
+test("test 2", async () => {
+  const restaurant = { id: "123", name: "Test" };
+  // ... test
+});
+
+// CORRECT - Use factories
+test("test 1", async () => {
+  const restaurant = f.restaurant();
+  // ... test
+});
+```
+
+❌ **Re-implementing use case logic in tests**
+```typescript
+// WRONG - Testing mock logic, not production code
+test("creates reservation", async () => {
+  const result = await mockImplementation(input); // Not real use case
+});
+
+// CORRECT - Testing real use case
+test("creates reservation", async () => {
+  const { createReservationUseCase } = await import("...");
+  const result = await createReservationUseCase(t.auth.member(), input);
+});
+```
+
+❌ **Shared state between tests**
+```typescript
+// WRONG - Global state breaks parallelization
+let sharedRestaurant: any;
+test("test 1", async () => { sharedRestaurant = ...; });
+test("test 2", async () => { /* uses sharedRestaurant */ });
+
+// CORRECT - Isolated state
+test("test 1", async () => {
+  const restaurant = f.restaurant();
+  // ...
+});
 ```
 
 ## Creating New Modules
@@ -888,8 +1186,9 @@ When creating a new module, follow this checklist:
 - [ ] Run migrations: `bun run db:push`
 
 ### 5. Testing
-- [ ] Create route tests in `test/{module}/{module}.routes.test.ts`
-- [ ] Create webhook tests if using Clerk sync
+- [ ] Create unit tests in `test/unit/{module}/{module}.use-cases.test.ts`
+- [ ] Create integration tests in `test/integration/repositories/{module}.repository.test.ts`
+- [ ] Create E2E tests if needed
 
 ## TypeBox Validation Patterns
 
@@ -1260,6 +1559,35 @@ export const EntityController = new Elysia({ prefix: "/entities" })
       },
     }
   );
+```
+
+### Unit Test Template
+
+```typescript
+import { describe, test, expect, beforeEach } from "bun:test";
+import { setupUseCaseTest, f } from "../../helpers/test-utils";
+
+const t = setupUseCaseTest();
+
+describe("createEntityUseCase", () => {
+  beforeEach(() => t.reset());
+
+  test("creates entity successfully", async () => {
+    const restaurant = f.restaurant();
+    const entity = f.entity({ restaurantId: restaurant.id });
+
+    t.mock.restaurant.getActive.mockResolvedValue(restaurant);
+    t.mock.entity.create.mockResolvedValue(entity);
+
+    const { createEntityUseCase } = await import(
+      "../../../src/modules/entities/application/create-entity.use-case"
+    );
+
+    const result = await createEntityUseCase(t.auth.admin(), { name: "Test" });
+
+    expect(result.id).toBe(entity.id);
+  });
+});
 ```
 
 ---

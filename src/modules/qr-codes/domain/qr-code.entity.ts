@@ -11,7 +11,8 @@ import { type Static, t } from "elysia";
  * - takeout: Future use for takeout/pickup orders
  *
  * Business rules:
- * - code must be unique across all QR codes
+ * - code must be unique across all QR codes (8-character human-readable ID)
+ * - code format: alphanumeric uppercase (e.g., "A2B5C7D9", "X1Y2Z3W4")
  * - table type should have tableId defined
  * - comanda type can have optional expiresAt
  * - scanCount tracks analytics for usage patterns
@@ -32,7 +33,10 @@ export const QRCodeEntity = t.Object({
 		}),
 	),
 	code: t.String({
-		description: "Unique QR code identifier (UUID)",
+		minLength: 8,
+		maxLength: 8,
+		description:
+			"Unique human-readable QR code identifier (8 alphanumeric characters, e.g., 'A2B5C7D9')",
 	}),
 	type: t.Union(
 		[t.Literal("table"), t.Literal("comanda"), t.Literal("takeout")],
