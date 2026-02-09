@@ -54,7 +54,7 @@ export const updateOrderUseCase = async (
 
 		const updateData: Partial<Order> = {
 			status: "cancelled",
-			cancelledAt: new Date(),
+			cancelledAt: new Date().toISOString(),
 			notes: data.cancellationReason
 				? `Cancelled: ${data.cancellationReason}`
 				: order.notes,
@@ -93,7 +93,7 @@ export const updateOrderUseCase = async (
 		notes: data.notes ?? order.notes,
 	};
 
-	const now = new Date();
+	const now = new Date().toISOString();
 	switch (data.status) {
 		case "confirmed":
 			updateData.confirmedAt = now;

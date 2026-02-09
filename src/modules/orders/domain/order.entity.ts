@@ -72,16 +72,18 @@ export const OrderEntity = t.Object({
 		}),
 	),
 	confirmedAt: t.Nullable(
-		t.Date({ description: "Order confirmation timestamp" }),
+		t.String({ description: "Order confirmation timestamp" }),
 	),
 	preparingAt: t.Nullable(
-		t.Date({ description: "Preparation start timestamp" }),
+		t.String({ description: "Preparation start timestamp" }),
 	),
-	readyAt: t.Nullable(t.Date({ description: "Order ready timestamp" })),
+	readyAt: t.Nullable(t.String({ description: "Order ready timestamp" })),
 	completedAt: t.Nullable(
-		t.Date({ description: "Order completion timestamp" }),
+		t.String({ description: "Order completion timestamp" }),
 	),
-	cancelledAt: t.Nullable(t.Date({ description: "Cancellation timestamp" })),
+	cancelledAt: t.Nullable(
+		t.String({ description: "Cancellation timestamp" }),
+	),
 	createdAt: t.Date({
 		description: "Record creation timestamp",
 	}),

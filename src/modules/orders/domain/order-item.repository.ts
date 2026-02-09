@@ -28,6 +28,7 @@ export interface IOrderItemRepository {
 	 */
 	createMany(
 		items: Omit<OrderItem, "id" | "createdAt" | "updatedAt">[],
+		tx?: unknown,
 	): Promise<OrderItem[]>;
 
 	/**
