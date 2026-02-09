@@ -5,7 +5,7 @@
  */
 
 import { beforeEach, describe, expect, test } from "bun:test";
-import { f, setupUseCaseTest } from "../../helpers/test-utils";
+import { f, setupUseCaseTest } from "../helpers";
 
 // Setup mocks BEFORE importing use cases
 const t = setupUseCaseTest();
@@ -184,7 +184,7 @@ describe("Order Use Cases", () => {
       });
 
       expect(
-        t.mock.usageTracking.incrementOrdersCount.calls.length,
+        t.mock.usageTrackingRepo.incrementOrderCount.calls.length,
       ).toBeGreaterThan(0);
     });
   });

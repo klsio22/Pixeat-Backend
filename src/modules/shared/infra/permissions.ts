@@ -36,7 +36,7 @@ export const ensureAuthenticated = (
 export const isAdmin = (
 	auth: SessionAuthObject | undefined | null,
 ): boolean => {
-	return auth?.orgRole === "admin";
+	return auth?.orgRole === "admin" || auth?.orgRole === "org:admin";
 };
 
 /**

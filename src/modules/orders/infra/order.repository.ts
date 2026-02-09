@@ -128,7 +128,6 @@ class OrderRepositoryImpl implements IOrderRepository {
 		tx?: TransactionClient,
 	): Promise<Order & { items: OrderItem[] }> {
 		// If a transaction is provided, use it; otherwise create a new transaction
-		const client = tx ?? db;
 
 		if (tx) {
 			// Already in a transaction context, execute directly
@@ -140,9 +139,11 @@ class OrderRepositoryImpl implements IOrderRepository {
 				orderId: createdOrder.id,
 			}));
 
-			// Create order items
-			const createdItems =
-				await orderItemRepository.createMany(itemsWithOrderId, tx);
+			// Create order items within same transaction
+			const createdItems = await orderItemRepository.createMany(
+				itemsWithOrderId,
+				tx,
+			);
 
 			return {
 				...createdOrder,
@@ -160,9 +161,11 @@ class OrderRepositoryImpl implements IOrderRepository {
 				orderId: createdOrder.id,
 			}));
 
-			// Create order items
-			const createdItems =
-				await orderItemRepository.createMany(itemsWithOrderId, txClient);
+			// Create order items within same transaction
+			const createdItems = await orderItemRepository.createMany(
+				itemsWithOrderId,
+				txClient,
+			);
 
 			return {
 				...createdOrder,
@@ -214,7 +217,7 @@ class OrderRepositoryImpl implements IOrderRepository {
 			.where(
 				and(
 					eq(orders.restaurantId, restaurantId),
-					sql`${orders.orderNumber} LIKE ${prefix}%`,
+					sql`${orders.orderNumber} LIKE ${`${prefix}%`}`,
 				),
 			)
 			.orderBy(desc(orders.orderNumber))

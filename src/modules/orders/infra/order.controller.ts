@@ -1,5 +1,6 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
+import { idempotencyPlugin } from "@/modules/shared/infra/idempotency.middleware";
 import {
 	CreateOrderDTO,
 	type CreateOrderInput,
@@ -17,19 +18,26 @@ import { OrderEntity, OrderItemEntity } from "../domain/order.entity";
  * Order Controller
  *
  * PUBLIC ROUTES (no authentication required):
- * - POST /orders - Create new order (QR code self-service)
+ * - POST /orders - Create new order (QR code self-service) [IDEMPOTENT]
  *
  * PROTECTED ROUTES (authentication + permissions required):
  * - GET /orders - List orders with filters and pagination
  * - GET /orders/:id - Get single order with items
  * - PATCH /orders/:id - Update order (status, cancellation)
+ *
+ * Idempotency:
+ * POST /orders is protected via Idempotency-Key header (UUID v4).
+ * Same key within 24h returns cached response instead of duplicate order.
  */
 export const OrderController = new Elysia({ prefix: "/orders" })
+	// Idempotency protection for POST /orders
+	.use(idempotencyPlugin({ ttlHours: 24 }))
+
 	// ============================================================================
 	// PUBLIC ROUTES (No Authentication Required)
 	// ============================================================================
 
-	// Create Order (Public - QR code self-service)
+	// Create Order (Public - QR code self-service) [IDEMPOTENT]
 	.post(
 		"/",
 		async ({ body }) => {
@@ -51,10 +59,8 @@ export const OrderController = new Elysia({ prefix: "/orders" })
 			},
 			detail: {
 				tags: ["Order"],
-
 				summary: "Create new order",
-				description:
-					"Create a new order via QR code self-service. Authentication is optional - guests can order without login.",
+				description: `Create a new order via QR code self-service. Authentication is optional - guests can order without login.`,
 			},
 		},
 	)
