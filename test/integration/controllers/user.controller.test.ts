@@ -1,9 +1,9 @@
 /**
  * User Controller - Integration Tests
  *
- * Testa endpoints do UserController.
- * Nota: Users são gerenciados pelo Clerk via webhooks.
- * Este teste valida apenas endpoints de leitura/atualização.
+ * Tests UserController endpoints.
+ * Note: Users are managed by Clerk via webhooks.
+ * This test validates read/update endpoints only.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -16,7 +16,7 @@ const app = new Elysia().use(errorHandler).use(UserController);
 
 describe("UserController - Integration Tests", () => {
 	describe("GET /users/me - Get Current User", () => {
-		test("deve retornar dados do usuário autenticado", async () => {
+		test("should return authenticated user data", async () => {
 			const response = await app.handle(createAuthRequest("/users/me", "GET"));
 
 			expect(response.status).toBe(200);
@@ -29,7 +29,7 @@ describe("UserController - Integration Tests", () => {
 			expect(user).toHaveProperty("lastName");
 		});
 
-		test.concurrent("deve rejeitar acesso sem autenticação", async () => {
+		test.concurrent("should reject access without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/users/me", {
 					method: "GET",
@@ -41,14 +41,14 @@ describe("UserController - Integration Tests", () => {
 	});
 
 	describe("PATCH /users/me - Update Current User", () => {
-		test("deve atualizar telefone do usuário", async () => {
+		test("should update user phone", async () => {
 			const response = await app.handle(
 				createAuthRequest("/users/me", "PATCH", {
 					phone: "+5511999887766",
 				}),
 			);
 
-			// Pode retornar 200 ou 403 dependendo das permissões
+			// May return 200 or 403 depending on permissions
 			expect([200, 403]).toContain(response.status);
 
 			if (response.status === 200) {
@@ -57,7 +57,7 @@ describe("UserController - Integration Tests", () => {
 			}
 		});
 
-		test.concurrent("deve rejeitar atualização sem autenticação", async () => {
+		test.concurrent("should reject update without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/users/me", {
 					method: "PATCH",

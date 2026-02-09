@@ -1,8 +1,8 @@
 /**
  * QR Code Controller - Integration Tests
  *
- * Testa endpoints do QRCodeController.
- * Dados criados são deletados ao final.
+ * Tests QRCodeController endpoints.
+ * Created data is deleted after each test.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
@@ -45,7 +45,7 @@ afterEach(async () => {
 
 describe("QRCodeController - Integration Tests", () => {
 	describe("POST /qr-codes - Generate QR Code", () => {
-		test("deve gerar QR Code para mesa", async () => {
+		test("should generate QR Code for table", async () => {
 			const tableId = await createTestTable();
 
 			const response = await app.handle(
@@ -66,7 +66,7 @@ describe("QRCodeController - Integration Tests", () => {
 			qrCodes.track(qrCode.id);
 		});
 
-		test.concurrent("deve rejeitar criação sem autenticação", async () => {
+		test.concurrent("should reject creation without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/qr-codes", {
 					method: "POST",
@@ -83,7 +83,7 @@ describe("QRCodeController - Integration Tests", () => {
 	});
 
 	describe("GET /qr-codes - List QR Codes", () => {
-		test("deve listar QR Codes", async () => {
+		test("should list QR Codes", async () => {
 			const response = await app.handle(createAuthRequest("/qr-codes", "GET"));
 
 			expect(response.status).toBe(200);
@@ -94,7 +94,7 @@ describe("QRCodeController - Integration Tests", () => {
 			expect(Array.isArray(result.data)).toBe(true);
 		});
 
-		test.concurrent("deve rejeitar listagem sem autenticação", async () => {
+		test.concurrent("should reject listing without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/qr-codes", {
 					method: "GET",
@@ -106,7 +106,7 @@ describe("QRCodeController - Integration Tests", () => {
 	});
 
 	describe("GET /qr-codes/:id - Get QR Code", () => {
-		test("deve retornar QR Code por ID", async () => {
+		test("should return QR Code by ID", async () => {
 			const tableId = await createTestTable();
 
 			const createResponse = await app.handle(
@@ -128,7 +128,7 @@ describe("QRCodeController - Integration Tests", () => {
 			expect(retrieved.id).toBe(qrCode.id);
 		});
 
-		test.concurrent("deve retornar 404 para QR Code inexistente", async () => {
+		test.concurrent("should return 404 for non-existent QR Code", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(
@@ -140,7 +140,7 @@ describe("QRCodeController - Integration Tests", () => {
 	});
 
 	describe("DELETE /qr-codes/:id - Delete QR Code", () => {
-		test("deve deletar QR Code", async () => {
+		test("should delete QR Code", async () => {
 			const tableId = await createTestTable();
 
 			const createResponse = await app.handle(
@@ -160,7 +160,7 @@ describe("QRCodeController - Integration Tests", () => {
 			qrCodes.untrack(qrCode.id);
 		});
 
-		test.concurrent("deve retornar 404 para QR Code inexistente", async () => {
+		test.concurrent("should return 404 for non-existent QR Code", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(

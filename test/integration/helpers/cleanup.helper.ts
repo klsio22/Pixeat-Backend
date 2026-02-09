@@ -45,7 +45,7 @@ export function createCleanupTracker(repository: Repository) {
 				try {
 					await repository.delete(id);
 				} catch (error) {
-					console.warn(`Cleanup: erro ao deletar ${id}`);
+					console.warn(`Cleanup: failed to delete ${id}`);
 				}
 			}
 		},

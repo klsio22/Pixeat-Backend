@@ -1,9 +1,9 @@
 /**
  * Reservation Controller - Integration Tests
  *
- * Testa endpoints do ReservationController.
- * POST /reservations é unificado: sem auth → público, com auth → staff.
- * Dados criados são deletados ao final.
+ * Tests ReservationController endpoints.
+ * POST /reservations is unified: without auth → public, with auth → staff.
+ * Created data is deleted after each test.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
@@ -45,7 +45,7 @@ async function createTestTable(): Promise<string> {
 	);
 
 	if (response.status !== 200) {
-		throw new Error("Falha ao criar mesa de teste");
+		throw new Error("Failed to create test table");
 	}
 
 	const table = await response.json();
@@ -65,10 +65,10 @@ afterEach(async () => {
 
 describe("ReservationController - Integration Tests", () => {
 	/**
-	 * POST /reservations - Criação pública (sem autenticação)
+	 * POST /reservations - Public creation (no authentication)
 	 */
 	describe("POST /reservations - Create Public Reservation", () => {
-		test("deve criar reserva pública sem autenticação", async () => {
+		test("should create public reservation without authentication", async () => {
 			const tableId = await createTestTable();
 
 			const response = await app.handle(
@@ -81,7 +81,7 @@ describe("ReservationController - Integration Tests", () => {
 						phone: "+5511999999999",
 					},
 					partySize: 2,
-					datetime: futureDate(168), // 7 dias
+					datetime: futureDate(168), // 7 days
 				}),
 			);
 
@@ -95,7 +95,7 @@ describe("ReservationController - Integration Tests", () => {
 			reservations.track(reservation.id);
 		});
 
-		test("deve rejeitar reserva com data passada", async () => {
+		test("should reject reservation with past date", async () => {
 			await createTestTable();
 			const pastDate = new Date();
 			pastDate.setDate(pastDate.getDate() - 1);
@@ -118,10 +118,10 @@ describe("ReservationController - Integration Tests", () => {
 	});
 
 	/**
-	 * POST /reservations - Criação staff (com autenticação)
+	 * POST /reservations - Staff creation (with authentication)
 	 */
 	describe("POST /reservations - Create Staff Reservation", () => {
-		test("deve criar reserva com autenticação", async () => {
+		test("should create reservation with authentication", async () => {
 			const tableId = await createTestTable();
 
 			const response = await app.handle(
@@ -148,10 +148,10 @@ describe("ReservationController - Integration Tests", () => {
 	});
 
 	/**
-	 * GET /reservations - Listagem de reservas (staff only)
+	 * GET /reservations - List reservations (staff only)
 	 */
 	describe("GET /reservations - List Reservations", () => {
-		test("deve listar reservas com paginação", async () => {
+		test("should list reservations with pagination", async () => {
 			const response = await app.handle(
 				createAuthRequest("/reservations", "GET"),
 			);
@@ -164,7 +164,7 @@ describe("ReservationController - Integration Tests", () => {
 			expect(Array.isArray(result.data)).toBe(true);
 		});
 
-		test.concurrent("deve rejeitar listagem sem autenticação", async () => {
+		test.concurrent("should reject listing without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/reservations", {
 					method: "GET",
@@ -176,10 +176,10 @@ describe("ReservationController - Integration Tests", () => {
 	});
 
 	/**
-	 * PATCH /reservations/:id - Atualização de reserva (staff)
+	 * PATCH /reservations/:id - Update reservation (staff)
 	 */
 	describe("PATCH /reservations/:id - Update Reservation Status", () => {
-		test("deve atualizar status da reserva", async () => {
+		test("should update reservation status", async () => {
 			const tableId = await createTestTable();
 
 			const createResponse = await app.handle(
@@ -209,7 +209,7 @@ describe("ReservationController - Integration Tests", () => {
 			expect(updated.status).toBe("confirmed");
 		});
 
-		test.concurrent("deve retornar 404 para reserva inexistente", async () => {
+		test.concurrent("should return 404 for non-existent reservation", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(
@@ -223,10 +223,10 @@ describe("ReservationController - Integration Tests", () => {
 	});
 
 	/**
-	 * DELETE /reservations/:id - Exclusão de reserva (staff only)
+	 * DELETE /reservations/:id - Delete reservation (staff only)
 	 */
 	describe("DELETE /reservations/:id - Delete Reservation", () => {
-		test("deve deletar reserva com sucesso", async () => {
+		test("should delete reservation successfully", async () => {
 			const tableId = await createTestTable();
 
 			const createResponse = await app.handle(
@@ -252,7 +252,7 @@ describe("ReservationController - Integration Tests", () => {
 			reservations.untrack(reservation.id);
 		});
 
-		test.concurrent("deve retornar 404 para reserva inexistente", async () => {
+		test.concurrent("should return 404 for non-existent reservation", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(

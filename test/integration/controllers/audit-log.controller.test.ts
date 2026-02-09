@@ -1,9 +1,9 @@
 /**
  * Audit Log Controller - Integration Tests
  *
- * Testa endpoints do AuditLogController.
- * Audit logs são criados automaticamente pelo sistema.
- * Testa apenas endpoints de leitura.
+ * Tests AuditLogController endpoints.
+ * Audit logs are created automatically by the system.
+ * Tests read-only endpoints.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -16,7 +16,7 @@ const app = new Elysia().use(errorHandler).use(AuditLogController);
 
 describe("AuditLogController - Integration Tests", () => {
 	describe("GET /audit-logs - List Audit Logs", () => {
-		test("deve listar logs de auditoria com paginação", async () => {
+		test("should list audit logs with pagination", async () => {
 			const response = await app.handle(
 				createAuthRequest("/audit-logs", "GET"),
 			);
@@ -29,7 +29,7 @@ describe("AuditLogController - Integration Tests", () => {
 			expect(Array.isArray(result.data)).toBe(true);
 		});
 
-		test("deve filtrar logs por entity", async () => {
+		test("should filter logs by entity", async () => {
 			const response = await app.handle(
 				createAuthRequest("/audit-logs?entityType=table", "GET"),
 			);
@@ -37,13 +37,13 @@ describe("AuditLogController - Integration Tests", () => {
 			expect(response.status).toBe(200);
 			const result = await response.json();
 
-			// Todos os logs retornados devem ser da entidade "table"
+			// All returned logs should be of entity "table"
 			for (const log of result.data) {
 				expect(log.entityType).toBe("table");
 			}
 		});
 
-		test("deve filtrar logs por action", async () => {
+		test("should filter logs by action", async () => {
 			const response = await app.handle(
 				createAuthRequest("/audit-logs?action=create", "GET"),
 			);
@@ -51,13 +51,13 @@ describe("AuditLogController - Integration Tests", () => {
 			expect(response.status).toBe(200);
 			const result = await response.json();
 
-			// Todos os logs retornados devem ter action "create"
+			// All returned logs should have action "create"
 			for (const log of result.data) {
 				expect(log.action).toBe("create");
 			}
 		});
 
-		test.concurrent("deve rejeitar listagem sem autenticação", async () => {
+		test.concurrent("should reject listing without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/audit-logs", {
 					method: "GET",
@@ -69,7 +69,7 @@ describe("AuditLogController - Integration Tests", () => {
 	});
 
 	describe("GET /audit-logs/:id - Get Audit Log By ID", () => {
-		test.concurrent("deve retornar 404 para log inexistente", async () => {
+		test.concurrent("should return 404 for non-existent log", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(
@@ -79,7 +79,7 @@ describe("AuditLogController - Integration Tests", () => {
 			expect(response.status).toBe(404);
 		});
 
-		test.concurrent("deve rejeitar acesso sem autenticação", async () => {
+		test.concurrent("should reject access without authentication", async () => {
 			const validUuid = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(

@@ -1,9 +1,9 @@
 /**
  * Table Controller - Integration Tests
  *
- * Testa todos os endpoints do TableController com dados reais.
- * Usa JWT token de usuário com restaurante ativo da env.
- * Todos os dados criados são deletados ao final de cada test.
+ * Tests all TableController endpoints with real data.
+ * Uses JWT token from a user with an active restaurant from env.
+ * All created data is deleted after each test.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
@@ -25,11 +25,11 @@ afterEach(() => tables.cleanup());
 
 describe("TableController - Integration Tests", () => {
 	/**
-	 * POST /tables - Criação de mesa
+	 * POST /tables - Create table
 	 */
 	describe("POST /tables - Create Table", () => {
-		// Testes que criam recursos: sequenciais para evitar race conditions no cleanup
-		test("deve criar uma mesa com sucesso", async () => {
+		// Tests that create resources: sequential to avoid race conditions during cleanup
+		test("should create a table successfully", async () => {
 			const randomNumber = generateTableNumber();
 			const tableData = {
 				number: randomNumber,
@@ -50,7 +50,7 @@ describe("TableController - Integration Tests", () => {
 
 			const table = await response.json();
 
-			// Validações
+			// Assertions
 			expect(table).toHaveProperty("id");
 			expect(table.number).toBe(tableData.number);
 			expect(table.capacity).toBe(tableData.capacity);
@@ -59,11 +59,11 @@ describe("TableController - Integration Tests", () => {
 			expect(table).toHaveProperty("restaurantId");
 			expect(table).toHaveProperty("createdAt");
 
-			// Salva ID para cleanup
+			// Save ID for cleanup
 			tables.track(table.id);
 		});
 
-		test("deve criar mesa com campos mínimos (apenas number e capacity)", async () => {
+		test("should create table with minimal fields (only number and capacity)", async () => {
 			const randomNumber = generateTableNumber();
 			const tableData = {
 				number: randomNumber,
@@ -80,19 +80,19 @@ describe("TableController - Integration Tests", () => {
 
 			expect(table.number).toBe(tableData.number);
 			expect(table.capacity).toBe(tableData.capacity);
-			expect(table.status).toBe("available"); // Status padrão
+			expect(table.status).toBe("available"); // Default status
 
 			tables.track(table.id);
 		});
 
-		test("deve rejeitar criação de mesa com número duplicado", async () => {
+		test("should reject table creation with duplicate number", async () => {
 			const randomNumber = generateTableNumber();
 			const tableData = {
 				number: randomNumber,
 				capacity: 4,
 			};
 
-			// Cria primeira mesa
+			// Create first table
 			const firstResponse = await app.handle(
 				createAuthRequest("/tables", "POST", tableData),
 			);
@@ -100,7 +100,7 @@ describe("TableController - Integration Tests", () => {
 			const firstTable = await firstResponse.json();
 			tables.track(firstTable.id);
 
-			// Tenta criar mesa com mesmo número
+			// Try to create table with same number
 			const secondResponse = await app.handle(
 				createAuthRequest("/tables", "POST", tableData),
 			);
@@ -110,8 +110,8 @@ describe("TableController - Integration Tests", () => {
 			expect(error.message).toMatch(/already exists|já existe/i);
 		});
 
-		// ✅ Concurrent: apenas validação, não toca banco
-		test.concurrent("deve rejeitar criação com número inválido (< 1)", async () => {
+		// ✅ Concurrent: validation only, no database writes
+		test.concurrent("should reject creation with invalid number (< 1)", async () => {
 			const tableData = {
 				number: 0,
 				capacity: 4,
@@ -124,8 +124,8 @@ describe("TableController - Integration Tests", () => {
 			expect(response.status).toBe(400);
 		});
 
-		// ✅ Concurrent: apenas validação, não toca banco
-		test.concurrent("deve rejeitar criação com capacidade inválida (< 1)", async () => {
+		// ✅ Concurrent: validation only, no database writes
+		test.concurrent("should reject creation with invalid capacity (< 1)", async () => {
 			const tableData = {
 				number: generateTableNumber(),
 				capacity: 0,
@@ -138,8 +138,8 @@ describe("TableController - Integration Tests", () => {
 			expect(response.status).toBe(400);
 		});
 
-		// ✅ Concurrent: apenas validação, não toca banco
-		test.concurrent("deve rejeitar criação sem autenticação", async () => {
+		// ✅ Concurrent: validation only, no database writes
+		test.concurrent("should reject creation without authentication", async () => {
 			const tableData = {
 				number: generateTableNumber(),
 				capacity: 4,
@@ -160,12 +160,12 @@ describe("TableController - Integration Tests", () => {
 	});
 
 	/**
-	 * GET /tables - Listagem de mesas (com paginação e filtros)
+	 * GET /tables - List tables (with pagination and filters)
 	 */
 	describe("GET /tables - List Tables", () => {
-		// ⚠️ Sequencial: cria múltiplas mesas e depois lista (pode conflitar com outros testes)
-		test("deve listar mesas com paginação padrão", async () => {
-			// Cria algumas mesas para testar
+		// ⚠️ Sequential: creates multiple tables then lists (may conflict with other tests)
+		test("should list tables with default pagination", async () => {
+			// Create some tables for testing
 			const baseNumber = generateTableNumber();
 			const testTables = [
 				{ number: baseNumber, capacity: 2 },
@@ -181,7 +181,7 @@ describe("TableController - Integration Tests", () => {
 				tables.track(table.id);
 			}
 
-			// Lista mesas
+			// List tables
 			const response = await app.handle(createAuthRequest("/tables", "GET"));
 
 			expect(response.status).toBe(200);
@@ -198,9 +198,9 @@ describe("TableController - Integration Tests", () => {
 			expect(result.meta).toHaveProperty("totalPages");
 		});
 
-		// ⚠️ Sequencial: cria múltiplas mesas e depois lista (pode conflitar)
-		test("deve respeitar paginação (limit e page)", async () => {
-			// Cria 5 mesas
+		// ⚠️ Sequential: creates multiple tables then lists (may conflict)
+		test("should respect pagination (limit and page)", async () => {
+			// Create 5 tables
 			const baseNumber = generateTableNumber();
 			for (let i = 0; i < 5; i++) {
 				const response = await app.handle(
@@ -210,7 +210,7 @@ describe("TableController - Integration Tests", () => {
 				tables.track(table.id);
 			}
 
-			// Busca primeira página (limit=2)
+			// Fetch first page (limit=2)
 			const response = await app.handle(
 				createAuthRequest("/tables?page=1&limit=2", "GET"),
 			);
@@ -224,9 +224,9 @@ describe("TableController - Integration Tests", () => {
 			expect(result.meta.limit).toBe(2);
 		});
 
-		// ⚠️ Sequencial: cria mesas e depois filtra (pode ver mesas de outros testes)
-		test("deve filtrar mesas por status", async () => {
-			// Cria mesas com diferentes status
+		// ⚠️ Sequential: creates tables then filters (may see tables from other tests)
+		test("should filter tables by status", async () => {
+			// Create tables with different statuses
 			const baseNumber = generateTableNumber();
 			const response1 = await app.handle(
 				createAuthRequest("/tables", "POST", {
@@ -248,7 +248,7 @@ describe("TableController - Integration Tests", () => {
 			const table2 = await response2.json();
 			tables.track(table2.id);
 
-			// Filtra por status "occupied"
+			// Filter by status "occupied"
 			const response = await app.handle(
 				createAuthRequest("/tables?status=occupied", "GET"),
 			);
@@ -257,16 +257,16 @@ describe("TableController - Integration Tests", () => {
 
 			const result = await response.json();
 
-			// Todas as mesas retornadas devem ter status "occupied"
+			// All returned tables should have status "occupied"
 			expect(result.data.length).toBeGreaterThanOrEqual(1);
 			for (const table of result.data) {
 				expect(table.status).toBe("occupied");
 			}
 		});
 
-		// ⚠️ Sequencial: cria mesas e depois filtra (pode ver mesas de outros testes)
-		test("deve filtrar mesas por zona", async () => {
-			// Cria mesas em diferentes zonas
+		// ⚠️ Sequential: creates tables then filters (may see tables from other tests)
+		test("should filter tables by zone", async () => {
+			// Create tables in different zones
 			const baseNumber = generateTableNumber();
 			const response1 = await app.handle(
 				createAuthRequest("/tables", "POST", {
@@ -288,7 +288,7 @@ describe("TableController - Integration Tests", () => {
 			const table2 = await response2.json();
 			tables.track(table2.id);
 
-			// Filtra por zona "terrace"
+			// Filter by zone "terrace"
 			const response = await app.handle(
 				createAuthRequest("/tables?zone=terrace", "GET"),
 			);
@@ -297,15 +297,15 @@ describe("TableController - Integration Tests", () => {
 
 			const result = await response.json();
 
-			// Todas as mesas retornadas devem ter zona "terrace"
+			// All returned tables should have zone "terrace"
 			expect(result.data.length).toBeGreaterThanOrEqual(1);
 			for (const table of result.data) {
 				expect(table.location?.zone).toBe("terrace");
 			}
 		});
 
-		// ✅ Concurrent: apenas validação, não toca banco
-		test.concurrent("deve rejeitar listagem sem autenticação", async () => {
+		// ✅ Concurrent: validation only, no database writes
+		test.concurrent("should reject listing without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/tables", {
 					method: "GET",
@@ -317,11 +317,11 @@ describe("TableController - Integration Tests", () => {
 	});
 
 	/**
-	 * GET /tables/:id - Buscar mesa por ID
+	 * GET /tables/:id - Get table by ID
 	 */
 	describe("GET /tables/:id - Get Table By ID", () => {
-		test("deve retornar mesa existente por ID", async () => {
-			// Cria uma mesa
+		test("should return existing table by ID", async () => {
+			// Create a table
 			const tableNumber = generateTableNumber();
 			const createResponse = await app.handle(
 				createAuthRequest("/tables", "POST", {
@@ -332,7 +332,7 @@ describe("TableController - Integration Tests", () => {
 			const createdTable = await createResponse.json();
 			tables.track(createdTable.id);
 
-			// Busca mesa por ID
+			// Get table by ID
 			const response = await app.handle(
 				createAuthRequest(`/tables/${createdTable.id}`, "GET"),
 			);
@@ -346,8 +346,8 @@ describe("TableController - Integration Tests", () => {
 			expect(table.capacity).toBe(4);
 		});
 
-		// ✅ Concurrent: apenas consulta com UUID fake, não toca banco
-		test.concurrent("deve retornar 404 para mesa inexistente", async () => {
+		// ✅ Concurrent: query with fake UUID, no database writes
+		test.concurrent("should return 404 for non-existent table", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(
@@ -357,8 +357,8 @@ describe("TableController - Integration Tests", () => {
 			expect(response.status).toBe(404);
 		});
 
-		// ✅ Concurrent: apenas validação, não toca banco
-		test.concurrent("deve rejeitar busca com ID inválido (não-UUID)", async () => {
+		// ✅ Concurrent: validation only, no database writes
+		test.concurrent("should reject search with invalid ID (non-UUID)", async () => {
 			const response = await app.handle(
 				createAuthRequest("/tables/invalid-id", "GET"),
 			);
@@ -366,9 +366,9 @@ describe("TableController - Integration Tests", () => {
 			expect(response.status).toBe(400);
 		});
 
-		// ✅ Concurrent: apenas validação, não toca banco
-		test.concurrent("deve rejeitar busca sem autenticação", async () => {
-			// Precisa ser um UUID válido para passar a validação do formato
+		// ✅ Concurrent: validation only, no database writes
+		test.concurrent("should reject search without authentication", async () => {
+			// Must be a valid UUID to pass format validation
 			const validUuid = "00000000-0000-0000-0000-000000000000";
 			const response = await app.handle(
 				new Request(`http://localhost/tables/${validUuid}`, {
@@ -381,11 +381,11 @@ describe("TableController - Integration Tests", () => {
 	});
 
 	/**
-	 * PATCH /tables/:id - Atualização de mesa
+	 * PATCH /tables/:id - Update table
 	 */
 	describe("PATCH /tables/:id - Update Table", () => {
-		test("deve atualizar número da mesa", async () => {
-			// Cria uma mesa
+		test("should update table number", async () => {
+			// Create a table
 			const initialNumber = generateTableNumber();
 			const createResponse = await app.handle(
 				createAuthRequest("/tables", "POST", {
@@ -396,7 +396,7 @@ describe("TableController - Integration Tests", () => {
 			const createdTable = await createResponse.json();
 			tables.track(createdTable.id);
 
-			// Atualiza número
+			// Update number
 			const newNumber = generateTableNumber();
 			const updateResponse = await app.handle(
 				createAuthRequest(`/tables/${createdTable.id}`, "PATCH", {
@@ -409,11 +409,11 @@ describe("TableController - Integration Tests", () => {
 			const updatedTable = await updateResponse.json();
 
 			expect(updatedTable.number).toBe(newNumber);
-			expect(updatedTable.capacity).toBe(4); // Não mudou
+			expect(updatedTable.capacity).toBe(4); // Unchanged
 		});
 
-		test("deve atualizar capacidade da mesa", async () => {
-			// Cria uma mesa
+		test("should update table capacity", async () => {
+			// Create a table
 			const createResponse = await app.handle(
 				createAuthRequest("/tables", "POST", {
 					number: generateTableNumber(),
@@ -428,7 +428,7 @@ describe("TableController - Integration Tests", () => {
 				tables.track(createdTable.id);
 			}
 
-			// Atualiza capacidade
+			// Update capacity
 			const updateResponse = await app.handle(
 				createAuthRequest(`/tables/${createdTable.id}`, "PATCH", {
 					capacity: 8,
@@ -442,8 +442,8 @@ describe("TableController - Integration Tests", () => {
 			expect(updatedTable.capacity).toBe(8);
 		});
 
-		test("deve atualizar status da mesa", async () => {
-			// Cria uma mesa
+		test("should update table status", async () => {
+			// Create a table
 			const createResponse = await app.handle(
 				createAuthRequest("/tables", "POST", {
 					number: generateTableNumber(),
@@ -454,7 +454,7 @@ describe("TableController - Integration Tests", () => {
 			const createdTable = await createResponse.json();
 			tables.track(createdTable.id);
 
-			// Atualiza status para ocupada
+			// Update status to occupied
 			const updateResponse = await app.handle(
 				createAuthRequest(`/tables/${createdTable.id}`, "PATCH", {
 					status: "occupied",
@@ -468,8 +468,8 @@ describe("TableController - Integration Tests", () => {
 			expect(updatedTable.status).toBe("occupied");
 		});
 
-		test("deve atualizar localização da mesa", async () => {
-			// Cria uma mesa
+		test("should update table location", async () => {
+			// Create a table
 			const createResponse = await app.handle(
 				createAuthRequest("/tables", "POST", {
 					number: generateTableNumber(),
@@ -482,7 +482,7 @@ describe("TableController - Integration Tests", () => {
 			const createdTable = await createResponse.json();
 			tables.track(createdTable.id);
 
-			// Atualiza localização
+			// Update location
 			const updateResponse = await app.handle(
 				createAuthRequest(`/tables/${createdTable.id}`, "PATCH", {
 					location: {
@@ -502,8 +502,8 @@ describe("TableController - Integration Tests", () => {
 			expect(updatedTable.location.floor).toBe(2);
 		});
 
-		test("deve atualizar múltiplos campos simultaneamente", async () => {
-			// Cria uma mesa
+		test("should update multiple fields simultaneously", async () => {
+			// Create a table
 			const initialNumber = generateTableNumber();
 			const createResponse = await app.handle(
 				createAuthRequest("/tables", "POST", {
@@ -515,7 +515,7 @@ describe("TableController - Integration Tests", () => {
 			const createdTable = await createResponse.json();
 			tables.track(createdTable.id);
 
-			// Atualiza múltiplos campos
+			// Update multiple fields
 			const newNumber = generateTableNumber();
 			const updateResponse = await app.handle(
 				createAuthRequest(`/tables/${createdTable.id}`, "PATCH", {
@@ -524,7 +524,7 @@ describe("TableController - Integration Tests", () => {
 					status: "maintenance",
 					location: {
 						zone: "outdoor",
-						notes: "Próxima à janela",
+						notes: "Near the window",
 					},
 				}),
 			);
@@ -537,11 +537,11 @@ describe("TableController - Integration Tests", () => {
 			expect(updatedTable.capacity).toBe(6);
 			expect(updatedTable.status).toBe("maintenance");
 			expect(updatedTable.location.zone).toBe("outdoor");
-			expect(updatedTable.location.notes).toBe("Próxima à janela");
+			expect(updatedTable.location.notes).toBe("Near the window");
 		});
 
-		test("deve rejeitar atualização com número duplicado", async () => {
-			// Cria duas mesas
+		test("should reject update with duplicate number", async () => {
+			// Create two tables
 			const number1 = generateTableNumber();
 			const number2 = generateTableNumber();
 			
@@ -563,7 +563,7 @@ describe("TableController - Integration Tests", () => {
 			const table2 = await response2.json();
 			tables.track(table2.id);
 
-			// Tenta atualizar table2 com número da table1
+			// Try to update table2 with table1's number
 			const updateResponse = await app.handle(
 				createAuthRequest(`/tables/${table2.id}`, "PATCH", {
 					number: number1,
@@ -575,8 +575,8 @@ describe("TableController - Integration Tests", () => {
 			expect(error.message).toMatch(/already exists|já existe/i);
 		});
 
-		// ✅ Concurrent: apenas consulta com UUID fake, não toca banco
-		test.concurrent("deve retornar 404 para atualização de mesa inexistente", async () => {
+		// ✅ Concurrent: query with fake UUID, no database writes
+		test.concurrent("should return 404 for update of non-existent table", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(
@@ -588,9 +588,9 @@ describe("TableController - Integration Tests", () => {
 			expect(response.status).toBe(404);
 		});
 
-		// ✅ Concurrent: apenas validação, não toca banco
-		test.concurrent("deve rejeitar atualização sem autenticação", async () => {
-			// Precisa ser um UUID válido para passar a validação do formato
+		// ✅ Concurrent: validation only, no database writes
+		test.concurrent("should reject update without authentication", async () => {
+			// Must be a valid UUID to pass format validation
 			const validUuid = "00000000-0000-0000-0000-000000000000";
 			const response = await app.handle(
 				new Request(`http://localhost/tables/${validUuid}`, {
@@ -607,11 +607,11 @@ describe("TableController - Integration Tests", () => {
 	});
 
 	/**
-	 * DELETE /tables/:id - Exclusão de mesa
+	 * DELETE /tables/:id - Delete table
 	 */
 	describe("DELETE /tables/:id - Delete Table", () => {
-		test("deve deletar mesa com sucesso", async () => {
-			// Cria uma mesa
+		test("should delete table successfully", async () => {
+			// Create a table
 			const createResponse = await app.handle(
 				createAuthRequest("/tables", "POST", {
 					number: generateTableNumber(),
@@ -620,7 +620,7 @@ describe("TableController - Integration Tests", () => {
 			);
 			const createdTable = await createResponse.json();
 
-			// Deleta mesa
+			// Delete table
 			const deleteResponse = await app.handle(
 				createAuthRequest(`/tables/${createdTable.id}`, "DELETE"),
 			);
@@ -630,19 +630,19 @@ describe("TableController - Integration Tests", () => {
 			const result = await deleteResponse.json();
 			expect(result.message).toMatch(/deleted|excluída/i);
 
-			// Verifica que mesa não existe mais
+			// Verify table no longer exists
 			const getResponse = await app.handle(
 				createAuthRequest(`/tables/${createdTable.id}`, "GET"),
 			);
 
 			expect(getResponse.status).toBe(404);
 
-			// Remove do array de cleanup (já foi deletada)
+			// Remove from cleanup array (already deleted)
 			tables.untrack(createdTable.id);
 		});
 
-		// ✅ Concurrent: apenas consulta com UUID fake, não toca banco
-		test.concurrent("deve retornar 404 ao tentar deletar mesa inexistente", async () => {
+		// ✅ Concurrent: query with fake UUID, no database writes
+		test.concurrent("should return 404 when trying to delete non-existent table", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(
@@ -652,8 +652,8 @@ describe("TableController - Integration Tests", () => {
 			expect(response.status).toBe(404);
 		});
 
-		// ✅ Concurrent: apenas validação, não toca banco
-		test.concurrent("deve rejeitar deleção com ID inválido", async () => {
+		// ✅ Concurrent: validation only, no database writes
+		test.concurrent("should reject deletion with invalid ID", async () => {
 			const response = await app.handle(
 				createAuthRequest("/tables/invalid-id", "DELETE"),
 			);
@@ -661,9 +661,9 @@ describe("TableController - Integration Tests", () => {
 			expect(response.status).toBe(400);
 		});
 
-		// ✅ Concurrent: apenas validação, não toca banco
-		test.concurrent("deve rejeitar deleção sem autenticação", async () => {
-			// Precisa ser um UUID válido para passar a validação do formato
+		// ✅ Concurrent: validation only, no database writes
+		test.concurrent("should reject deletion without authentication", async () => {
+			// Must be a valid UUID to pass format validation
 			const validUuid = "00000000-0000-0000-0000-000000000000";
 			const response = await app.handle(
 				new Request(`http://localhost/tables/${validUuid}`, {

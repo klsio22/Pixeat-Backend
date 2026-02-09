@@ -1,9 +1,9 @@
 /**
  * Menu Category Controller - Integration Tests
  *
- * Testa todos os endpoints do MenuCategoryController com dados reais.
- * Usa JWT token de usuário com restaurante ativo da env.
- * Todos os dados criados são deletados ao final de cada test.
+ * Tests all MenuCategoryController endpoints with real data.
+ * Uses JWT token from a user with an active restaurant from env.
+ * All created data is deleted after each test.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
@@ -17,22 +17,22 @@ import {
 	generateCategoryName,
 } from "../helpers";
 
-// Configuração da aplicação para testes
+// App configuration for tests
 const app = new Elysia().use(errorHandler).use(MenuCategoryController);
 
-// Cleanup tracker para categorias
+// Cleanup tracker for categories
 const categories = createCleanupTracker(MenuCategoryRepository);
 
-// Variável para armazenar o restaurantId do usuário de teste
+// Variable to store the test user's restaurantId
 let testRestaurantId: string | null = null;
 
 /**
- * Helper para obter o restaurantId do usuário de teste
+ * Helper to get the test user's restaurantId
  */
 async function getTestRestaurantId(): Promise<string> {
 	if (testRestaurantId) return testRestaurantId;
 
-	// Cria uma categoria temporária para pegar o restaurantId
+	// Create a temporary category to get the restaurantId
 	const response = await app.handle(
 		createAuthRequest("/menu-categories", "POST", {
 			name: generateCategoryName(),
@@ -40,7 +40,7 @@ async function getTestRestaurantId(): Promise<string> {
 	);
 
 	if (response.status !== 200) {
-		throw new Error("Falha ao obter restaurantId de teste");
+		throw new Error("Failed to get test restaurantId");
 	}
 
 	const category = await response.json();
@@ -51,19 +51,19 @@ async function getTestRestaurantId(): Promise<string> {
 }
 
 /**
- * Cleanup: Remove todas as categorias criadas durante os testes
+ * Cleanup: Removes all categories created during tests
  */
 afterEach(() => categories.cleanup());
 
 describe("MenuCategoryController - Integration Tests", () => {
 	/**
-	 * POST /menu-categories - Criação de categoria
+	 * POST /menu-categories - Create category
 	 */
 	describe("POST /menu-categories - Create Category", () => {
-		test("deve criar uma categoria com sucesso", async () => {
+		test("should create a category successfully", async () => {
 			const categoryData = {
 				name: generateCategoryName(),
-				description: "Categoria de teste",
+				description: "Test category",
 				displayOrder: 1,
 			};
 
@@ -86,7 +86,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			categories.track(category.id);
 		});
 
-		test("deve criar categoria com campos mínimos (apenas name)", async () => {
+		test("should create category with minimal fields (only name)", async () => {
 			const categoryData = {
 				name: generateCategoryName(),
 			};
@@ -106,10 +106,10 @@ describe("MenuCategoryController - Integration Tests", () => {
 			categories.track(category.id);
 		});
 
-		test("deve rejeitar criação de categoria com nome duplicado", async () => {
+		test("should reject category creation with duplicate name", async () => {
 			const categoryName = generateCategoryName();
 
-			// Cria primeira categoria
+			// Create first category
 			const firstResponse = await app.handle(
 				createAuthRequest("/menu-categories", "POST", {
 					name: categoryName,
@@ -119,7 +119,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			const firstCategory = await firstResponse.json();
 			categories.track(firstCategory.id);
 
-			// Tenta criar categoria com mesmo nome
+			// Try to create category with same name
 			const secondResponse = await app.handle(
 				createAuthRequest("/menu-categories", "POST", {
 					name: categoryName,
@@ -131,17 +131,17 @@ describe("MenuCategoryController - Integration Tests", () => {
 			expect(error.message).toMatch(/already exists|já existe/i);
 		});
 
-		test.concurrent("deve rejeitar criação com nome muito curto", async () => {
+		test.concurrent("should reject creation with name too short", async () => {
 			const response = await app.handle(
 				createAuthRequest("/menu-categories", "POST", {
-					name: "A", // Apenas 1 caractere
+					name: "A", // Only 1 character
 				}),
 			);
 
 			expect(response.status).toBe(400);
 		});
 
-		test.concurrent("deve rejeitar criação sem autenticação", async () => {
+		test.concurrent("should reject creation without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/menu-categories", {
 					method: "POST",
@@ -159,11 +159,11 @@ describe("MenuCategoryController - Integration Tests", () => {
 	});
 
 	/**
-	 * GET /menu-categories - Listagem de categorias (staff)
+	 * GET /menu-categories - List categories (staff)
 	 */
 	describe("GET /menu-categories - List Categories (Staff)", () => {
-		test("deve listar categorias com paginação padrão", async () => {
-			// Cria algumas categorias para testar
+		test("should list categories with default pagination", async () => {
+			// Create some categories for testing
 			for (let i = 0; i < 3; i++) {
 				const response = await app.handle(
 					createAuthRequest("/menu-categories", "POST", {
@@ -174,7 +174,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 				categories.track(category.id);
 			}
 
-			// Lista categorias
+			// List categories
 			const response = await app.handle(
 				createAuthRequest("/menu-categories", "GET"),
 			);
@@ -189,8 +189,8 @@ describe("MenuCategoryController - Integration Tests", () => {
 			expect(result.data.length).toBeGreaterThanOrEqual(3);
 		});
 
-		test("deve filtrar categorias por isActive", async () => {
-			// Cria categoria inativa
+		test("should filter categories by isActive", async () => {
+			// Create inactive category
 			const response = await app.handle(
 				createAuthRequest("/menu-categories", "POST", {
 					name: generateCategoryName(),
@@ -199,14 +199,14 @@ describe("MenuCategoryController - Integration Tests", () => {
 			const category = await response.json();
 			categories.track(category.id);
 
-			// Desativa categoria
+			// Deactivate category
 			await app.handle(
 				createAuthRequest(`/menu-categories/${category.id}`, "PATCH", {
 					isActive: false,
 				}),
 			);
 
-			// Filtra por ativas
+			// Filter by active
 			const activeResponse = await app.handle(
 				createAuthRequest("/menu-categories?isActive=true", "GET"),
 			);
@@ -214,13 +214,13 @@ describe("MenuCategoryController - Integration Tests", () => {
 			expect(activeResponse.status).toBe(200);
 			const activeResult = await activeResponse.json();
 
-			// Todas devem estar ativas
+			// All should be active
 			for (const cat of activeResult.data) {
 				expect(cat.isActive).toBe(true);
 			}
 		});
 
-		test.concurrent("deve rejeitar listagem sem autenticação", async () => {
+		test.concurrent("should reject listing without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/menu-categories", {
 					method: "GET",
@@ -232,13 +232,13 @@ describe("MenuCategoryController - Integration Tests", () => {
 	});
 
 	/**
-	 * GET /restaurants/:restaurantId/menu-categories - Listagem pública
+	 * GET /restaurants/:restaurantId/menu-categories - Public listing
 	 */
 	describe("GET /restaurants/:restaurantId/menu-categories - List Categories (Public)", () => {
-		test("deve listar categorias públicas sem autenticação", async () => {
+		test("should list public categories without authentication", async () => {
 			const restaurantId = await getTestRestaurantId();
 
-			// Cria categoria ativa
+			// Create active category
 			const createResponse = await app.handle(
 				createAuthRequest("/menu-categories", "POST", {
 					name: generateCategoryName(),
@@ -247,7 +247,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			const category = await createResponse.json();
 			categories.track(category.id);
 
-			// Lista como público (sem auth)
+			// List as public (no auth)
 			const response = await app.handle(
 				new Request(
 					`http://localhost/restaurants/${restaurantId}/menu-categories`,
@@ -268,11 +268,11 @@ describe("MenuCategoryController - Integration Tests", () => {
 	});
 
 	/**
-	 * GET /menu-categories/:id - Buscar categoria por ID (staff)
+	 * GET /menu-categories/:id - Get category by ID (staff)
 	 */
 	describe("GET /menu-categories/:id - Get Category By ID (Staff)", () => {
-		test("deve retornar categoria existente por ID", async () => {
-			// Cria uma categoria
+		test("should return existing category by ID", async () => {
+			// Create a category
 			const categoryName = generateCategoryName();
 			const createResponse = await app.handle(
 				createAuthRequest("/menu-categories", "POST", {
@@ -282,7 +282,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			const createdCategory = await createResponse.json();
 			categories.track(createdCategory.id);
 
-			// Busca categoria por ID
+			// Get category by ID
 			const response = await app.handle(
 				createAuthRequest(`/menu-categories/${createdCategory.id}`, "GET"),
 			);
@@ -296,7 +296,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 		});
 
 		test.concurrent(
-			"deve retornar 404 para categoria inexistente",
+			"should return 404 for non-existent category",
 			async () => {
 				const fakeId = "00000000-0000-0000-0000-000000000000";
 
@@ -308,7 +308,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			},
 		);
 
-		test.concurrent("deve rejeitar busca sem autenticação", async () => {
+		test.concurrent("should reject search without authentication", async () => {
 			const validUuid = "00000000-0000-0000-0000-000000000000";
 			const response = await app.handle(
 				new Request(`http://localhost/menu-categories/${validUuid}`, {
@@ -321,14 +321,14 @@ describe("MenuCategoryController - Integration Tests", () => {
 	});
 
 	/**
-	 * GET /menu-categories/:id - Buscar categoria por ID (staff)
-	 * Nota: A rota pública GET /menu-categories/:id existe no controller mas
-	 * é interceptada pelo .group("/menu-categories") protegido.
-	 * Portanto, testar com autenticação.
+	 * GET /menu-categories/:id - Get category by ID (staff)
+	 * Note: The public GET /menu-categories/:id route exists in the controller but
+	 * is intercepted by the protected .group("/menu-categories").
+	 * Therefore, test with authentication.
 	 */
 	describe("GET /menu-categories/:id - Get Category By ID", () => {
-		test("deve retornar categoria por ID com autenticação", async () => {
-			// Cria uma categoria
+		test("should return category by ID with authentication", async () => {
+			// Create a category
 			const createResponse = await app.handle(
 				createAuthRequest("/menu-categories", "POST", {
 					name: generateCategoryName(),
@@ -350,11 +350,11 @@ describe("MenuCategoryController - Integration Tests", () => {
 	});
 
 	/**
-	 * PATCH /menu-categories/:id - Atualização de categoria
+	 * PATCH /menu-categories/:id - Update category
 	 */
 	describe("PATCH /menu-categories/:id - Update Category", () => {
-		test("deve atualizar nome da categoria", async () => {
-			// Cria uma categoria
+		test("should update category name", async () => {
+			// Create a category
 			const createResponse = await app.handle(
 				createAuthRequest("/menu-categories", "POST", {
 					name: generateCategoryName(),
@@ -363,7 +363,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			const createdCategory = await createResponse.json();
 			categories.track(createdCategory.id);
 
-			// Atualiza nome
+			// Update name
 			const newName = generateCategoryName();
 			const updateResponse = await app.handle(
 				createAuthRequest(`/menu-categories/${createdCategory.id}`, "PATCH", {
@@ -378,8 +378,8 @@ describe("MenuCategoryController - Integration Tests", () => {
 			expect(updatedCategory.name).toBe(newName);
 		});
 
-		test("deve atualizar displayOrder", async () => {
-			// Cria uma categoria
+		test("should update displayOrder", async () => {
+			// Create a category
 			const createResponse = await app.handle(
 				createAuthRequest("/menu-categories", "POST", {
 					name: generateCategoryName(),
@@ -389,7 +389,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			const createdCategory = await createResponse.json();
 			categories.track(createdCategory.id);
 
-			// Atualiza displayOrder
+			// Update displayOrder
 			const updateResponse = await app.handle(
 				createAuthRequest(`/menu-categories/${createdCategory.id}`, "PATCH", {
 					displayOrder: 5,
@@ -403,8 +403,8 @@ describe("MenuCategoryController - Integration Tests", () => {
 			expect(updatedCategory.displayOrder).toBe(5);
 		});
 
-		test("deve atualizar isActive", async () => {
-			// Cria uma categoria
+		test("should update isActive", async () => {
+			// Create a category
 			const createResponse = await app.handle(
 				createAuthRequest("/menu-categories", "POST", {
 					name: generateCategoryName(),
@@ -413,7 +413,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			const createdCategory = await createResponse.json();
 			categories.track(createdCategory.id);
 
-			// Desativa categoria
+			// Deactivate category
 			const updateResponse = await app.handle(
 				createAuthRequest(`/menu-categories/${createdCategory.id}`, "PATCH", {
 					isActive: false,
@@ -427,8 +427,8 @@ describe("MenuCategoryController - Integration Tests", () => {
 			expect(updatedCategory.isActive).toBe(false);
 		});
 
-		test("deve rejeitar atualização com nome duplicado", async () => {
-			// Cria duas categorias
+		test("should reject update with duplicate name", async () => {
+			// Create two categories
 			const name1 = generateCategoryName();
 			const name2 = generateCategoryName();
 
@@ -448,7 +448,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			const category2 = await response2.json();
 			categories.track(category2.id);
 
-			// Tenta atualizar category2 com nome da category1
+			// Try to update category2 with category1's name
 			const updateResponse = await app.handle(
 				createAuthRequest(`/menu-categories/${category2.id}`, "PATCH", {
 					name: name1,
@@ -459,7 +459,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 		});
 
 		test.concurrent(
-			"deve retornar 404 para atualização de categoria inexistente",
+			"should return 404 for update of non-existent category",
 			async () => {
 				const fakeId = "00000000-0000-0000-0000-000000000000";
 
@@ -473,7 +473,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			},
 		);
 
-		test.concurrent("deve rejeitar atualização sem autenticação", async () => {
+		test.concurrent("should reject update without authentication", async () => {
 			const validUuid = "00000000-0000-0000-0000-000000000000";
 			const response = await app.handle(
 				new Request(`http://localhost/menu-categories/${validUuid}`, {
@@ -490,11 +490,11 @@ describe("MenuCategoryController - Integration Tests", () => {
 	});
 
 	/**
-	 * DELETE /menu-categories/:id - Exclusão de categoria
+	 * DELETE /menu-categories/:id - Delete category
 	 */
 	describe("DELETE /menu-categories/:id - Delete Category", () => {
-		test("deve deletar categoria com sucesso", async () => {
-			// Cria uma categoria
+		test("should delete category successfully", async () => {
+			// Create a category
 			const createResponse = await app.handle(
 				createAuthRequest("/menu-categories", "POST", {
 					name: generateCategoryName(),
@@ -502,7 +502,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			);
 			const createdCategory = await createResponse.json();
 
-			// Deleta categoria
+			// Delete category
 			const deleteResponse = await app.handle(
 				createAuthRequest(`/menu-categories/${createdCategory.id}`, "DELETE"),
 			);
@@ -512,19 +512,19 @@ describe("MenuCategoryController - Integration Tests", () => {
 			const result = await deleteResponse.json();
 			expect(result.message).toMatch(/deleted|excluída/i);
 
-			// Verifica que categoria não existe mais
+			// Verify category no longer exists
 			const getResponse = await app.handle(
 				createAuthRequest(`/menu-categories/${createdCategory.id}`, "GET"),
 			);
 
 			expect(getResponse.status).toBe(404);
 
-			// Remove do array de cleanup (já foi deletada)
+			// Remove from cleanup array (already deleted)
 			categories.untrack(createdCategory.id);
 		});
 
 		test.concurrent(
-			"deve retornar 404 ao tentar deletar categoria inexistente",
+			"should return 404 when trying to delete non-existent category",
 			async () => {
 				const fakeId = "00000000-0000-0000-0000-000000000000";
 
@@ -536,7 +536,7 @@ describe("MenuCategoryController - Integration Tests", () => {
 			},
 		);
 
-		test.concurrent("deve rejeitar deleção sem autenticação", async () => {
+		test.concurrent("should reject deletion without authentication", async () => {
 			const validUuid = "00000000-0000-0000-0000-000000000000";
 			const response = await app.handle(
 				new Request(`http://localhost/menu-categories/${validUuid}`, {

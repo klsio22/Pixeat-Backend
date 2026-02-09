@@ -1,9 +1,9 @@
 /**
  * Restaurant Controller - Integration Tests
  *
- * Testa endpoints do RestaurantController.
- * Nota: Restaurants são gerenciados pelo Clerk (Organizations).
- * Testa principalmente leitura e atualização de campos app-specific.
+ * Tests RestaurantController endpoints.
+ * Note: Restaurants are managed by Clerk (Organizations).
+ * Mainly tests reading and updating app-specific fields.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -16,7 +16,7 @@ const app = new Elysia().use(errorHandler).use(RestaurantController);
 
 describe("RestaurantController - Integration Tests", () => {
 	describe("GET /restaurants/me - Get Current Restaurant", () => {
-		test("deve retornar dados do restaurante ativo", async () => {
+		test("should return active restaurant data", async () => {
 			const response = await app.handle(
 				createAuthRequest("/restaurants/me", "GET"),
 			);
@@ -30,7 +30,7 @@ describe("RestaurantController - Integration Tests", () => {
 			expect(restaurant).toHaveProperty("slug");
 		});
 
-		test.concurrent("deve rejeitar acesso sem autenticação", async () => {
+		test.concurrent("should reject access without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/restaurants/me", {
 					method: "GET",
@@ -42,7 +42,7 @@ describe("RestaurantController - Integration Tests", () => {
 	});
 
 	describe("PATCH /restaurants/me - Update Current Restaurant", () => {
-		test("deve atualizar dados do restaurante", async () => {
+		test("should update restaurant data", async () => {
 			const response = await app.handle(
 				createAuthRequest("/restaurants/me", "PATCH", {
 					appFields: {
@@ -51,7 +51,7 @@ describe("RestaurantController - Integration Tests", () => {
 				}),
 			);
 
-			// Pode retornar 200 ou 403 dependendo das permissões (admin only)
+			// May return 200 or 403 depending on permissions (admin only)
 			expect([200, 403]).toContain(response.status);
 
 			if (response.status === 200) {
@@ -60,7 +60,7 @@ describe("RestaurantController - Integration Tests", () => {
 			}
 		});
 
-		test.concurrent("deve rejeitar atualização sem autenticação", async () => {
+		test.concurrent("should reject update without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/restaurants/me", {
 					method: "PATCH",

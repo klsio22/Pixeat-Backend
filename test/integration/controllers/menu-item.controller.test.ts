@@ -1,9 +1,9 @@
 /**
  * Menu Item Controller - Integration Tests
  *
- * Testa endpoints do MenuItemController.
- * Usa JWT token de usuário com restaurante ativo da env.
- * Todos os dados criados são deletados ao final.
+ * Tests MenuItemController endpoints.
+ * Uses JWT token from a user with an active restaurant from env.
+ * All created data is deleted after each test.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
@@ -29,7 +29,7 @@ const items = createCleanupTracker(MenuItemRepository);
 const categories = createCleanupTracker(MenuCategoryRepository);
 
 /**
- * Helper para criar uma categoria de teste
+ * Helper to create a test category
  */
 async function createTestCategory(): Promise<string> {
 	const response = await app.handle(
@@ -39,7 +39,7 @@ async function createTestCategory(): Promise<string> {
 	);
 
 	if (response.status !== 200) {
-		throw new Error("Falha ao criar categoria de teste");
+		throw new Error("Failed to create test category");
 	}
 
 	const category = await response.json();
@@ -54,10 +54,10 @@ afterEach(async () => {
 
 describe("MenuItemController - Integration Tests", () => {
 	describe("POST /menu-items - Create Item", () => {
-		test("deve criar um item com sucesso", async () => {
+		test("should create an item successfully", async () => {
 			const itemData = {
 				name: generateItemName(),
-				description: "Item de teste",
+				description: "Test item",
 				price: 25.5,
 			};
 
@@ -76,7 +76,7 @@ describe("MenuItemController - Integration Tests", () => {
 			items.track(item.id);
 		});
 
-		test("deve criar item com categoria", async () => {
+		test("should create item with category", async () => {
 			const categoryId = await createTestCategory();
 
 			const response = await app.handle(
@@ -94,7 +94,7 @@ describe("MenuItemController - Integration Tests", () => {
 			items.track(item.id);
 		});
 
-		test.concurrent("deve rejeitar criação sem autenticação", async () => {
+		test.concurrent("should reject creation without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/menu-items", {
 					method: "POST",
@@ -111,8 +111,8 @@ describe("MenuItemController - Integration Tests", () => {
 	});
 
 	describe("GET /menu-items - List Items (Staff)", () => {
-		test("deve listar items com paginação", async () => {
-			// Cria alguns items
+		test("should list items with pagination", async () => {
+			// Create some items
 			for (let i = 0; i < 3; i++) {
 				const response = await app.handle(
 					createAuthRequest("/menu-items", "POST", {
@@ -136,7 +136,7 @@ describe("MenuItemController - Integration Tests", () => {
 			expect(result.data.length).toBeGreaterThanOrEqual(3);
 		});
 
-		test.concurrent("deve rejeitar listagem sem autenticação", async () => {
+		test.concurrent("should reject listing without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/menu-items", {
 					method: "GET",
@@ -148,7 +148,7 @@ describe("MenuItemController - Integration Tests", () => {
 	});
 
 	describe("PATCH /menu-items/:id - Update Item", () => {
-		test("deve atualizar preço do item", async () => {
+		test("should update item price", async () => {
 			const createResponse = await app.handle(
 				createAuthRequest("/menu-items", "POST", {
 					name: generateItemName(),
@@ -170,7 +170,7 @@ describe("MenuItemController - Integration Tests", () => {
 			expect(updated.priceInCents).toBe(3000);
 		});
 
-		test("deve atualizar isAvailable", async () => {
+		test("should update isAvailable", async () => {
 			const createResponse = await app.handle(
 				createAuthRequest("/menu-items", "POST", {
 					name: generateItemName(),
@@ -192,7 +192,7 @@ describe("MenuItemController - Integration Tests", () => {
 			expect(updated.isAvailable).toBe(false);
 		});
 
-		test.concurrent("deve retornar 404 para item inexistente", async () => {
+		test.concurrent("should return 404 for non-existent item", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(
@@ -206,7 +206,7 @@ describe("MenuItemController - Integration Tests", () => {
 	});
 
 	describe("DELETE /menu-items/:id - Delete Item", () => {
-		test("deve deletar item com sucesso", async () => {
+		test("should delete item successfully", async () => {
 			const createResponse = await app.handle(
 				createAuthRequest("/menu-items", "POST", {
 					name: generateItemName(),
@@ -224,7 +224,7 @@ describe("MenuItemController - Integration Tests", () => {
 			items.untrack(item.id);
 		});
 
-		test.concurrent("deve retornar 404 para item inexistente", async () => {
+		test.concurrent("should return 404 for non-existent item", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(

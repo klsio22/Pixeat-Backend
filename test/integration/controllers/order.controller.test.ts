@@ -1,10 +1,10 @@
 /**
  * Order Controller - Integration Tests
  *
- * Testa endpoints do OrderController.
- * POST /orders é público (self-service via QR code) e suporta idempotência.
- * GET/PATCH /orders são protegidos (staff only).
- * Dados criados são deletados ao final.
+ * Tests OrderController endpoints.
+ * POST /orders is public (self-service via QR code) and supports idempotency.
+ * GET/PATCH /orders are protected (staff only).
+ * Created data is deleted after each test.
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
@@ -53,7 +53,7 @@ async function createTestMenuItem(): Promise<string> {
 
 	if (response.status !== 200) {
 		const err = await response.json();
-		throw new Error(`Falha ao criar item de teste: ${err.message}`);
+		throw new Error(`Failed to create test menu item: ${err.message}`);
 	}
 
 	const item = await response.json();
@@ -71,7 +71,7 @@ async function createTestTable(): Promise<string> {
 
 	if (response.status !== 200) {
 		const err = await response.json();
-		throw new Error(`Falha ao criar mesa de teste: ${err.message}`);
+		throw new Error(`Failed to create test table: ${err.message}`);
 	}
 
 	const table = await response.json();
@@ -92,10 +92,10 @@ afterEach(async () => {
 
 describe("OrderController - Integration Tests", () => {
 	/**
-	 * POST /orders - Criação de pedido (público, self-service via QR code)
+	 * POST /orders - Order creation (public, self-service via QR code)
 	 */
 	describe("POST /orders - Create Order (Public)", () => {
-		test("deve criar pedido com sucesso", async () => {
+		test("should create an order successfully", async () => {
 			const menuItemId = await createTestMenuItem();
 			const tableId = await createTestTable();
 			const restaurantId = testRestaurantId!;
@@ -125,7 +125,7 @@ describe("OrderController - Integration Tests", () => {
 			orders.track(order.id);
 		});
 
-		test("deve rejeitar pedido sem items", async () => {
+		test("should reject order without items", async () => {
 			const restaurantId = await getTestRestaurantId();
 
 			const response = await app.handle(
@@ -138,7 +138,7 @@ describe("OrderController - Integration Tests", () => {
 			expect(response.status).toBe(400);
 		});
 
-		test("deve rejeitar pedido sem restaurantId", async () => {
+		test("should reject order without restaurantId", async () => {
 			const response = await app.handle(
 				createPublicRequest("/orders", "POST", {
 					items: [
@@ -155,10 +155,10 @@ describe("OrderController - Integration Tests", () => {
 	});
 
 	/**
-	 * POST /orders - Idempotência
+	 * POST /orders - Idempotency
 	 */
 	describe("POST /orders - Idempotency", () => {
-		test("deve retornar mesma resposta para Idempotency-Key duplicado", async () => {
+		test("should return same response for duplicate Idempotency-Key", async () => {
 			const menuItemId = await createTestMenuItem();
 			const tableId = await createTestTable();
 			const restaurantId = testRestaurantId!;
@@ -170,7 +170,7 @@ describe("OrderController - Integration Tests", () => {
 				items: [{ menuItemId, quantity: 1 }],
 			};
 
-			// Primeiro request
+			// First request
 			const firstResponse = await app.handle(
 				new Request("http://localhost/orders", {
 					method: "POST",
@@ -186,7 +186,7 @@ describe("OrderController - Integration Tests", () => {
 			const firstOrder = await firstResponse.json();
 			orders.track(firstOrder.id);
 
-			// Segundo request com mesma key — deve retornar resposta cacheada
+			// Second request with same key — should return cached response
 			const secondResponse = await app.handle(
 				new Request("http://localhost/orders", {
 					method: "POST",
@@ -201,12 +201,12 @@ describe("OrderController - Integration Tests", () => {
 			expect(secondResponse.status).toBe(200);
 			const secondOrder = await secondResponse.json();
 
-			// Mesmo pedido, sem duplicação
+			// Same order, no duplication
 			expect(secondOrder.id).toBe(firstOrder.id);
 			expect(secondOrder.orderNumber).toBe(firstOrder.orderNumber);
 		});
 
-		test("deve rejeitar Idempotency-Key inválido (não UUID v4)", async () => {
+		test("should reject invalid Idempotency-Key (not UUID v4)", async () => {
 			const restaurantId = await getTestRestaurantId();
 
 			const response = await app.handle(
@@ -233,10 +233,10 @@ describe("OrderController - Integration Tests", () => {
 	});
 
 	/**
-	 * GET /orders - Listagem de pedidos (staff only)
+	 * GET /orders - List orders (staff only)
 	 */
 	describe("GET /orders - List Orders", () => {
-		test("deve listar pedidos com paginação", async () => {
+		test("should list orders with pagination", async () => {
 			const response = await app.handle(createAuthRequest("/orders", "GET"));
 
 			expect(response.status).toBe(200);
@@ -247,7 +247,7 @@ describe("OrderController - Integration Tests", () => {
 			expect(Array.isArray(result.data)).toBe(true);
 		});
 
-		test.concurrent("deve rejeitar listagem sem autenticação", async () => {
+		test.concurrent("should reject listing without authentication", async () => {
 			const response = await app.handle(
 				new Request("http://localhost/orders", {
 					method: "GET",
@@ -259,10 +259,10 @@ describe("OrderController - Integration Tests", () => {
 	});
 
 	/**
-	 * GET /orders/:id - Buscar pedido por ID (staff only)
+	 * GET /orders/:id - Get order by ID (staff only)
 	 */
 	describe("GET /orders/:id - Get Order", () => {
-		test("deve retornar pedido por ID", async () => {
+		test("should return order by ID", async () => {
 			const menuItemId = await createTestMenuItem();
 			const tableId = await createTestTable();
 			const restaurantId = testRestaurantId!;
@@ -287,7 +287,7 @@ describe("OrderController - Integration Tests", () => {
 			expect(retrieved.id).toBe(order.id);
 		});
 
-		test.concurrent("deve retornar 404 para pedido inexistente", async () => {
+		test.concurrent("should return 404 for non-existent order", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(
@@ -299,10 +299,10 @@ describe("OrderController - Integration Tests", () => {
 	});
 
 	/**
-	 * PATCH /orders/:id - Atualização de status (staff only)
+	 * PATCH /orders/:id - Status update (staff only)
 	 */
 	describe("PATCH /orders/:id - Update Order Status", () => {
-		test("deve atualizar status do pedido", async () => {
+		test("should update order status", async () => {
 			const menuItemId = await createTestMenuItem();
 			const tableId = await createTestTable();
 			const restaurantId = testRestaurantId!;
@@ -329,7 +329,7 @@ describe("OrderController - Integration Tests", () => {
 			expect(updated.status).toBe("confirmed");
 		});
 
-		test.concurrent("deve retornar 404 para pedido inexistente", async () => {
+		test.concurrent("should return 404 for non-existent order", async () => {
 			const fakeId = "00000000-0000-0000-0000-000000000000";
 
 			const response = await app.handle(
