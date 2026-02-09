@@ -1,6 +1,6 @@
 # Integration Tests
 
-Integration tests verify that our database operations work correctly with real PostgreSQL queries, while maintaining test isolation through cleanup after each test.
+Integration tests verify that database operations work correctly with real PostgreSQL queries using transaction-based isolation.
 
 ## Overview
 
@@ -9,85 +9,67 @@ Unlike unit tests that mock repositories, integration tests:
 - Use a **real database connection**
 - Execute **actual SQL queries** via Drizzle ORM
 - Use the **actual repository implementations** from the infra layer
-- Maintain **isolation through cleanup** (tracked entities deleted after each test)
+- Maintain **isolation through transactions** (automatic rollback after each test)
 - Mock **external services only** (Clerk, etc.)
 
-## Two Testing Approaches
+## Pattern: Using `runInTestTransaction()`
 
-### ✅ Recommended: Using Actual Repositories (Simplified)
-
-This approach uses the **actual infra layer repositories** directly, making tests simpler and more realistic:
+**CRITICAL**: All integration tests must use `runInTestTransaction()` for automatic isolation and cleanup.
 
 ```typescript
-import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
+import { runInTestTransaction } from "../../helpers/db-transaction";
 import { TableRepository } from "@/modules/tables/infra/table.repository";
-import { closeTestConnection, getTestDb, TestDataTracker } from "../../helpers/db-transaction";
+import { tables, restaurants, users } from "@/db/schemas";
 
 describe("TableRepository Integration Tests", () => {
-  const tracker = new TestDataTracker();
-
-  beforeEach(() => {
-    tracker.reset();
-  });
-
-  afterEach(async () => {
-    await tracker.cleanup(getTestDb());
-  });
-
-  afterAll(async () => {
-    await closeTestConnection();
-  });
-
   test("creates and finds table", async () => {
-    // Use the ACTUAL repository - no duplication!
-    const table = await TableRepository.create({
-      restaurantId: restaurant.id,
-      number: 1,
-      capacity: 4,
-      status: "available",
-      location: null,
-      isActive: true,
-    });
-    tracker.track("tables", table.id);
+    await runInTestTransaction(async (txDb) => {
+      // 1. Create test data in transaction
+      const [user] = await txDb.insert(users).values({
+        clerkUserId: `user_test_${Date.now()}`,
+        firstName: "Test",
+        lastName: "Owner",
+        email: `owner-${Date.now()}@example.com`,
+      }).returning();
 
-    const found = await TableRepository.findById(table.id);
-    expect(found).not.toBeNull();
-    expect(found!.number).toBe(1);
+      const [restaurant] = await txDb.insert(restaurants).values({
+        clerkOrgId: `org_test_${Date.now()}`,
+        ownerId: user.id,
+        name: "Test Restaurant",
+        slug: `test-${Date.now()}`,
+        email: `restaurant-${Date.now()}@example.com`,
+      }).returning();
+
+      // 2. Use the ACTUAL repository (not duplicate Drizzle code!)
+      const table = await TableRepository.create({
+        restaurantId: restaurant.id,
+        number: 1,
+        capacity: 4,
+        status: "available",
+        location: null,
+        isActive: true,
+      });
+
+      // 3. Test the result
+      const found = await TableRepository.findById(table.id);
+      expect(found).not.toBeNull();
+      expect(found!.number).toBe(1);
+      expect(found!.capacity).toBe(4);
+      
+      // 4. Auto-rollback happens - no cleanup needed!
+    });
   });
 });
 ```
 
-**Benefits:**
-- Tests the actual code paths (real repository implementations)
-- No duplication of Drizzle queries
-- Simpler test code
-- More realistic coverage
+**Why This Approach:**
 
-### Alternative: Raw Drizzle Queries
-
-For repositories that don't have `create` methods (like `UserRepository`), seed data directly:
-
-```typescript
-import { users } from "@/db/schemas/users";
-import { UserRepository } from "@/modules/users/infra/user.repository";
-
-test("finds user by email", async () => {
-  // Seed using raw insert (UserRepository has no create method)
-  const db = getTestDb();
-  const [seeded] = await db.insert(users).values({
-    clerkUserId: "user_test123",
-    firstName: "Test",
-    lastName: "User",
-    email: "test@example.com",
-  }).returning();
-  tracker.track("users", seeded.id);
-
-  // Test using ACTUAL repository
-  const found = await UserRepository.findByEmail("test@example.com");
-  expect(found).not.toBeNull();
-  expect(found!.id).toBe(seeded.id);
-});
-```
+- ✅ **Zero data persistence** - Transaction automatically rolls back
+- ✅ **No cleanup code** - No need for `afterEach` cleanup
+- ✅ **Fast** - No cleanup overhead, test runs isolated
+- ✅ **Reliable** - Rollback guaranteed even if test crashes
+- ✅ **Simple** - Minimal boilerplate, clear intent
 
 ## Directory Structure
 
@@ -95,15 +77,13 @@ test("finds user by email", async () => {
 test/integration/
 ├── README.md                                    # This file
 ├── repositories/
-│   ├── user.repository.integration.test.ts     # ✅ Simplified approach
-│   ├── table.repository.integration.test.ts    # ✅ Simplified approach
-│   ├── restaurant.repository.test.ts           # Legacy approach
+│   ├── user.repository.integration.test.ts     # ✅ Using runInTestTransaction()
+│   ├── table.repository.integration.test.ts    # ✅ Using runInTestTransaction()
+│   ├── restaurant.repository.test.ts
 │   ├── reservation.repository.test.ts
-│   ├── menu-category.repository.test.ts
-│   ├── order.repository.test.ts
 │   └── ...
 └── seeders/
-    └── integration-seeders.ts                   # Reusable test data seeders
+    └── integration-seeders.ts                   # Reusable test data factories
 ```
 
 ## Running Integration Tests
@@ -111,9 +91,6 @@ test/integration/
 ```bash
 # Run all integration tests
 bun run test:integration
-
-# Run repository integration tests only
-bun run test:integration:repos
 
 # Run a specific test file
 bun test test/integration/repositories/table.repository.integration.test.ts
@@ -126,77 +103,335 @@ bun test test/integration --verbose
 
 1. **Database URL**: Set `DATABASE_URL` environment variable
 2. **Test Database**: Use a dedicated test database (not production!)
-3. **Schema**: Ensure migrations are applied to the test database
+3. **Schema**: Ensure migrations are applied to test database
 
 ```bash
 # Example .env.test
 DATABASE_URL="postgresql://user:password@localhost:5432/pixeat_test"
 ```
 
-## Test Isolation with TestDataTracker
-
-The `TestDataTracker` utility tracks created entities and cleans them up after each test:
-
-```typescript
-import { TestDataTracker, getTestDb, closeTestConnection } from "../../helpers/db-transaction";
-
-describe("My Repository Tests", () => {
-  const tracker = new TestDataTracker();
-
-  beforeEach(() => {
-    tracker.reset(); // Clear tracking for new test
-  });
-
-  afterEach(async () => {
-    await tracker.cleanup(getTestDb()); // Delete tracked entities
-  });
-
-  afterAll(async () => {
-    await closeTestConnection(); // Close DB connection
-  });
-
-  test("creates entity", async () => {
-    const entity = await MyRepository.create({ ... });
-    tracker.track("table_name", entity.id); // Track for cleanup
-    
-    // ... assertions
-  });
-});
-```
-
-**Important:** Track entities in the order they can be deleted (child before parent for foreign keys).
-
 ## Writing Tests: Step by Step
 
-### 1. Setup Dependencies
+### 1. Create Test Setup Function
 
-Most entities have dependencies. Create them in order:
+Factor out common setup to avoid repetition:
 
 ```typescript
-const createTestSetup = async (tracker: TestDataTracker) => {
-  const db = getTestDb();
-  
-  // 1. Create user (no dependencies)
-  const [user] = await db.insert(users).values({
+import { users, restaurants, tables } from "@/db/schemas";
+
+async function createTestSetup(txDb: any) {
+  // Create user
+  const [user] = await txDb.insert(users).values({
     clerkUserId: `user_${Date.now()}`,
     firstName: "Test",
     lastName: "Owner",
     email: `owner-${Date.now()}@example.com`,
   }).returning();
-  tracker.track("users", user.id);
 
-  // 2. Create restaurant (depends on user)
-  const [restaurant] = await db.insert(restaurants).values({
+  // Create restaurant
+  const [restaurant] = await txDb.insert(restaurants).values({
     clerkOrgId: `org_${Date.now()}`,
     ownerId: user.id,
     name: "Test Restaurant",
     slug: `test-${Date.now()}`,
-    email: `restaurant-${Date.now()}@example.com`,
+    email: `rest-${Date.now()}@example.com`,
   }).returning();
-  tracker.track("restaurants", restaurant.id);
 
   return { user, restaurant };
-};
+}
+
+// Use in tests
+test("example test", async () => {
+  await runInTestTransaction(async (txDb) => {
+    const { user, restaurant } = await createTestSetup(txDb);
+    // ... rest of test
+  });
+});
+```
+
+### 2. Test CRUD Operations
+
+```typescript
+describe("TableRepository", () => {
+  test("creates table with correct fields", async () => {
+    await runInTestTransaction(async (txDb) => {
+      const { restaurant } = await createTestSetup(txDb);
+
+      const table = await TableRepository.create({
+        restaurantId: restaurant.id,
+        number: 1,
+        capacity: 4,
+        status: "available",
+        location: null,
+        isActive: true,
+      });
+
+      expect(table.id).toBeDefined();
+      expect(table.number).toBe(1);
+      expect(table.capacity).toBe(4);
+      expect(table.restaurantId).toBe(restaurant.id);
+    });
+  });
+
+  test("returns null when table not found", async () => {
+    await runInTestTransaction(async () => {
+      const found = await TableRepository.findById("00000000-0000-0000-0000-000000000000");
+      expect(found).toBeNull();
+    });
+  });
+});
+```
+
+### 3. Test Updates
+
+```typescript
+test("updates table and sets updatedAt", async () => {
+  await runInTestTransaction(async (txDb) => {
+    const { restaurant } = await createTestSetup(txDb);
+
+    // Create table
+    const original = await TableRepository.create({
+      restaurantId: restaurant.id,
+      number: 1,
+      capacity: 4,
+      status: "available",
+      location: null,
+      isActive: true,
+    });
+
+    // Update
+    const updated = await TableRepository.update(original.id, {
+      capacity: 8,
+      status: "reserved",
+    });
+
+    expect(updated.capacity).toBe(8);
+    expect(updated.status).toBe("reserved");
+    expect(updated.updatedAt).not.toBeNull();
+    expect(updated.updatedAt).toBeGreaterThan(original.createdAt);
+  });
+});
+```
+
+### 4. Test Deletes
+
+```typescript
+test("deletes table permanently", async () => {
+  await runInTestTransaction(async (txDb) => {
+    const { restaurant } = await createTestSetup(txDb);
+
+    const table = await TableRepository.create({
+      restaurantId: restaurant.id,
+      number: 1,
+      capacity: 4,
+      status: "available",
+      location: null,
+      isActive: true,
+    });
+
+    // Delete
+    const deleted = await TableRepository.delete(table.id);
+    expect(deleted).toBe(true);
+
+    // Verify deletion
+    const found = await TableRepository.findById(table.id);
+    expect(found).toBeNull();
+  });
+});
+```
+
+### 5. Test Filters and Pagination
+
+```typescript
+test("finds tables by restaurant with pagination", async () => {
+  await runInTestTransaction(async (txDb) => {
+    const { restaurant } = await createTestSetup(txDb);
+
+    // Create 5 tables
+    for (let i = 1; i <= 5; i++) {
+      await TableRepository.create({
+        restaurantId: restaurant.id,
+        number: i,
+        capacity: 4,
+        status: "available",
+        location: null,
+        isActive: true,
+      });
+    }
+
+    // Pagination test
+    const page1 = await TableRepository.findByRestaurantIdPaginated(
+      restaurant.id,
+      2,  // limit
+      0   // offset
+    );
+    expect(page1.length).toBe(2);
+    expect(page1[0].number).toBe(1);
+    expect(page1[1].number).toBe(2);
+
+    const page2 = await TableRepository.findByRestaurantIdPaginated(
+      restaurant.id,
+      2,
+      2
+    );
+    expect(page2.length).toBe(2);
+    expect(page2[0].number).toBe(3);
+  });
+});
+```
+
+### 6. Test Constraints
+
+```typescript
+test("enforces unique constraint on email", async () => {
+  await runInTestTransaction(async (txDb) => {
+    const email = "duplicate@example.com";
+
+    // Create first user
+    await txDb.insert(users).values({
+      clerkUserId: `user_${Date.now()}`,
+      firstName: "First",
+      lastName: "User",
+      email,
+    });
+
+    // Try to create second with same email
+    await expect(
+      txDb.insert(users).values({
+        clerkUserId: `user_${Date.now()}`,
+        firstName: "Second",
+        lastName: "User",
+        email, // Duplicate
+      })
+    ).rejects.toThrow();
+  });
+});
+```
+
+### 7. Test Foreign Key Constraints
+
+```typescript
+test("enforces foreign key constraint", async () => {
+  await runInTestTransaction(async (txDb) => {
+    // Try to create table with non-existent restaurant
+    await expect(
+      TableRepository.create({
+        restaurantId: "00000000-0000-0000-0000-000000000000",
+        number: 1,
+        capacity: 4,
+        status: "available",
+        location: null,
+        isActive: true,
+      })
+    ).rejects.toThrow();
+  });
+});
+```
+
+## Repository Interface Summary
+
+| Repository | Has `create` method? | Has `findById`? | Has `update`? | Has `delete`? |
+|--|--|--|--|--|
+| `TableRepository` | ✅ | ✅ | ✅ | ✅ |
+| `ReservationRepository` | ✅ | ✅ | ✅ | ✅ |
+| `MenuCategoryRepository` | ✅ | ✅ | ✅ | ✅ |
+| `MenuItemRepository` | ✅ | ✅ | ✅ | ✅ |
+| `OrderRepository` | ✅ | ✅ | ✅ | ✅ |
+| `QRCodeRepository` | ✅ | ✅ | ✅ | ✅ |
+| `UserRepository` | ❌ (via Clerk) | ✅ | ✅ | ✅ |
+| `RestaurantRepository` | ❌ (via Clerk) | ✅ | ✅ | ✅ |
+| `RestaurantMemberRepository` | ❌ (via Clerk) | ✅ | ✅ | ✅ |
+
+**Note:** User and Restaurant creation is handled via Clerk webhooks, not direct API. Use raw Drizzle `insert` to seed them in tests.
+
+## Best Practices
+
+1. **Always use `runInTestTransaction()`** - Zero setup/teardown code
+2. **Don't test the repository twice** - Test actual repository code, not duplicated Drizzle
+3. **Seed dependencies in order** - Create user before restaurant before table
+4. **Use setup functions** - Factor out common seeding to reduce boilerplate
+5. **Test edge cases** - NULL values, constraints, boundary conditions
+6. **Test relationships** - Foreign keys, cascades, joins
+7. **Test pagination** - Verify limit, offset, and ordering
+8. **Verify timestamps** - `createdAt` and `updatedAt` are set correctly
+
+## Common Testing Issues
+
+### "Foreign key constraint violation"
+
+Ensure dependent entities exist before referencing:
+
+```typescript
+// ✅ CORRECT - Create in dependency order
+const { user, restaurant } = await createTestSetup(txDb);
+const table = await TableRepository.create({
+  restaurantId: restaurant.id,  // Restaurant exists
+  // ...
+});
+
+// ❌ WRONG - Restaurant doesn't exist
+const table = await TableRepository.create({
+  restaurantId: "non-existent-id",  // FK violation
+  // ...
+});
+```
+
+### "Test is slow"
+
+- Minimize data creation - seed only what test needs
+- Use setup functions to factor out common operations
+- Avoid nested transactions (not supported)
+
+### "Test data persists"
+
+This **should never happen** with `runInTestTransaction()`. If data persists:
+
+1. Verify you're inside `runInTestTransaction()`
+2. Check that Drizzle operations use `txDb` parameter, not global `db`
+3. Ensure no `await db.commit()` or manual commits in test
+
+## Performance Targets
+
+- Unit tests: <100ms per test
+- Integration tests: 1-5s per test
+- Total integration suite: <30 seconds
+
+## Advanced: Custom Test Setup
+
+For complex multi-module tests, create reusable seeders:
+
+```typescript
+// test/integration/seeders/integration-seeders.ts
+export async function seedTestRestaurant(txDb: any, overrides = {}) {
+  const [user] = await txDb.insert(users).values({
+    clerkUserId: `user_${Date.now()}`,
+    firstName: "Test",
+    lastName: "Owner",
+    email: `test-${Date.now()}@example.com`,
+    ...overrides.user,
+  }).returning();
+
+  const [restaurant] = await txDb.insert(restaurants).values({
+    clerkOrgId: `org_${Date.now()}`,
+    ownerId: user.id,
+    name: "Test Restaurant",
+    slug: `test-${Date.now()}`,
+    email: `test-${Date.now()}@example.com`,
+    ...overrides.restaurant,
+  }).returning();
+
+  return { user, restaurant };
+}
+
+// Usage in tests
+test("example", async () => {
+  await runInTestTransaction(async (txDb) => {
+    const { restaurant, user } = await seedTestRestaurant(txDb, {
+      restaurant: { name: "My Custom Restaurant" }
+    });
+    // ...
+  });
+});
 ```
 
 ### 2. Test CRUD Operations

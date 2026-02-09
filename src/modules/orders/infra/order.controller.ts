@@ -23,8 +23,11 @@ import { OrderEntity, OrderItemEntity } from "../domain/order.entity";
  * - GET /orders - List orders with filters and pagination
  * - GET /orders/:id - Get single order with items
  * - PATCH /orders/:id - Update order (status, cancellation)
+ *
+ * TODO: Implement idempotency protection using a proper library
  */
 export const OrderController = new Elysia({ prefix: "/orders" })
+
 	// ============================================================================
 	// PUBLIC ROUTES (No Authentication Required)
 	// ============================================================================
@@ -51,10 +54,8 @@ export const OrderController = new Elysia({ prefix: "/orders" })
 			},
 			detail: {
 				tags: ["Order"],
-
 				summary: "Create new order",
-				description:
-					"Create a new order via QR code self-service. Authentication is optional - guests can order without login.",
+				description: `Create a new order via QR code self-service. Authentication is optional - guests can order without login.`,
 			},
 		},
 	)

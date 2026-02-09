@@ -2,130 +2,102 @@
  * Database Test Helper for Test Isolation
  *
  * This module provides utilities for running database tests in isolation.
- * Uses the existing database connection from @/db/connection to avoid duplication.
+ * Uses REAL database transactions with automatic rollback to ensure zero data persistence.
  *
  * Key features:
- * - Reuses the application's database connection
- * - Manual cleanup after each test via TestDataTracker
- * - No additional connection management needed
+ * - Each test runs in its own database transaction
+ * - Automatic rollback at test end (NEVER commits)
+ * - Zero test data left in database
+ * - No manual cleanup needed
  *
- * Usage pattern:
+ * Usage pattern (RECOMMENDED):
  *
  * ```typescript
- * import { afterEach, beforeEach, describe, test } from "bun:test";
- * import { TestDataTracker } from "../helpers/db-transaction";
+ * import { describe, test, expect } from "bun:test";
+ * import { runInTestTransaction } from "../helpers/db-transaction";
+ * import { TableRepository } from "@/modules/tables/infra/table.repository";
  *
  * describe("Repository Tests", () => {
- *   const tracker = new TestDataTracker();
- *
- *   beforeEach(() => {
- *     tracker.reset();
- *   });
- *
- *   afterEach(async () => {
- *     await tracker.cleanup();
- *   });
- *
- *   test("my test", async () => {
- *     const [user] = await db.insert(users).values({...}).returning();
- *     tracker.track("USERS", user.id);
- *     // ... test assertions
+ *   test("creates table", async () => {
+ *     await runInTestTransaction(async (txDb) => {
+ *       // All operations use txDb (transaction client)
+ *       const [user] = await txDb.insert(users).values({...}).returning();
+ *       const [restaurant] = await txDb.insert(restaurants).values({...}).returning();
+ *       const [table] = await txDb.insert(tables).values({...}).returning();
+ *       
+ *       // Assertions
+ *       expect(table.id).toBeDefined();
+ *       
+ *       // Rollback happens automatically - no cleanup needed!
+ *     });
  *   });
  * });
  * ```
  */
 
-import { sql } from "drizzle-orm";
+import type { PgTransaction } from "drizzle-orm/pg-core";
 import { db } from "@/db/connection";
 
 // Re-export db for convenience
 export { db };
 
-// ============ Test Data Tracker ============
+/**
+ * Transaction database client type
+ * This is what you use inside test transactions
+ */
+export type TestTransactionClient = PgTransaction<any, any, any>;
 
 /**
- * Helper class to track created test data for cleanup
- *
+ * Run a test in an isolated database transaction with automatic rollback
+ * 
+ * This is the CORRECT way to write integration tests:
+ * - All database operations are isolated
+ * - Transaction rolls back automatically (no commit)
+ * - Zero test data persists in database
+ * - No manual cleanup needed
+ * 
+ * @param testFn Test function that receives transaction client
+ * @returns Promise that resolves when test completes
+ * 
  * @example
  * ```typescript
- * const tracker = new TestDataTracker();
- *
- * beforeEach(() => {
- *   tracker.reset();
- * });
- *
- * afterEach(async () => {
- *   await tracker.cleanup();
- * });
- *
- * test("creates user", async () => {
- *   const [user] = await db.insert(users).values({...}).returning();
- *   tracker.track("USERS", user.id);
- *   // ...
+ * test("creates order", async () => {
+ *   await runInTestTransaction(async (txDb) => {
+ *     const user = await txDb.insert(users).values({...}).returning();
+ *     expect(user).toBeDefined();
+ *     // Auto-rollback - no cleanup!
+ *   });
  * });
  * ```
  */
-export class TestDataTracker {
-	private data: Map<string, string[]> = new Map();
-
-	/**
-	 * Track a created entity for later cleanup
-	 * @param tableName The database table name (e.g., "USERS", "RESTAURANTS")
-	 * @param id The entity ID
-	 */
-	track(tableName: string, id: string): void {
-		const ids = this.data.get(tableName) || [];
-		ids.push(id);
-		this.data.set(tableName, ids);
-	}
-
-	/**
-	 * Reset tracking (call in beforeEach)
-	 */
-	reset(): void {
-		this.data.clear();
-	}
-
-	/**
-	 * Cleanup all tracked data (call in afterEach)
-	 * Deletes in reverse order of insertion for foreign key safety
-	 */
-	async cleanup(): Promise<void> {
-		// Get tables in reverse order of tracking
-		const tables = Array.from(this.data.keys()).reverse();
-
-		for (const tableName of tables) {
-			const ids = this.data.get(tableName) || [];
-			// Delete in reverse order within each table
-			for (const id of ids.reverse()) {
-				try {
-					await db.execute(
-						sql.raw(`DELETE FROM "${tableName}" WHERE id = '${id}'`)
-					);
-				} catch (e) {
-					// Ignore errors (might have been cascade deleted)
-					if (process.env.DEBUG_SQL === "true") {
-						console.log(`[Cleanup] Could not delete ${tableName}:${id}`, e);
-					}
-				}
+export async function runInTestTransaction<T = void>(
+	testFn: (txDb: TestTransactionClient) => Promise<T>
+): Promise<T> {
+	return await db.transaction(async (tx) => {
+		try {
+			const result = await testFn(tx);
+			// Force rollback by throwing
+			throw new TestRollbackSignal(result);
+		} catch (error) {
+			// Check if it's our rollback signal
+			if (error instanceof TestRollbackSignal) {
+				// Transaction rolls back, return the result
+				return error.result as T;
 			}
+			// Real error - re-throw
+			throw error;
 		}
+	});
+}
 
-		this.reset();
-	}
-
-	/**
-	 * Get tracked IDs for a table
-	 */
-	getIds(tableName: string): string[] {
-		return this.data.get(tableName) || [];
-	}
-
-	/**
-	 * Check if any data is being tracked
-	 */
-	hasTrackedData(): boolean {
-		return this.data.size > 0;
+/**
+ * Internal class used to signal transaction rollback with result
+ * @private
+ */
+class TestRollbackSignal extends Error {
+	constructor(public result: unknown) {
+		super("Test rollback signal");
+		this.name = "TestRollbackSignal";
 	}
 }
 

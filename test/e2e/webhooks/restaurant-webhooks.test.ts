@@ -19,21 +19,21 @@ import {
 	test,
 } from "bun:test";
 import { faker } from "@faker-js/faker";
-import { clerkClient } from "@/modules/shared/infra/clerkClient";
-import { RestaurantRepository } from "@/modules/restaurants/infra/restaurant.repository";
 import { RestaurantMemberRepository } from "@/modules/restaurant-members/infra/restaurant-member.repository";
-import { UserRepository } from "@/modules/users/infra/user.repository";
+import { RestaurantRepository } from "@/modules/restaurants/infra/restaurant.repository";
+import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import { TableRepository } from "@/modules/tables/infra/table.repository";
+import { UserRepository } from "@/modules/users/infra/user.repository";
 import {
 	type ClerkCleanupManager,
 	createClerkCleanup,
-} from "../helpers/clerk-cleanup";
+} from "../../helpers/clerk-cleanup";
 import {
 	waitForRecordCreation,
 	waitForRecordDeletion,
 	waitForRecordUpdate,
 	waitForWebhookSync,
-} from "../helpers/webhook-poller";
+} from "../../helpers/webhook-poller";
 
 // Increase timeout for webhook polling
 setDefaultTimeout(60000);
@@ -65,9 +65,19 @@ describe("Restaurant (Organization) Webhooks - E2E Critical Tests", () => {
 	});
 
 	afterAll(async () => {
+		// 1. Delete from Clerk API
 		const result = await cleaner.cleanup();
 		if (!result.success) {
 			console.error("❌ Failed to clean up Clerk resources:", result.failed);
+		}
+
+		// 2. CRITICAL: Also clean database directly
+		// Webhooks may fail/delay, so we must ensure database is clean
+		const dbResult = await cleaner.cleanupDatabaseRecords();
+		if (dbResult.usersDeleted > 0 || dbResult.restaurantsDeleted > 0) {
+			console.log(
+				`✅ Cleaned ${dbResult.usersDeleted} users and ${dbResult.restaurantsDeleted} restaurants from database`,
+			);
 		}
 	});
 
@@ -213,7 +223,7 @@ describe("Restaurant (Organization) Webhooks - E2E Critical Tests", () => {
 		);
 		expect(
 			initialRestaurant?.avatarUrl === null ||
-				typeof initialRestaurant?.avatarUrl === "string",
+			typeof initialRestaurant?.avatarUrl === "string",
 		).toBe(true);
 	});
 

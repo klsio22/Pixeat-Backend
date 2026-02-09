@@ -26,13 +26,13 @@ import { UserRepository } from "@/modules/users/infra/user.repository";
 import {
 	type ClerkCleanupManager,
 	createClerkCleanup,
-} from "../helpers/clerk-cleanup";
+} from "../../helpers/clerk-cleanup";
 import {
 	waitForRecordCreation,
 	waitForRecordDeletion,
 	waitForRecordUpdate,
 	waitForWebhookSync,
-} from "../helpers/webhook-poller";
+} from "../../helpers/webhook-poller";
 
 // Increase timeout for webhook polling
 setDefaultTimeout(60000);
@@ -84,9 +84,17 @@ describe("Restaurant Member (OrganizationMembership) Webhooks - E2E Critical Tes
 	});
 
 	afterAll(async () => {
+		// 1. Delete from Clerk API
 		const result = await cleaner.cleanup();
 		if (!result.success) {
 			console.error("❌ Failed to clean up Clerk resources:", result.failed);
+		}
+
+		// 2. CRITICAL: Also clean database directly
+		// Webhooks may fail/delay, so we must ensure database is clean
+		const dbResult = await cleaner.cleanupDatabaseRecords();
+		if (dbResult.usersDeleted > 0 || dbResult.restaurantsDeleted > 0) {
+			console.log(`✅ Cleaned ${dbResult.usersDeleted} users and ${dbResult.restaurantsDeleted} restaurants from database`);
 		}
 	});
 

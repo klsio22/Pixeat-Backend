@@ -80,20 +80,23 @@
  * - `t.auth.noOrg()` - Auth context without organization
  */
 
-import { mock, beforeEach } from "bun:test";
+import { mock } from "bun:test";
 import { faker } from "@faker-js/faker/locale/pt_BR";
-import type { Restaurant } from "../../src/modules/restaurants/domain/restaurant.entity";
-import type { Table } from "../../src/modules/tables/domain/table.entity";
-import type { Reservation } from "../../src/modules/reservations/domain/reservation.entity";
-import type { User } from "../../src/modules/users/domain/user.entity";
+import type { SessionAuthObject } from "elysia-clerk";
+import type { AuditLog } from "../../src/modules/audit-logs/domain/audit-log.entity";
 import type { MenuCategory } from "../../src/modules/menu-categories/domain/menu-category.entity";
 import type { MenuItem } from "../../src/modules/menu-items/domain/menu-item.entity";
+import type {
+  Order,
+  OrderItem,
+} from "../../src/modules/orders/domain/order.entity";
 import type { QRCode } from "../../src/modules/qr-codes/domain/qr-code.entity";
-import type { Order, OrderItem } from "../../src/modules/orders/domain/order.entity";
-import type { SessionAuthObject } from "elysia-clerk";
+import type { Reservation } from "../../src/modules/reservations/domain/reservation.entity";
 import type { RestaurantMember } from "../../src/modules/restaurant-members/domain/restaurant-member.entity";
-import type { AuditLog } from "../../src/modules/audit-logs/domain/audit-log.entity";
+import type { Restaurant } from "../../src/modules/restaurants/domain/restaurant.entity";
+import type { Table } from "../../src/modules/tables/domain/table.entity";
 import type { UsageTracking } from "../../src/modules/usage-tracking/domain/usage-tracking.entity";
+import type { User } from "../../src/modules/users/domain/user.entity";
 
 // ============ Quick Factories (f) ============
 
@@ -194,7 +197,12 @@ export const f = {
   menuCategory: (overrides: Partial<MenuCategory> = {}): MenuCategory => ({
     id: id(),
     restaurantId: overrides.restaurantId ?? id(),
-    name: faker.helpers.arrayElement(["Entradas", "Pratos Principais", "Sobremesas", "Bebidas"]),
+    name: faker.helpers.arrayElement([
+      "Entradas",
+      "Pratos Principais",
+      "Sobremesas",
+      "Bebidas",
+    ]),
     description: faker.commerce.productDescription(),
     imageUrl: null,
     displayOrder: faker.number.int({ min: 0, max: 10 }),
@@ -204,7 +212,9 @@ export const f = {
     ...overrides,
   }),
 
-  customerInfo: (overrides: Partial<{ name: string; email: string; phone: string }> = {}) => ({
+  customerInfo: (
+    overrides: Partial<{ name: string; email: string; phone: string }> = {},
+  ) => ({
     name: faker.person.fullName(),
     email: faker.internet.email(),
     phone: `+55${faker.string.numeric(11)}`,
@@ -288,7 +298,9 @@ export const f = {
     ...overrides,
   }),
 
-  restaurantMember: (overrides?: Partial<RestaurantMember>): RestaurantMember => ({
+  restaurantMember: (
+    overrides?: Partial<RestaurantMember>,
+  ): RestaurantMember => ({
     id: id(),
     restaurantId: id(),
     userId: id(),
@@ -316,7 +328,12 @@ export const f = {
     restaurantId: id(),
     userId: id(),
     action: faker.helpers.arrayElement(["create", "update", "delete"]),
-    entityType: faker.helpers.arrayElement(["menuItems", "orders", "tables", "reservations"]),
+    entityType: faker.helpers.arrayElement([
+      "menuItems",
+      "orders",
+      "tables",
+      "reservations",
+    ]),
     entityId: id(),
     changes: {
       before: { name: faker.commerce.productName() },
@@ -349,53 +366,60 @@ export const f = {
   },
 
   /** Create multiple entities */
-  many: <T>(factory: (o?: Partial<T>) => T, count: number, overrides?: Partial<T> | ((i: number) => Partial<T>)): T[] =>
+  many: <T>(
+    factory: (o?: Partial<T>) => T,
+    count: number,
+    overrides?: Partial<T> | ((i: number) => Partial<T>),
+  ): T[] =>
     Array.from({ length: count }, (_, i) =>
-      factory(typeof overrides === "function" ? overrides(i) : overrides)
+      factory(typeof overrides === "function" ? overrides(i) : overrides),
     ),
 };
 
 // ============ Auth Context Helpers ============
 
 export const auth = {
-  admin: (orgId = `org_${faker.string.alphanumeric(24)}`): SessionAuthObject => ({
-    userId: `user_${faker.string.alphanumeric(24)}`,
-    orgId,
-    orgRole: "admin",
-    sessionId: "sess_test",
-    sessionClaims: {
-      __raw: "",
-      azp: "",
-      exp: Math.floor(Date.now() / 1000) + 3600,
-      iat: Math.floor(Date.now() / 1000),
-      iss: "https://test.clerk.dev",
-      jti: "test",
-      nbf: Math.floor(Date.now() / 1000),
-      sid: "sess_test",
-      sub: "user_test",
-    },
-    sessionStatus: "active",
-    actor: undefined,
-    orgSlug: "test-org",
-    orgPermissions: undefined,
-    has: () => false,
-    factorVerificationAge: [0, 0],
-    tokenType: "session_token",
-    getToken: async () => null,
-    debug: () => ({}),
-    isAuthenticated: true,
-  } as SessionAuthObject),
+  admin: (orgId = `org_${faker.string.alphanumeric(24)}`): SessionAuthObject =>
+    ({
+      userId: `user_${faker.string.alphanumeric(24)}`,
+      orgId,
+      orgRole: "admin",
+      sessionId: "sess_test",
+      sessionClaims: {
+        __raw: "",
+        azp: "",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+        iat: Math.floor(Date.now() / 1000),
+        iss: "https://test.clerk.dev",
+        jti: "test",
+        nbf: Math.floor(Date.now() / 1000),
+        sid: "sess_test",
+        sub: "user_test",
+      },
+      sessionStatus: "active",
+      actor: undefined,
+      orgSlug: "test-org",
+      orgPermissions: undefined,
+      has: () => false,
+      factorVerificationAge: [0, 0],
+      tokenType: "session_token",
+      getToken: async () => null,
+      debug: () => ({}),
+      isAuthenticated: true,
+    }) as SessionAuthObject,
 
-  member: (orgId = `org_${faker.string.alphanumeric(24)}`): SessionAuthObject => ({
-    ...auth.admin(orgId),
-    orgRole: "member",
-  } as SessionAuthObject),
+  member: (orgId = `org_${faker.string.alphanumeric(24)}`): SessionAuthObject =>
+    ({
+      ...auth.admin(orgId),
+      orgRole: "member",
+    }) as SessionAuthObject,
 
-  noOrg: (): SessionAuthObject => ({
-    ...auth.admin(),
-    orgId: undefined,
-    orgRole: undefined,
-  } as SessionAuthObject),
+  noOrg: (): SessionAuthObject =>
+    ({
+      ...auth.admin(),
+      orgId: undefined,
+      orgRole: undefined,
+    }) as SessionAuthObject,
 };
 
 // ============ Mock Function Creator ============
@@ -410,7 +434,8 @@ type MockFn<T = unknown> = {
 };
 
 function createMock<T = unknown>(defaultValue?: T): MockFn<T> {
-  let impl: (...args: unknown[]) => Promise<T> = () => Promise.resolve(defaultValue as T);
+  let impl: (...args: unknown[]) => Promise<T> = () =>
+    Promise.resolve(defaultValue as T);
   const calls: unknown[][] = [];
 
   const fn = ((...args: unknown[]) => {
@@ -418,10 +443,19 @@ function createMock<T = unknown>(defaultValue?: T): MockFn<T> {
     return impl(...args);
   }) as MockFn<T>;
 
-  fn.mockResolvedValue = (v: T) => { impl = () => Promise.resolve(v); };
-  fn.mockRejectedValue = (e: Error) => { impl = () => Promise.reject(e); };
-  fn.mockImplementation = (f) => { impl = f; };
-  fn.mockClear = () => { calls.length = 0; impl = () => Promise.resolve(defaultValue as T); };
+  fn.mockResolvedValue = (v: T) => {
+    impl = () => Promise.resolve(v);
+  };
+  fn.mockRejectedValue = (e: Error) => {
+    impl = () => Promise.reject(e);
+  };
+  fn.mockImplementation = (f) => {
+    impl = f;
+  };
+  fn.mockClear = () => {
+    calls.length = 0;
+    impl = () => Promise.resolve(defaultValue as T);
+  };
   fn.calls = calls;
 
   return fn;
@@ -482,7 +516,10 @@ interface MenuCategoryRepoMock {
 interface MenuItemRepoMock {
   findById: MockFn<MenuItem | null>;
   findByIdAndRestaurantId: MockFn<MenuItem | null>;
-  findByRestaurantId: MockFn<{ data: MenuItem[]; meta: { total: number; page: number; limit: number; totalPages: number } }>;
+  findByRestaurantId: MockFn<{
+    data: MenuItem[];
+    meta: { total: number; page: number; limit: number; totalPages: number };
+  }>;
   findByCategoryId: MockFn<MenuItem[]>;
   findByIds: MockFn<MenuItem[]>;
   countByRestaurantId: MockFn<number>;
@@ -511,7 +548,13 @@ interface QRCodeRepoMock {
   findById: MockFn<QRCode | null>;
   findByIdAndRestaurantId: MockFn<QRCode | null>;
   findByCode: MockFn<QRCode | null>;
-  findByCodeWithRestaurant: MockFn<(QRCode & { restaurant: { slug: string; name: string }; table: { number: string } | null }) | null>;
+  findByCodeWithRestaurant: MockFn<
+    | (QRCode & {
+      restaurant: { slug: string; name: string };
+      table: { number: string } | null;
+    })
+    | null
+  >;
   findByTableId: MockFn<QRCode | null>;
   findByRestaurantId: MockFn<QRCode[]>;
   findByRestaurantIdPaginated: MockFn<QRCode[]>;
@@ -527,7 +570,10 @@ interface OrderRepoMock {
   findById: MockFn<Order | null>;
   findByIdAndRestaurantId: MockFn<Order | null>;
   findByOrderNumber: MockFn<Order | null>;
-  findByRestaurantId: MockFn<{ data: Order[]; meta: { total: number; page: number; limit: number; totalPages: number } }>;
+  findByRestaurantId: MockFn<{
+    data: Order[];
+    meta: { total: number; page: number; limit: number; totalPages: number };
+  }>;
   count: MockFn<number>;
   generateOrderNumber: MockFn<string>;
   create: MockFn<Order>;
@@ -547,7 +593,10 @@ interface OrderItemRepoMock {
 
 interface AuditLogRepoMock {
   findById: MockFn<AuditLog | null>;
-  findByRestaurantId: MockFn<{ data: AuditLog[]; meta: { total: number; page: number; limit: number; totalPages: number } }>;
+  findByRestaurantId: MockFn<{
+    data: AuditLog[];
+    meta: { total: number; page: number; limit: number; totalPages: number };
+  }>;
   create: MockFn<AuditLog>;
 }
 
@@ -557,7 +606,7 @@ interface UsageTrackingRepoMock {
   getHistoricalUsage: MockFn<UsageTracking[]>;
   countHistoricalRecords: MockFn<number>;
   upsert: MockFn<UsageTracking>;
-  incrementOrdersCount: MockFn<UsageTracking>;
+  incrementOrderCount: MockFn<void>;
   decrementOrdersCount: MockFn<UsageTracking>;
 }
 
@@ -663,7 +712,15 @@ function createAllMocks(): TestMocks {
     menuItem: {
       findById: createMock<MenuItem | null>(null),
       findByIdAndRestaurantId: createMock<MenuItem | null>(null),
-      findByRestaurantId: createMock<{ data: MenuItem[]; meta: { total: number; page: number; limit: number; totalPages: number } }>({ data: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } }),
+      findByRestaurantId: createMock<{
+        data: MenuItem[];
+        meta: {
+          total: number;
+          page: number;
+          limit: number;
+          totalPages: number;
+        };
+      }>({ data: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } }),
       findByCategoryId: createMock<MenuItem[]>([]),
       findByIds: createMock<MenuItem[]>([]),
       countByRestaurantId: createMock<number>(0),
@@ -690,7 +747,13 @@ function createAllMocks(): TestMocks {
       findById: createMock<QRCode | null>(null),
       findByIdAndRestaurantId: createMock<QRCode | null>(null),
       findByCode: createMock<QRCode | null>(null),
-      findByCodeWithRestaurant: createMock<(QRCode & { restaurant: { slug: string; name: string }; table: { number: string } | null }) | null>(null),
+      findByCodeWithRestaurant: createMock<
+        | (QRCode & {
+          restaurant: { slug: string; name: string };
+          table: { number: string } | null;
+        })
+        | null
+      >(null),
       findByTableId: createMock<QRCode | null>(null),
       findByRestaurantId: createMock<QRCode[]>([]),
       findByRestaurantIdPaginated: createMock<QRCode[]>([]),
@@ -705,7 +768,15 @@ function createAllMocks(): TestMocks {
       findById: createMock<Order | null>(null),
       findByIdAndRestaurantId: createMock<Order | null>(null),
       findByOrderNumber: createMock<Order | null>(null),
-      findByRestaurantId: createMock<{ data: Order[]; meta: { total: number; page: number; limit: number; totalPages: number } }>({ data: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } }),
+      findByRestaurantId: createMock<{
+        data: Order[];
+        meta: {
+          total: number;
+          page: number;
+          limit: number;
+          totalPages: number;
+        };
+      }>({ data: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } }),
       count: createMock<number>(0),
       generateOrderNumber: createMock<string>("#ORD-20240101-0001"),
       create: createMock<Order>(),
@@ -723,7 +794,15 @@ function createAllMocks(): TestMocks {
     },
     auditLog: {
       findById: createMock<AuditLog | null>(null),
-      findByRestaurantId: createMock<{ data: AuditLog[]; meta: { total: number; page: number; limit: number; totalPages: number } }>({ data: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } }),
+      findByRestaurantId: createMock<{
+        data: AuditLog[];
+        meta: {
+          total: number;
+          page: number;
+          limit: number;
+          totalPages: number;
+        };
+      }>({ data: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } }),
       create: createMock<AuditLog>(),
     },
     usageTrackingRepo: {
@@ -732,7 +811,7 @@ function createAllMocks(): TestMocks {
       getHistoricalUsage: createMock<UsageTracking[]>([]),
       countHistoricalRecords: createMock<number>(0),
       upsert: createMock<UsageTracking>(),
-      incrementOrdersCount: createMock<UsageTracking>(),
+      incrementOrderCount: createMock<void>(undefined),
       decrementOrdersCount: createMock<UsageTracking>(),
     },
     usageTracking: {
@@ -810,17 +889,23 @@ export function setupUseCaseTest() {
     UserRepository: _mocks!.user,
   }));
 
-  mock.module("@/modules/menu-categories/infra/menu-category.repository", () => ({
-    MenuCategoryRepository: _mocks!.menuCategory,
-  }));
+  mock.module(
+    "@/modules/menu-categories/infra/menu-category.repository",
+    () => ({
+      MenuCategoryRepository: _mocks!.menuCategory,
+    }),
+  );
 
   mock.module("@/modules/menu-items/infra/menu-item.repository", () => ({
     MenuItemRepository: _mocks!.menuItem,
   }));
 
-  mock.module("@/modules/restaurant-members/infra/restaurant-member.repository", () => ({
-    RestaurantMemberRepository: _mocks!.restaurantMember,
-  }));
+  mock.module(
+    "@/modules/restaurant-members/infra/restaurant-member.repository",
+    () => ({
+      RestaurantMemberRepository: _mocks!.restaurantMember,
+    }),
+  );
 
   mock.module("@/modules/qr-codes/infra/qr-code.repository", () => ({
     QRCodeRepository: _mocks!.qrCode,
@@ -838,9 +923,12 @@ export function setupUseCaseTest() {
     AuditLogRepository: _mocks!.auditLog,
   }));
 
-  mock.module("@/modules/usage-tracking/infra/usage-tracking.repository", () => ({
-    UsageTrackingRepository: _mocks!.usageTrackingRepo,
-  }));
+  mock.module(
+    "@/modules/usage-tracking/infra/usage-tracking.repository",
+    () => ({
+      UsageTrackingRepository: _mocks!.usageTrackingRepo,
+    }),
+  );
 
   mock.module("@/modules/usage-tracking/application", () => ({
     checkQuotaUseCase: _mocks!.usageTracking.checkQuota,
@@ -859,8 +947,13 @@ export function setupUseCaseTest() {
   }));
 
   mock.module("@/modules/menu-items/application", () => ({
-    validateMenuItemsForOrderUseCase: async (restaurantId: string, items: { menuItemId: string; quantity: number }[]) => {
-      const menuItems = await _mocks!.menuItem.findByIds(items.map(i => i.menuItemId));
+    validateMenuItemsForOrderUseCase: async (
+      restaurantId: string,
+      items: { menuItemId: string; quantity: number }[],
+    ) => {
+      const menuItems = await _mocks!.menuItem.findByIds(
+        items.map((i) => i.menuItemId),
+      );
       const validatedItems = items.map((item, idx) => ({
         id: item.menuItemId,
         restaurantId,
@@ -870,13 +963,26 @@ export function setupUseCaseTest() {
         selectedOptions: null,
         notes: null,
       }));
-      const totalInCents = validatedItems.reduce((sum, i) => sum + i.priceInCents * i.quantity, 0);
+      const totalInCents = validatedItems.reduce(
+        (sum, i) => sum + i.priceInCents * i.quantity,
+        0,
+      );
       return { validatedItems, totalInCents };
     },
   }));
 
   mock.module("@/modules/shared/infra/restaurant.helper", () => ({
     getActiveRestaurant: _mocks!.restaurant.getActive,
+  }));
+
+  mock.module("@/modules/shared/infra/transaction.helper", () => ({
+    executeInTransaction: async <T>(
+      callback: (tx: any) => Promise<T>,
+    ): Promise<T> => {
+      // Execute callback directly without real transaction in tests
+      // This simulates successful transaction behavior
+      return await callback(null as any);
+    },
   }));
 
   mock.module("@/modules/shared/infra/permissions", () => ({
@@ -899,40 +1005,68 @@ export function setupUseCaseTest() {
 
   // Mock cross-module use case calls
   mock.module("@/modules/tables/application", () => ({
-    validateTableOwnershipUseCase: async (tableId: string, restaurantId: string) => {
+    validateTableOwnershipUseCase: async (
+      tableId: string,
+      restaurantId: string,
+    ) => {
       const table = await _mocks!.table.findById(tableId);
       if (!table) throw new Error("Table not found");
-      if (table.restaurantId !== restaurantId) throw new Error("Table does not belong to this restaurant");
+      if (table.restaurantId !== restaurantId)
+        throw new Error("Table does not belong to this restaurant");
       return table;
     },
-    checkTableCapacityUseCase: async (tableId: string, _restaurantId: string, partySize: number) => {
+    checkTableCapacityUseCase: async (
+      tableId: string,
+      _restaurantId: string,
+      partySize: number,
+    ) => {
       const table = await _mocks!.table.findById(tableId);
       if (!table) return false;
       return table.capacity >= partySize;
     },
-    findAvailableTablesUseCase: async (restaurantId: string, partySize: number) => {
-      const tables = await _mocks!.table.findByRestaurantIdPaginated(restaurantId, 100, 0);
-      return tables.filter(t => t.capacity >= partySize && t.status === "available");
+    findAvailableTablesUseCase: async (
+      restaurantId: string,
+      partySize: number,
+    ) => {
+      const tables = await _mocks!.table.findByRestaurantIdPaginated(
+        restaurantId,
+        100,
+        0,
+      );
+      return tables.filter(
+        (t) => t.capacity >= partySize && t.status === "available",
+      );
     },
   }));
 
   mock.module("@/modules/menu-categories/application", () => ({
-    validateCategoryOwnershipUseCase: async (categoryId: string, restaurantId: string) => {
+    validateCategoryOwnershipUseCase: async (
+      categoryId: string,
+      restaurantId: string,
+    ) => {
       const category = await _mocks!.menuCategory.findById(categoryId);
       if (!category) throw new Error("Menu category not found");
-      if (category.restaurantId !== restaurantId) throw new Error("Menu category does not belong to this restaurant");
+      if (category.restaurantId !== restaurantId)
+        throw new Error("Menu category does not belong to this restaurant");
       return category;
     },
   }));
 
-  mock.module("@/modules/reservations/application/validate-reservation-ownership.use-case", () => ({
-    validateReservationOwnershipUseCase: async (reservationId: string, restaurantId: string) => {
-      const reservation = await _mocks!.reservation.findById(reservationId);
-      if (!reservation) throw new Error("Reservation not found");
-      if (reservation.restaurantId !== restaurantId) throw new Error("Reservation does not belong to this restaurant");
-      return reservation;
-    },
-  }));
+  mock.module(
+    "@/modules/reservations/application/validate-reservation-ownership.use-case",
+    () => ({
+      validateReservationOwnershipUseCase: async (
+        reservationId: string,
+        restaurantId: string,
+      ) => {
+        const reservation = await _mocks!.reservation.findById(reservationId);
+        if (!reservation) throw new Error("Reservation not found");
+        if (reservation.restaurantId !== restaurantId)
+          throw new Error("Reservation does not belong to this restaurant");
+        return reservation;
+      },
+    }),
+  );
 
   // Reset function
   const reset = () => {
@@ -976,7 +1110,8 @@ export const expect = {
   calledTimes: (fn: MockFn, n: number): boolean => fn.calls.length === n,
 
   /** Get last call arguments */
-  lastCall: (fn: MockFn): unknown[] | undefined => fn.calls[fn.calls.length - 1],
+  lastCall: (fn: MockFn): unknown[] | undefined =>
+    fn.calls[fn.calls.length - 1],
 
   /** Check if last call had specific argument at index */
   lastCallArg: <T>(fn: MockFn, index: number): T | undefined =>

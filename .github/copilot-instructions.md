@@ -919,71 +919,84 @@ describe("createTableUseCase", () => {
 
 ### 2. Integration Tests
 
-**Purpose**: Test database operations with real queries but isolated transactions.
+**Purpose**: Test database operations with real queries in isolated transactions.
 
 **Location**: `test/integration/repositories/{module}.repository.test.ts`
 
-**Pattern**:
+**Pattern - Use `runInTestTransaction()` for automatic rollback:**
 ```typescript
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { createTransactionManager } from "../../helpers/db-transaction";
+import { describe, expect, test } from "bun:test";
+import { runInTestTransaction } from "../../helpers/db-transaction";
 import { TableRepository } from "../../../src/modules/tables/infra/table.repository";
+import { tables, restaurants, users } from "../../../src/db/schemas";
 
 describe("TableRepository - Integration Tests", () => {
-  const txManager = createTransactionManager();
-
-  beforeEach(async () => {
-    await txManager.begin(); // Start transaction
-    // Seed test data if needed
-  });
-
-  afterEach(async () => {
-    await txManager.rollback(); // All changes discarded automatically
-  });
-
   test("creates and retrieves table", async () => {
-    const db = txManager.getDb();
+    await runInTestTransaction(async (txDb) => {
+      // Create test data in transaction
+      const [user] = await txDb.insert(users).values({
+        clerkUserId: `user_test_${Date.now()}`,
+        firstName: "Test",
+        lastName: "User",
+        email: `test-${Date.now()}@example.com`,
+      }).returning();
 
-    // Create table
-    const table = await TableRepository.create({
-      restaurantId: testRestaurantId,
-      number: 1,
-      capacity: 4,
+      const [restaurant] = await txDb.insert(restaurants).values({
+        ownerId: user.id,
+        clerkOrgId: `org_test_${Date.now()}`,
+        name: "Test Restaurant",
+        slug: `test-${Date.now()}`,
+      }).returning();
+
+      const [table] = await txDb.insert(tables).values({
+        restaurantId: restaurant.id,
+        number: 1,
+        capacity: 4,
+      }).returning();
+
+      // Assert using real repository
+      const retrieved = await TableRepository.findById(table.id);
+
+      expect(retrieved).toBeDefined();
+      expect(retrieved!.number).toBe(1);
+      expect(retrieved!.capacity).toBe(4);
+      
+      // Auto-rollback happens - no cleanup needed!
     });
-
-    // Retrieve table
-    const retrieved = await TableRepository.findById(table.id);
-
-    // Assert
-    expect(retrieved).toBeDefined();
-    expect(retrieved!.number).toBe(1);
-    expect(retrieved!.capacity).toBe(4);
-    
-    // No cleanup needed - transaction rolled back
   });
 
   test("update - sets updatedAt timestamp", async () => {
-    const table = await TableRepository.create({
-      restaurantId: testRestaurantId,
-      number: 1,
-      capacity: 4,
-    });
+    await runInTestTransaction(async (txDb) => {
+      const [user] = await txDb.insert(users).values({...}).returning();
+      const [restaurant] = await txDb.insert(restaurants).values({...}).returning();
+      
+      const [table] = await txDb.insert(tables).values({
+        restaurantId: restaurant.id,
+        number: 1,
+        capacity: 4,
+      }).returning();
 
-    const updated = await TableRepository.update(table.id, {
-      capacity: 6,
-    });
+      const updated = await TableRepository.update(table.id, {
+        capacity: 6,
+      });
 
-    expect(updated.capacity).toBe(6);
-    expect(updated.updatedAt).not.toBeNull(); // Must be set by repository
+      expect(updated.capacity).toBe(6);
+      expect(updated.updatedAt).not.toBeNull();
+      
+      // Auto-rollback!
+    });
   });
 });
 ```
 
 **Key Features**:
-- Real database queries via Drizzle ORM
-- Automatic transaction rollback (no cleanup needed)
-- Tests actual repository implementation
-- Medium speed (1-5s per test)
+- ✅ Real database queries via Drizzle ORM
+- ✅ Automatic transaction rollback (no cleanup needed)
+- ✅ Tests actual repository implementation
+- ✅ Medium speed (1-5s per test)
+- ✅ Zero data persistence after test
+
+**CRITICAL: NEVER use TestDataTracker or TestFactory - they are deprecated**
 
 ### 3. E2E Tests
 
@@ -1111,6 +1124,28 @@ bun run test:coverage
 - **Total suite**: <5 minutes
 
 ### Testing Anti-Patterns (DO NOT DO)
+
+❌ **Using manual cleanup instead of transactions**
+```typescript
+// WRONG - Manual cleanup can fail
+test("creates user", async () => {
+  const user = await db.insert(users).values({...}).returning();
+  try {
+    expect(user).toBeDefined();
+  } finally {
+    await db.delete(users).where(eq(users.id, user.id)); // May fail!
+  }
+});
+
+// CORRECT - Use automatic transaction rollback
+test("creates user", async () => {
+  await runInTestTransaction(async (txDb) => {
+    const [user] = await txDb.insert(users).values({...}).returning();
+    expect(user).toBeDefined();
+    // Auto-rollback - no cleanup needed!
+  });
+});
+```
 
 ❌ **Code duplication in tests**
 ```typescript
@@ -1398,6 +1433,40 @@ SUPABASE_SERVICE_ROLE_KEY="eyJ..."
 CLERK_TEST_TOKEN="your-test-jwt-token"
 CLERK_TEST_USER_ID="user_xxxxx"
 ```
+
+## Code Style Guidelines
+
+### Prefer Libraries Over Manual Implementations
+
+**CRITICAL RULE**: Always prefer well-tested libraries over manual implementations to reduce code complexity and potential bugs.
+
+**Examples:**
+
+❌ **WRONG - Manual regex for UUID validation:**
+```typescript
+const UUID_V4_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+if (!UUID_V4_REGEX.test(value)) { ... }
+```
+
+✅ **CORRECT - Use uuid library:**
+```typescript
+import { validate as uuidValidate, version as uuidVersion } from "uuid";
+const isValidUuidV4 = (value: string) => uuidValidate(value) && uuidVersion(value) === 4;
+```
+
+**Guidelines:**
+1. ✅ Use `uuid` library for UUID generation and validation
+2. ✅ Use `validator` library for email, URL, phone validation
+3. ✅ Use `date-fns` or `dayjs` for date manipulation
+4. ✅ Use `lodash` for complex object/array operations
+5. ❌ Never write manual regex for common patterns (emails, UUIDs, URLs, phones)
+6. ❌ Never implement hashing/crypto manually - use `crypto` or dedicated libraries
+
+**Why?**
+- Libraries are battle-tested with edge cases
+- Reduces code to maintain
+- Better error handling
+- Consistent behavior across codebase
 
 ## Common Pitfalls to Avoid
 

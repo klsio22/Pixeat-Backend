@@ -25,23 +25,22 @@
  * ```
  */
 
+// ============ Auth Helpers ============
+export {
+	createMockAuthContext,
+	getTestOrgId,
+	getTestUserId,
+} from "./auth.helper";
+
+// ============ Database Transaction ============
+export { runInTestTransaction } from "./db-transaction";
 // ============ Streamlined Test Utilities (V2) ============
 export {
-	setupUseCaseTest,
-	f,
 	auth,
 	createMock,
 	expect as expectHelpers,
-	type TestMocks,
+	f,
 	type MockFn,
+	setupUseCaseTest,
+	type TestMocks,
 } from "./test-utils";
-
-// ============ Database Transaction ============
-export { TestDataTracker, db } from "./db-transaction";
-
-// ============ Auth Helpers ============
-export {
-	getTestUserId,
-	getTestOrgId,
-	createMockAuthContext,
-} from "./auth.helper";

@@ -184,7 +184,7 @@ describe("Order Use Cases", () => {
       });
 
       expect(
-        t.mock.usageTracking.incrementOrdersCount.calls.length,
+        t.mock.usageTrackingRepo.incrementOrderCount.calls.length,
       ).toBeGreaterThan(0);
     });
   });

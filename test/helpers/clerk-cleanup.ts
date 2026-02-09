@@ -3,9 +3,16 @@
  *
  * Tracks and cleans up Clerk resources created during E2E tests.
  * Prevents test pollution and Clerk account bloat.
+ *
+ * IMPORTANT: Webhook tests MUST also clean up database records directly
+ * after Clerk cleanup to handle cases where webhooks fail or are delayed.
  */
 
+import { sql } from "drizzle-orm";
+import { db } from "@/db/connection";
+import { RestaurantRepository } from "@/modules/restaurants/infra/restaurant.repository";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
+import { UserRepository } from "@/modules/users/infra/user.repository";
 
 export interface ClerkResources {
 	users: string[];
@@ -147,6 +154,60 @@ export class ClerkCleanupManager {
 			organizations: [],
 			invitations: [],
 		};
+	}
+
+	/**
+	 * Clean up database records for webhook tests
+	 *
+	 * Webhook tests depend on Clerk webhooks to sync data to database.
+	 * If a webhook fails/delays, test data persists in database.
+	 *
+	 * This method ensures database cleanup happens regardless of webhook success.
+	 * Call this AFTER cleanup() in webhook test afterAll hooks.
+	 *
+	 * @returns Number of records deleted from database
+	 */
+	async cleanupDatabaseRecords(): Promise<{
+		usersDeleted: number;
+		restaurantsDeleted: number;
+	}> {
+		let usersDeleted = 0;
+		let restaurantsDeleted = 0;
+
+		// Delete organizations from database (if webhooks synced them)
+		for (const orgId of this.resources.organizations) {
+			try {
+				const restaurant = await RestaurantRepository.findByClerkOrgId(orgId);
+				if (restaurant) {
+					// Use CASCADE delete via SQL
+					await db.execute(
+						sql.raw(
+							`DELETE FROM "RESTAURANTS" WHERE clerk_org_id = '${orgId}'`,
+						),
+					);
+					restaurantsDeleted++;
+				}
+			} catch (error) {
+				// Ignore - already deleted or doesn't exist
+			}
+		}
+
+		// Delete users from database (if webhooks synced them)
+		for (const userId of this.resources.users) {
+			try {
+				const user = await UserRepository.findByClerkUserId(userId);
+				if (user) {
+					await db.execute(
+						sql.raw(`DELETE FROM "USERS" WHERE clerk_user_id = '${userId}'`),
+					);
+					usersDeleted++;
+				}
+			} catch (error) {
+				// Ignore - already deleted or doesn't exist
+			}
+		}
+
+		return { usersDeleted, restaurantsDeleted };
 	}
 
 	/**
