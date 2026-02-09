@@ -101,4 +101,135 @@ class TestRollbackSignal extends Error {
 	}
 }
 
+/**
+ * TestDataTracker - Legacy test data cleanup pattern
+ * 
+ * ⚠️ DEPRECATED: Use runInTestTransaction() instead for new tests
+ * 
+ * This class is kept for backward compatibility with restored integration tests.
+ * It tracks created database entities and provides manual cleanup.
+ * 
+ * @example
+ * ```typescript
+ * const tracker = new TestDataTracker();
+ * try {
+ *   const user = await createUser();
+ *   tracker.track("USERS", user.id);
+ * } finally {
+ *   await tracker.cleanup();
+ * }
+ * ```
+ */
+export class TestDataTracker {
+	private entities: Map<string, Set<string>> = new Map();
+
+	track(entityType: string, id: string): void {
+		if (!this.entities.has(entityType)) {
+			this.entities.set(entityType, new Set());
+		}
+		this.entities.get(entityType)?.add(id);
+	}
+
+	reset(): void {
+		this.entities.clear();
+	}
+
+	async cleanup(): Promise<void> {
+		const deletionOrder = [
+			"ORDER_ITEMS",
+			"ORDERS",
+			"QR_CODES",
+			"RESERVATIONS",
+			"MENU_ITEMS",
+			"MENU_CATEGORIES",
+			"TABLES",
+			"RESTAURANT_MEMBERS",
+			"RESTAURANTS",
+			"USERS",
+			"IDEMPOTENCY_KEYS",
+			"USAGE_TRACKING",
+		];
+
+		for (const entityType of deletionOrder) {
+			const ids = this.entities.get(entityType);
+			if (!ids || ids.size === 0) continue;
+
+			try {
+				await this.deleteEntities(entityType, Array.from(ids));
+			} catch (error) {
+				console.error(`Failed to cleanup ${entityType}:`, error);
+			}
+		}
+
+		this.entities.clear();
+	}
+
+	private async deleteEntities(entityType: string, ids: string[]): Promise<void> {
+		const { inArray } = await import("drizzle-orm");
+
+		switch (entityType) {
+			case "USERS": {
+				const { users } = await import("@/db/schemas/users");
+				await db.delete(users).where(inArray(users.id, ids));
+				break;
+			}
+			case "RESTAURANTS": {
+				const { restaurants } = await import("@/db/schemas/restaurants");
+				await db.delete(restaurants).where(inArray(restaurants.id, ids));
+				break;
+			}
+			case "RESTAURANT_MEMBERS": {
+				const { restaurantMembers } = await import("@/db/schemas/restaurantMembers");
+				await db.delete(restaurantMembers).where(inArray(restaurantMembers.id, ids));
+				break;
+			}
+			case "TABLES": {
+				const { tables } = await import("@/db/schemas/tables");
+				await db.delete(tables).where(inArray(tables.id, ids));
+				break;
+			}
+			case "RESERVATIONS": {
+				const { reservations } = await import("@/db/schemas/reservations");
+				await db.delete(reservations).where(inArray(reservations.id, ids));
+				break;
+			}
+			case "MENU_CATEGORIES": {
+				const { menuCategories } = await import("@/db/schemas/menuCategories");
+				await db.delete(menuCategories).where(inArray(menuCategories.id, ids));
+				break;
+			}
+			case "MENU_ITEMS": {
+				const { menuItems } = await import("@/db/schemas/menuItems");
+				await db.delete(menuItems).where(inArray(menuItems.id, ids));
+				break;
+			}
+			case "QR_CODES": {
+				const { qrCodes } = await import("@/db/schemas/qrCodes");
+				await db.delete(qrCodes).where(inArray(qrCodes.id, ids));
+				break;
+			}
+			case "ORDERS": {
+				const { orders } = await import("@/db/schemas/orders");
+				await db.delete(orders).where(inArray(orders.id, ids));
+				break;
+			}
+			case "ORDER_ITEMS": {
+				const { orderItems } = await import("@/db/schemas/orderItems");
+				await db.delete(orderItems).where(inArray(orderItems.id, ids));
+				break;
+			}
+			case "IDEMPOTENCY_KEYS": {
+				const { idempotencyKeys } = await import("@/db/schemas/idempotencyKeys");
+				await db.delete(idempotencyKeys).where(inArray(idempotencyKeys.key, ids));
+				break;
+			}
+			case "USAGE_TRACKING": {
+				const { usageTracking } = await import("@/db/schemas/usageTracking");
+				await db.delete(usageTracking).where(inArray(usageTracking.id, ids));
+				break;
+			}
+		}
+	}
+}
+
 

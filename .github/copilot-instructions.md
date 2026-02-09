@@ -842,6 +842,7 @@ test/
 3. ✅ **Concise** - Minimize code lines, use utilities and factories
 4. ✅ **Fast** - Unit tests <100ms, integration tests <5s
 5. ✅ **Isolated** - No shared state, each test is independent
+6. ✅ **Zero Data Persistence** - NEVER leave test data in database after test completes
 
 ### 1. Unit Tests (RECOMMENDED APPROACH)
 
@@ -922,6 +923,8 @@ describe("createTableUseCase", () => {
 **Purpose**: Test database operations with real queries in isolated transactions.
 
 **Location**: `test/integration/repositories/{module}.repository.test.ts`
+
+**CRITICAL - Database Isolation**: ALL integration tests MUST use `runInTestTransaction()` wrapper to ensure automatic rollback. This guarantees zero data persistence after test completion.
 
 **Pattern - Use `runInTestTransaction()` for automatic rollback:**
 ```typescript
@@ -1004,6 +1007,8 @@ describe("TableRepository - Integration Tests", () => {
 
 **Location**: `test/{module}/{module}.routes.test.ts` or `test/e2e/`
 
+**CRITICAL - Manual Cleanup Required**: E2E tests DO NOT use transactions and operate on the real database. You MUST manually delete all created resources at the end of each test to ensure zero data persistence.
+
 **Pattern**:
 ```typescript
 import { describe, expect, test } from "bun:test";
@@ -1037,6 +1042,8 @@ describe("Entity Routes", () => {
 });
 ```
 
+**⚠️ IMPORTANT**: Always delete test data in E2E tests. Unlike integration tests which use transactions, E2E tests persist data to the real database. Cleanup is NOT optional.
+
 **When to Use**:
 - Critical user flows
 - Webhook synchronization
@@ -1048,8 +1055,9 @@ describe("Entity Routes", () => {
 **1. Test Independence**
 - Each test should be independent
 - Don't rely on execution order
-- Use transactions for DB isolation
-- Clean up created resources in E2E tests
+- Use `runInTestTransaction()` for integration tests (automatic rollback)
+- Manually delete ALL created resources in E2E tests (no transactions)
+- Verify database is clean after test suite completes
 
 **2. Descriptive Test Names**
 ```typescript
@@ -1191,6 +1199,27 @@ test("test 2", async () => { /* uses sharedRestaurant */ });
 test("test 1", async () => {
   const restaurant = f.restaurant();
   // ...
+});
+```
+
+❌ **Forgetting to clean up E2E test data**
+```typescript
+// WRONG - E2E test without cleanup (leaves data in DB)
+test("creates order via API", async () => {
+  const response = await app.handle(new Request(...));
+  expect(response.status).toBe(200);
+  const order = await response.json();
+  // ❌ Test data stays in database forever!
+});
+
+// CORRECT - Always clean up E2E test data
+test("creates order via API", async () => {
+  const response = await app.handle(new Request(...));
+  expect(response.status).toBe(200);
+  const order = await response.json();
+  
+  // ✅ Cleanup - delete all created resources
+  await OrderRepository.delete(order.id);
 });
 ```
 
