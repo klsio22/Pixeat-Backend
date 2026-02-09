@@ -5,7 +5,7 @@
  */
 
 import { describe, test, expect, beforeEach } from "bun:test";
-import { setupUseCaseTest, f } from "../../helpers/test-utils";
+import { setupUseCaseTest, f } from "../helpers";
 
 // Setup mocks BEFORE importing use cases
 const t = setupUseCaseTest();

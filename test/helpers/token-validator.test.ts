@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { UserRepository } from "../../src/modules/users/infra/user.repository";
 import { getRestaurantByClerkOrgIdUseCase } from "../../src/modules/restaurants/application";
+import { UserRepository } from "../../src/modules/users/infra/user.repository";
 import { getTestOrgId, getTestUserId } from "./auth.helper";
 
 /**
@@ -115,10 +115,7 @@ describe("Test Token Validation (Run First)", () => {
 			if (user && restaurant) {
 				// The user should be a member of this restaurant
 				// This is verified by the fact that they can access the org via token
-				console.log(
-					"✅ Test user has access to restaurant:",
-					restaurant.name,
-				);
+				console.log("✅ Test user has access to restaurant:", restaurant.name);
 			}
 		});
 	});
