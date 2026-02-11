@@ -3,6 +3,9 @@
 	"version": "1.0.50",
 	"scripts": {
 		"dev": "bun run --watch src/app.ts",
+		"lint": "biome check src",
+		"lint:fix": "biome check --write src",
+		"typecheck": "bun tsc --noEmit",
 		"test": "bun test",
 		"test:unit": "bun test test/unit/ --timeout 10000",
 		"test:integration": "bun test test/integration/ --timeout 30000",
