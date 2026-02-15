@@ -1,45 +1,43 @@
 /**
- * Custom Error Classes para tratamento consistente de erros
+ * HTTP Exception Classes using elysia-http-exception
+ *
+ * Standard HTTP exceptions with automatic status codes:
+ * - UnauthorizedException → 401
+ * - PaymentRequiredException → 402
+ * - ForbiddenException → 403
+ * - NotFoundException → 404
+ * - ConflictException → 409
+ * - ValidationError → 400
  */
 
-/**
- * Erro de permissão - quando usuário não tem permissão para realizar ação
- */
-export class PermissionError extends Error {
-	constructor(message: string) {
-		super(message);
-		this.name = "PermissionError";
-	}
-}
+import {
+	ConflictException,
+	ForbiddenException,
+	NotFoundException,
+	PaymentRequiredException,
+	UnauthorizedException,
+} from "elysia-http-exception";
 
-/**
- * Erro de autenticação - quando usuário não está autenticado
- */
-export class AuthenticationError extends Error {
-	constructor(message = "Authentication required") {
-		super(message);
-		this.name = "AuthenticationError";
-	}
-}
+// Re-export with semantic aliases
+export { UnauthorizedException as AuthenticationError };
+export { ForbiddenException as PermissionError };
+export { NotFoundException as NotFoundError };
+export { ConflictException };
+export { PaymentRequiredException as QuotaExceededError };
 
-/**
- * Erro de organização - quando não há organização ativa
- */
-export class OrganizationError extends Error {
+// Organization error (401) - when there is no active organization
+export class OrganizationError extends UnauthorizedException {
 	constructor(
 		message = "No active organization. Please select a restaurant first.",
 	) {
 		super(message);
-		this.name = "OrganizationError";
 	}
 }
 
-/**
- * Erro de recurso não encontrado
- */
-export class NotFoundError extends Error {
-	constructor(resource: string) {
-		super(`${resource} not found`);
-		this.name = "NotFoundError";
+// Validation error (400) - for business rule validation failures
+export class ValidationError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = "ValidationError";
 	}
 }

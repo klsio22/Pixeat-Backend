@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+
+# Git
+.git/
+.gitignore
+.github/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Tests
+test/
+*.test.ts
+*.spec.ts
+coverage/
+
+# Documentation
+README.md
+docs/
+.github/copilot-instructions.md
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+error.log
+
+# Build artifacts
+dist/
+build/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Database migrations (included in image)
+# Uncomment if you want to exclude
+# src/db/migrations/

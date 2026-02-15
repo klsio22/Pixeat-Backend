@@ -1,6 +1,7 @@
 import { and, count, eq, sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { tables } from "@/db/schemas/tables";
+import type { TransactionClient } from "@/modules/shared/infra/transaction.helper";
 import type { Table } from "../domain/table.entity";
 import type { TableRepository as ITableRepository } from "../domain/table.repository";
 
@@ -120,8 +121,10 @@ export const TableRepository: ITableRepository = {
 
 	async create(
 		data: Omit<Table, "id" | "createdAt" | "updatedAt">,
+		tx?: TransactionClient,
 	): Promise<Table> {
-		const result = await db
+		const client = tx ?? db;
+		const result = await client
 			.insert(tables)
 			.values({
 				restaurantId: data.restaurantId,
@@ -145,7 +148,9 @@ export const TableRepository: ITableRepository = {
 	async update(
 		id: string,
 		data: Partial<Omit<Table, "id" | "restaurantId" | "createdAt">>,
+		tx?: TransactionClient,
 	): Promise<Table> {
+		const client = tx ?? db;
 		const updateData: {
 			updatedAt: Date;
 			number?: number;
@@ -165,7 +170,7 @@ export const TableRepository: ITableRepository = {
 				data.location as typeof tables.$inferInsert.location;
 		if (data.isActive !== undefined) updateData.isActive = data.isActive;
 
-		const result = await db
+		const result = await client
 			.update(tables)
 			.set(updateData)
 			.where(eq(tables.id, id))
@@ -180,21 +185,20 @@ export const TableRepository: ITableRepository = {
 		};
 	},
 
-	async delete(id: string): Promise<boolean> {
-		const result = await db
-			.update(tables)
-			.set({
-				isActive: false,
-				updatedAt: new Date(),
-			})
-			.where(eq(tables.id, id))
-			.returning();
+	async delete(id: string, tx?: TransactionClient): Promise<boolean> {
+		const client = tx ?? db;
+		const result = await client.delete(tables).where(eq(tables.id, id)).returning();
 
 		return result.length > 0;
 	},
 
-	async updateStatus(id: string, status: Table["status"]): Promise<Table> {
-		const result = await db
+	async updateStatus(
+		id: string,
+		status: Table["status"],
+		tx?: TransactionClient,
+	): Promise<Table> {
+		const client = tx ?? db;
+		const result = await client
 			.update(tables)
 			.set({
 				status,

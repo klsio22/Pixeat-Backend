@@ -1,17 +1,17 @@
 import type { RestaurantMember } from "./restaurant-member.entity";
 
 /**
- * Interface do repositório de RestaurantMembers
- * Define os contratos que a camada de infraestrutura deve implementar
+ * RestaurantMembers Repository Interface
+ * Defines the contracts that the infrastructure layer must implement
  */
 export interface IRestaurantMemberRepository {
 	/**
-	 * Busca um membership por ID
+	 * Find membership by ID
 	 */
 	findById(id: string): Promise<RestaurantMember | null>;
 
 	/**
-	 * Busca um membership específico por restaurante e usuário
+	 * Find specific membership by restaurant and user
 	 */
 	findByRestaurantAndUser(
 		restaurantId: string,
@@ -19,17 +19,17 @@ export interface IRestaurantMemberRepository {
 	): Promise<RestaurantMember | null>;
 
 	/**
-	 * Lista todos os memberships de um usuário
+	 * List all user's memberships
 	 */
 	findByUserId(userId: string): Promise<RestaurantMember[]>;
 
 	/**
-	 * Lista todos os membros de um restaurante
+	 * List all restaurant members
 	 */
 	findByRestaurantId(restaurantId: string): Promise<RestaurantMember[]>;
 
 	/**
-	 * Lista membros de um restaurante filtrados por role
+	 * List restaurant members filtered by role
 	 */
 	findByRestaurantIdAndRole(
 		restaurantId: string,
@@ -37,17 +37,17 @@ export interface IRestaurantMemberRepository {
 	): Promise<RestaurantMember[]>;
 
 	/**
-	 * Verifica se um usuário é membro de um restaurante
+	 * Check if user is a restaurant member
 	 */
 	isUserMember(restaurantId: string, userId: string): Promise<boolean>;
 
 	/**
-	 * Obtém o role de um usuário em um restaurante
+	 * Get user's role in a restaurant
 	 */
 	getUserRole(restaurantId: string, userId: string): Promise<string | null>;
 
 	/**
-	 * Atualiza um membership existente
+	 * Update existing membership
 	 */
 	update(
 		id: string,

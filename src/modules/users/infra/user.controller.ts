@@ -1,8 +1,7 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
-import { errorHandler } from "@/modules/shared/infra/error-handler.middleware";
 import { deleteUserFromClerkUseCase } from "../application/delete-user-from-clerk.use-case";
-import { getUserByClerkIdUseCase } from "../application/get-user-by-clerk-id.use-case";
+import { getActiveUserUseCase } from "../application/get-active-user.use-case";
 import { updateUserProfileUseCase } from "../application/update-user-profile.use-case";
 import { UpdateUserProfileDTO } from "../application/user.dto";
 import { UserSchema } from "../domain/user.entity";
@@ -10,19 +9,18 @@ import { UserSchema } from "../domain/user.entity";
 /**
  * User Controller - MVP Version
  *
- * Rotas essenciais para o MVP:
- * - GET /users/me - Perfil do usuário autenticado
- * - PATCH /users/me - Atualizar perfil do usuário autenticado
- * - DELETE /users/me - Deletar conta do usuário autenticado (via Clerk SDK)
+ * Essential routes for MVP:
+ * - GET /users/me - Get authenticated user profile
+ * - PATCH /users/me - Update authenticated user profile
+ * - DELETE /users/me - Delete authenticated user account (via Clerk SDK)
  */
 export const UserController = new Elysia({ prefix: "/users" })
 	.use(authPlugin)
-	.use(errorHandler)
-	// ✅ MVP - Rota essencial: Obter perfil do usuário autenticado
+	// ✅ MVP - Essential route: Get authenticated user profile
 	.get(
 		"/me",
 		async ({ auth }) => {
-			return await getUserByClerkIdUseCase(auth());
+			return await getActiveUserUseCase(auth());
 		},
 		{
 			response: {
@@ -35,14 +33,14 @@ export const UserController = new Elysia({ prefix: "/users" })
 				}),
 			},
 			detail: {
-				tags: ["Users"],
+				tags: ["User"],
 				summary: "Get current user profile",
 				description: "Returns authenticated user profile",
 				security: [{ bearerAuth: [] }],
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Atualizar perfil do usuário autenticado
+	// ✅ MVP - Essential route: Update authenticated user profile
 	.patch(
 		"/me",
 		async ({ auth, body }) => {
@@ -63,7 +61,7 @@ export const UserController = new Elysia({ prefix: "/users" })
 				}),
 			},
 			detail: {
-				tags: ["Users"],
+				tags: ["User"],
 				summary: "Update current user profile",
 				description:
 					"Updates the authenticated user's profile information. Supports updating both Clerk fields (synchronized via Clerk API and webhook) and application-specific fields (updated directly in database). Phone numbers must be in valid Brazilian format.",
@@ -87,7 +85,7 @@ export const UserController = new Elysia({ prefix: "/users" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Deletar conta do usuário autenticado
+	// ✅ MVP - Essential route: Delete authenticated user account
 	.delete(
 		"/me",
 		async ({ auth }) => {
@@ -110,7 +108,7 @@ export const UserController = new Elysia({ prefix: "/users" })
 				}),
 			},
 			detail: {
-				tags: ["Users"],
+				tags: ["User"],
 				summary: "Delete current user account",
 				description:
 					"Deletes the authenticated user's account via Clerk SDK. Only the account owner can delete their own account. The webhook will automatically remove all associated data from the database.",

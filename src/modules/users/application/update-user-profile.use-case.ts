@@ -7,23 +7,23 @@ import { UserRepository } from "../infra/user.repository";
 import type { UpdateUserProfileInput } from "./user.dto";
 
 /**
- * Use case para atualizar perfil do usuário
+ * Use case to update user profile
  *
- * Este use case é responsável por:
- * 1. Validar autenticação do usuário
- * 2. Verificar existência do usuário
- * 3. Atualizar campos no Clerk (se fornecidos)
- * 4. Atualizar campos no banco de dados (se fornecidos)
- * 5. Retornar usuário atualizado
+ * This use case is responsible for:
+ * 1. Validate user authentication
+ * 2. Check user existence
+ * 3. Update Clerk fields (if provided)
+ * 4. Update database fields (if provided)
+ * 5. Return updated user
  *
- * Nota: Todas as validações de formato são feitas no DTO quando chamado via controller.
- * Este use case foca apenas na orquestração das operações.
+ * Note: All format validations are done in DTO when called via controller.
+ * This use case focuses only on operation orchestration.
  *
- * @param authContext Contexto de autenticação do usuário
- * @param input Dados para atualização (campos Clerk e/ou app)
- * @returns Promise<User> Usuário atualizado
- * @throws AuthenticationError se usuário não autenticado
- * @throws NotFoundError se usuário não existir
+ * @param authContext User authentication context
+ * @param input Update data (Clerk and/or app fields)
+ * @returns Promise<User> Updated user
+ * @throws AuthenticationError if user not authenticated
+ * @throws NotFoundError if user doesn't exist
  */
 export const updateUserProfileUseCase = async (
 	authContext: SessionAuthObject,

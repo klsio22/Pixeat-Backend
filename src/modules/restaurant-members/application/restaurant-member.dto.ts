@@ -47,7 +47,7 @@ export type RestaurantMemberWithRestaurantDTOType = Static<
  * DTO para atualizar RestaurantMember
  * Separa campos do Clerk e campos do App
  *
- * Nota: Role é gerenciado pelo Clerk mas não tem API direta para update.
+ * Note: Role is managed by Clerk but has no direct API for update.
  * Updates de role devem ser feitos via Clerk Dashboard.
  * Para testes/MVP, permitimos update direto no DB.
  */

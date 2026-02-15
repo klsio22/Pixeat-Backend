@@ -1,28 +1,32 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
+import { requirePermission } from "@/modules/shared/infra/permissions";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import { TableRepository } from "@/modules/tables/infra/table.repository";
 
 /**
- * Use case para deletar uma mesa (soft delete)
+ * Use case to delete a table (hard delete)
  *
- * Este use case é responsável por:
- * 1. Validar organização ativa e buscar restaurante
- * 2. Verificar se mesa existe e pertence ao restaurante
- * 3. Deletar mesa (soft delete - marca isActive como false)
+ * This use case is responsible for:
+ * 1. Validate active organization and fetch restaurant
+ * 2. Check if table exists and belongs to restaurant
+ * 3. Check granular permission to delete tables
+ * 4. Delete table permanently from database
  *
- * Regras de negócio:
- * - Mesa deve pertencer ao restaurante ativo
- * - Soft delete: mesa não é removida fisicamente
- * - isActive é marcado como false
- * - Dados históricos são preservados
- * - updatedAt é atualizado automaticamente
+ * Business rules:
+ * - Table must belong to active restaurant
+ * - Hard delete: table is permanently removed
+ * - Data is removed from database to save space
  *
- * @param authContext Contexto de autenticação com orgId
- * @param tableId ID da mesa a ser deletada
+ * @param authContext Authentication context with orgId
+ * @param tableId ID of table to be deleted
  * @returns Promise<void>
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante ou mesa não for encontrada
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant or table not found
  */
 export const deleteTableUseCase = async (
 	authContext: SessionAuthObject,
@@ -31,7 +35,7 @@ export const deleteTableUseCase = async (
 	// Validar organização ativa e buscar restaurante
 	const restaurant = await getActiveRestaurant(authContext);
 
-	// Verificar se mesa existe e pertence ao restaurante
+	// Check if table exists and belongs to restaurant
 	const existingTable = await TableRepository.findByIdAndRestaurantId(
 		tableId,
 		restaurant.id,
@@ -41,6 +45,38 @@ export const deleteTableUseCase = async (
 		throw new NotFoundError("Table");
 	}
 
-	// Deletar mesa (soft delete)
+	// Verificar permissão para deletar mesas
+	await requirePermission(authContext, restaurant.id, "tables", "delete");
+
+	// Capturar snapshot completo antes de deletar
+	const {
+		id: tableIdSnapshot,
+		number,
+		capacity,
+		status,
+		location,
+		isActive,
+	} = existingTable;
+	const tableSnapshot = {
+		id: tableIdSnapshot,
+		number,
+		capacity,
+		status,
+		location,
+		isActive,
+	};
+
+	// Deletar mesa permanentemente
 	await TableRepository.delete(tableId);
+
+	// Register deletion audit log
+	const internalUserId = await getInternalUserId(authContext);
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: internalUserId,
+		action: "delete",
+		entityType: "tables",
+		entityId: tableId,
+		changes: tableSnapshot,
+	});
 };

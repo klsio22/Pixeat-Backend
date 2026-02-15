@@ -1,25 +1,25 @@
 import type { Table } from "./table.entity";
 
 /**
- * Interface do repositório de Tables seguindo Domain-Driven Design
- * Define o contrato para persistência de mesas
+ * Table Repository Interface following Domain-Driven Design
+ * Defines the contract for table persistence
  *
- * Operações essenciais para o MVP:
- * - Listar mesas de um restaurante (com filtros)
- * - Buscar mesa específica por ID
- * - Criar nova mesa
- * - Atualizar mesa existente
- * - Deletar mesa (soft delete)
- * - Buscar mesa por número (único por restaurante)
- * - Atualizar status da mesa
+ * Essential operations for MVP:
+ * - List restaurant tables (with filters)
+ * - Find specific table by ID
+ * - Create new table
+ * - Update existing table
+ * - Delete table (hard delete)
+ * - Find table by number (unique per restaurant)
+ * - Update table status
  */
 export interface TableRepository {
 	/**
-	 * Lista mesas de um restaurante com paginação (apenas ativas)
-	 * @param restaurantId ID do restaurante
-	 * @param limit Quantidade de registros por página
-	 * @param offset Deslocamento (página * limit)
-	 * @param filters Filtros opcionais (status, zone)
+	 * List restaurant tables with pagination (only active)
+	 * @param restaurantId Restaurant ID
+	 * @param limit Records per page
+	 * @param offset Offset (page * limit)
+	 * @param filters Optional filters (status, zone)
 	 * @returns Promise<Table[]>
 	 */
 	findByRestaurantIdPaginated(
@@ -33,16 +33,16 @@ export interface TableRepository {
 	): Promise<Table[]>;
 
 	/**
-	 * Busca mesa por ID (apenas se ativa)
-	 * @param id ID da mesa
+	 * Find table by ID (only if active)
+	 * @param id Table ID
 	 * @returns Promise<Table | null>
 	 */
 	findById(id: string): Promise<Table | null>;
 
 	/**
-	 * Busca mesa por ID e restaurantId (validação de propriedade)
-	 * @param id ID da mesa
-	 * @param restaurantId ID do restaurante
+	 * Find table by ID and restaurantId (ownership validation)
+	 * @param id Table ID
+	 * @param restaurantId Restaurant ID
 	 * @returns Promise<Table | null>
 	 */
 	findByIdAndRestaurantId(
@@ -51,9 +51,9 @@ export interface TableRepository {
 	): Promise<Table | null>;
 
 	/**
-	 * Busca mesa por número dentro de um restaurante
-	 * @param restaurantId ID do restaurante
-	 * @param number Número da mesa
+	 * Find table by number within a restaurant
+	 * @param restaurantId Restaurant ID
+	 * @param number Table number
 	 * @returns Promise<Table | null>
 	 */
 	findByRestaurantAndNumber(
@@ -62,16 +62,16 @@ export interface TableRepository {
 	): Promise<Table | null>;
 
 	/**
-	 * Cria nova mesa
-	 * @param data Dados da mesa
+	 * Create new table
+	 * @param data Table data
 	 * @returns Promise<Table>
 	 */
 	create(data: Omit<Table, "id" | "createdAt" | "updatedAt">): Promise<Table>;
 
 	/**
-	 * Atualiza mesa existente
-	 * @param id ID da mesa
-	 * @param data Dados para atualização (parcial)
+	 * Update existing table
+	 * @param id Table ID
+	 * @param data Data for update (partial)
 	 * @returns Promise<Table>
 	 */
 	update(
@@ -80,24 +80,26 @@ export interface TableRepository {
 	): Promise<Table>;
 
 	/**
-	 * Deleta mesa (soft delete - marca isActive como false)
-	 * @param id ID da mesa
+	 * Delete table permanently from database
+	 * HARD DELETE - uses real SQL DELETE
+	 *
+	 * @param id Table ID
 	 * @returns Promise<boolean>
 	 */
 	delete(id: string): Promise<boolean>;
 
 	/**
-	 * Atualiza apenas o status da mesa
-	 * @param id ID da mesa
-	 * @param status Novo status
+	 * Update only table status
+	 * @param id Table ID
+	 * @param status New status
 	 * @returns Promise<Table>
 	 */
 	updateStatus(id: string, status: Table["status"]): Promise<Table>;
 
 	/**
-	 * Conta total de mesas ativas de um restaurante
-	 * @param restaurantId ID do restaurante
-	 * @param filters Filtros opcionais
+	 * Count total active restaurant tables
+	 * @param restaurantId Restaurant ID
+	 * @param filters Optional filters
 	 * @returns Promise<number>
 	 */
 	countByRestaurantId(

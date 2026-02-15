@@ -1,25 +1,29 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import { requirePermission } from "@/modules/shared/infra/permissions";
 import type { RestaurantMember } from "../domain/restaurant-member.entity";
 import { RestaurantMemberRepository } from "../infra/restaurant-member.repository";
 
 /**
- * Use case para atualizar permissões de um membro
+ * Use case to update member permissions
  *
- * Este use case é responsável por:
- * 1. Validar permissões (admin ou member com restaurants.update)
- * 2. Verificar existência do membro no restaurante específico
- * 3. Atualizar as permissões granulares (JSONB)
- * 4. Retornar membro atualizado
+ * This use case is responsible for:
+ * 1. Validate permissions (admin or member with restaurants.update)
+ * 2. Check member existence in specific restaurant
+ * 3. Update granular permissions (JSONB)
+ * 4. Return updated member
  *
- * @param memberId ID interno do membro
- * @param restaurantId ID do restaurante para validação
- * @param permissions Novas permissões granulares
- * @param authContext Contexto de autenticação do usuário
- * @returns Promise<RestaurantMember> Membro atualizado
- * @throws NotFoundError se membro não existir ou não pertencer ao restaurante
- * @throws PermissionError se usuário não tiver permissão
+ * @param memberId Internal member ID
+ * @param restaurantId Restaurant ID for validation
+ * @param permissions New granular permissions
+ * @param authContext User authentication context
+ * @returns Promise<RestaurantMember> Updated member
+ * @throws NotFoundError if member doesn't exist or doesn't belong to restaurant
+ * @throws PermissionError if user doesn't have permission
  */
 export const updateMemberPermissionsUseCase = async (
 	memberId: string,
@@ -30,7 +34,7 @@ export const updateMemberPermissionsUseCase = async (
 	// Validar permissões usando helper centralizado
 	await requirePermission(authContext, restaurantId, "restaurants", "update");
 
-	// Validar que o membro existe e pertence ao restaurante
+	// Validate that member exists and belongs to restaurant
 	const member = await RestaurantMemberRepository.findByIdAndRestaurantId(
 		memberId,
 		restaurantId,
@@ -40,9 +44,30 @@ export const updateMemberPermissionsUseCase = async (
 		throw new NotFoundError("Member");
 	}
 
+	// Capturar permissões anteriores para auditoria
+	const beforePermissions = member.permissions;
+
 	// Atualizar apenas as permissões
 	const updatedMember = await RestaurantMemberRepository.update(memberId, {
 		permissions,
+	});
+
+	// Register audit log for permissions change
+	const internalUserId = await getInternalUserId(authContext);
+	await logAuditEvent({
+		restaurantId: restaurantId,
+		userId: internalUserId,
+		action: "update",
+		entityType: "restaurantMembers",
+		entityId: memberId,
+		changes: {
+			before: { permissions: beforePermissions },
+			after: { permissions },
+		},
+		metadata: {
+			memberUserId: member.userId,
+			memberRole: member.role,
+		},
 	});
 
 	return updatedMember;

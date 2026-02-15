@@ -1,0 +1,43 @@
+# Bun Configuration for Pixeat Backend
+# Documentation: https://bun.sh/docs/runtime/bunfig
+
+[test]
+# Preload test setup script before running tests
+preload = ["./test/setup/bun-preload.ts"]
+
+# Default timeout for tests (in milliseconds)
+timeout = 30000
+
+# Enable coverage reporting
+coverage = false
+
+# Coverage thresholds (when coverage is enabled)
+# coverageThreshold = { line = 80, function = 80, statement = 80 }
+
+# Run tests concurrently by default
+# Note: Integration tests that share database state should use
+# transaction isolation or run with --no-concurrent
+smol = false
+
+# Bail on first failure (useful for CI)
+# bail = true
+
+# Coverage configuration
+coverageInclude = ["src/**/*.ts"]
+coverageExclude = [
+  "src/**/*.d.ts",
+  "src/db/schemas/**",
+  "src/app.ts",
+  "src/app.routes.ts"
+]
+
+[install]
+# Prefer offline packages when available
+prefer-offline = true
+
+# Production dependencies only (for Docker builds)
+# production = true
+
+[run]
+# Enable source maps for better error traces
+sourcemap = "inline"

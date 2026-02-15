@@ -3,11 +3,11 @@ import type { User } from "../domain/user.entity";
 import { UserRepository } from "../infra/user.repository";
 
 /**
- * Use case para buscar usuário por email
+ * Use case to fetch user by email
  *
- * @param email Email do usuário
- * @returns Promise<User | null> Usuário encontrado ou null
- * @throws Error se email não fornecido
+ * @param email User's email
+ * @returns Promise<User | null> Found user or null
+ * @throws Error if email not provided
  */
 export const getUserByEmailUseCase = async (
 	email: string,

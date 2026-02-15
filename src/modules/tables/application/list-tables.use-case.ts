@@ -4,7 +4,7 @@ import { TableRepository } from "@/modules/tables/infra/table.repository";
 import type { Table } from "../domain/table.entity";
 
 /**
- * Filtros para listagem de mesas
+ * Filters for table listing
  */
 export interface ListTablesFilters {
 	status?: Table["status"];
@@ -12,7 +12,7 @@ export interface ListTablesFilters {
 }
 
 /**
- * Parâmetros de paginação
+ * Pagination parameters
  */
 export interface ListTablesPagination {
 	page?: number;
@@ -20,7 +20,7 @@ export interface ListTablesPagination {
 }
 
 /**
- * Resultado paginado de mesas
+ * Paginated table result
  */
 export interface ListTablesResult {
 	data: Table[];
@@ -33,26 +33,26 @@ export interface ListTablesResult {
 }
 
 /**
- * Use case para listar mesas de um restaurante com paginação e filtros
+ * Use case to list restaurant tables with pagination and filters
  *
- * Este use case é responsável por:
- * 1. Validar organização ativa e buscar restaurante
- * 2. Aplicar paginação (padrão: página 1, limite 10)
- * 3. Aplicar filtros opcionais (status, zone)
- * 4. Retornar resultado paginado com metadados
+ * This use case is responsible for:
+ * 1. Validate active organization and fetch restaurant
+ * 2. Apply pagination (default: page 1, limit 10)
+ * 3. Apply optional filters (status, zone)
+ * 4. Return paginated result with metadata
  *
- * Regras de negócio:
- * - Apenas membros do restaurante podem listar mesas
- * - Apenas mesas ativas (isActive = true) são retornadas
- * - Ordenação por número da mesa (crescente)
- * - Limite máximo de 100 registros por página
+ * Business rules:
+ * - Only restaurant members can list tables
+ * - Only active tables (isActive = true) are returned
+ * - Sorting by table number (ascending)
+ * - Maximum limit of 100 records per page
  *
- * @param authContext Contexto de autenticação com orgId
- * @param pagination Parâmetros de paginação (page, limit)
- * @param filters Filtros opcionais (status, zone)
- * @returns Promise<GetTablesResult> Resultado paginado
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante não for encontrado
+ * @param authContext Authentication context with orgId
+ * @param pagination Pagination parameters (page, limit)
+ * @param filters Optional filters (status, zone)
+ * @returns Promise<GetTablesResult> Paginated result
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant not found
  */
 export const listTablesUseCase = async (
 	authContext: SessionAuthObject,

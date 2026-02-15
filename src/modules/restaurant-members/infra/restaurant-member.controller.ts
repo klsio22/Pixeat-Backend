@@ -1,6 +1,5 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
-import { errorHandler } from "@/modules/shared/infra/error-handler.middleware";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import {
 	deleteMemberUseCase,
@@ -19,19 +18,18 @@ import { RestaurantMemberEntity } from "../domain/restaurant-member.entity";
 /**
  * RestaurantMember Controller - MVP Version
  *
- * Rotas essenciais para o MVP:
- * - GET /members - Listar membros do restaurante ativo
- * - GET /members/:id - Obter detalhes de um membro específico
- * - POST /members/invite - Criar convite para novo membro (admin ou autorizado)
- * - DELETE /members/:id - Remover membro do restaurante (admin ou autorizado)
- * - PATCH /members/:id/permissions - Atualizar permissões de um membro (admin ou autorizado)
+ * Essential routes for MVP:
+ * - GET /members - List active restaurant members
+ * - GET /members/:id - Get specific member details
+ * - POST /members/invite - Create invite for new member (admin or authorized)
+ * - DELETE /members/:id - Remove member from restaurant (admin or authorized)
+ * - PATCH /members/:id/permissions - Update member permissions (admin or authorized)
  *
- * Nota: Operações via Clerk SDK (o webhook sincroniza com o banco automaticamente)
+ * Note: Operations via Clerk SDK (webhook synchronizes with database automatically)
  */
 export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 	.use(authPlugin)
-	.use(errorHandler)
-	// ✅ MVP - Rota essencial: Listar membros do restaurante ativo (com paginação)
+	// ✅ MVP - Essential route: List active restaurant members (with pagination)
 	.get(
 		"/",
 		async ({ auth, query }) => {
@@ -64,7 +62,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurant Members"],
+				tags: ["Restaurant Member"],
 				summary: "List restaurant members (paginated)",
 				description:
 					"Returns paginated members of the currently active restaurant. Requires authenticated user with active organization context. Use query parameters 'page' (default: 1) and 'limit' (default: 10, max: 100).",
@@ -72,7 +70,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Obter detalhes de um membro específico
+	// ✅ MVP - Essential route: Get member details
 	.get(
 		"/:id",
 		async ({ auth, params }) => {
@@ -110,7 +108,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurant Members"],
+				tags: ["Restaurant Member"],
 				summary: "Get member details",
 				description:
 					"Returns details of a specific member from the currently active restaurant.",
@@ -118,9 +116,9 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Criar convite para novo membro
+	// ✅ MVP - Essential route: Create (invite) new member
 	.post(
-		"/invite",
+		"/",
 		async ({ auth, body }) => {
 			return await inviteMemberUseCase(auth(), {
 				emailAddress: body.emailAddress,
@@ -158,15 +156,15 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurant Members"],
-				summary: "Invite new member",
+				tags: ["Restaurant Member"],
+				summary: "Create member (invite)",
 				description:
-					"Creates an invitation for a new member to join the restaurant. Only admins or members with restaurants.update permission can invite. The webhook will automatically create the member record when the invitation is accepted.",
+					"Creates a new member by sending an invitation to join the restaurant. Only admins or members with restaurants.update permission can create members. The webhook will automatically create the member record when the invitation is accepted.",
 				security: [{ bearerAuth: [] }],
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Remover membro do restaurante
+	// ✅ MVP - Essential route: Remove restaurant member
 	.delete(
 		"/:id",
 		async ({ auth, params }) => {
@@ -200,7 +198,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurant Members"],
+				tags: ["Restaurant Member"],
 				summary: "Delete member",
 				description:
 					"Removes a member from the restaurant via Clerk SDK. Only admins or members with restaurants.delete permission can delete. The webhook will automatically remove the member record from the database.",
@@ -208,7 +206,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Atualizar permissões de um membro (admin ou com permissão)
+	// ✅ MVP - Essential route: Update member permissions (admin or with permission)
 	.patch(
 		"/:id/permissions",
 		async ({ auth, params, body }) => {
@@ -299,7 +297,7 @@ export const RestaurantMemberController = new Elysia({ prefix: "/members" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurant Members"],
+				tags: ["Restaurant Member"],
 				summary: "Update member permissions",
 				description:
 					"Updates the granular permissions of a specific member. Only admins or members with restaurants.update permission can perform this operation.",

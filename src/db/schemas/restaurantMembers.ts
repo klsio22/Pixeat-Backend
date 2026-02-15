@@ -33,12 +33,12 @@ export const restaurantMembers = pgTable(
 		index("idx_restaurant_members_restaurant")
 			.using(
 				"btree",
-				table.restaurantId.asc().nullsLast().op("text_ops"),
-				table.role.asc().nullsLast().op("text_ops"),
+				table.restaurantId.asc().nullsLast(),
+				table.role.asc().nullsLast(),
 			)
 			.where(sql`(is_active = true)`),
 		index("idx_restaurant_members_user")
-			.using("btree", table.userId.asc().nullsLast().op("uuid_ops"))
+			.using("btree", table.userId.asc().nullsLast())
 			.where(sql`(is_active = true)`),
 		foreignKey({
 			columns: [table.restaurantId],

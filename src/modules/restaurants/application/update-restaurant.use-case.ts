@@ -1,4 +1,8 @@
 import type { SessionAuthObject } from "elysia-clerk";
+import {
+	getInternalUserId,
+	logAuditEvent,
+} from "@/modules/shared/infra/audit-logger";
 import { clerkClient } from "@/modules/shared/infra/clerkClient";
 import { NotFoundError } from "@/modules/shared/infra/errors";
 import {
@@ -10,25 +14,25 @@ import { RestaurantRepository } from "../infra/restaurant.repository";
 import type { UpdateRestaurantInput } from "./restaurant.dto";
 
 /**
- * Use case para atualizar restaurante
+ * Use case to update restaurant
  *
- * Este use case é responsável por:
- * 1. Validar organização ativa
- * 2. Buscar restaurante pelo orgId do contexto
- * 3. Validar permissões do usuário (admin ou member com restaurants.update)
- * 4. Atualizar campos no Clerk (se fornecidos) - name, slug
- * 5. Atualizar campos no banco de dados (se fornecidos) - campos da aplicação
- * 6. Retornar restaurante atualizado
+ * This use case is responsible for:
+ * 1. Validate active organization
+ * 2. Fetch restaurant by context orgId
+ * 3. Validate user permissions (admin or member with restaurants.update)
+ * 4. Update Clerk fields (if provided) - name, slug
+ * 5. Update database fields (if provided) - application fields
+ * 6. Return updated restaurant
  *
- * Nota: Todas as validações de formato são feitas no DTO quando chamado via controller.
- * Este use case foca na orquestração das operações e validação de permissões.
+ * Note: All format validations are done in DTO when called via controller.
+ * This use case focuses on operation orchestration and permission validation.
  *
- * @param authContext Contexto de autenticação do usuário
- * @param input Dados para atualização (campos Clerk e/ou app)
- * @returns Promise<Restaurant> Restaurante atualizado
- * @throws OrganizationError se não houver organização ativa
- * @throws NotFoundError se restaurante não existir
- * @throws PermissionError se usuário não tiver permissão
+ * @param authContext User authentication context
+ * @param input Update data (Clerk and/or app fields)
+ * @returns Promise<Restaurant> Updated restaurant
+ * @throws OrganizationError if no active organization
+ * @throws NotFoundError if restaurant doesn't exist
+ * @throws PermissionError if user doesn't have permission
  */
 export const updateRestaurantUseCase = async (
 	authContext: SessionAuthObject,
@@ -45,6 +49,34 @@ export const updateRestaurantUseCase = async (
 
 	// Validar permissões usando helper centralizado
 	await requirePermission(authContext, restaurant.id, "restaurants", "update");
+
+	// Capturar estado anterior para auditoria
+	const {
+		name,
+		slug,
+		email,
+		phone,
+		address,
+		subscriptionStatus,
+		subscriptionPlan,
+		subscriptionEndsAt,
+		trialEndsAt,
+		settings,
+		isActive,
+	} = restaurant;
+	const beforeState = {
+		name,
+		slug,
+		email,
+		phone,
+		address,
+		subscriptionStatus,
+		subscriptionPlan,
+		subscriptionEndsAt,
+		trialEndsAt,
+		settings,
+		isActive,
+	};
 
 	const promises: Promise<unknown>[] = [];
 
@@ -71,6 +103,23 @@ export const updateRestaurantUseCase = async (
 	if (!updatedRestaurant) {
 		throw new NotFoundError("Restaurant");
 	}
+
+	// Register audit log with before/after state
+	const internalUserId = await getInternalUserId(authContext);
+	await logAuditEvent({
+		restaurantId: restaurant.id,
+		userId: internalUserId,
+		action: "update",
+		entityType: "restaurants",
+		entityId: restaurant.id,
+		changes: {
+			before: beforeState,
+			after: {
+				...input.clerkFields,
+				...input.appFields,
+			},
+		},
+	});
 
 	return updatedRestaurant;
 };

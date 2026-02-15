@@ -3,7 +3,6 @@ import {
 	index,
 	integer,
 	jsonb,
-	numeric,
 	pgTable,
 	text,
 	timestamp,
@@ -23,10 +22,9 @@ export const orderItems = pgTable(
 		menuItemId: uuid("menu_item_id").notNull(),
 		restaurantId: uuid("restaurant_id").notNull(),
 		name: varchar().notNull(),
-		price: numeric().notNull(),
+		priceInCents: integer("price_in_cents").notNull(),
 		quantity: integer().default(1),
 		selectedOptions: jsonb("selected_options"),
-		subtotal: numeric().notNull(),
 		notes: text(),
 		status: varchar().default("pending"),
 		createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
@@ -37,8 +35,8 @@ export const orderItems = pgTable(
 	(table) => [
 		index("idx_order_items_menu_item").using(
 			"btree",
-			table.menuItemId.asc().nullsLast().op("timestamptz_ops"),
-			table.createdAt.asc().nullsLast().op("timestamptz_ops"),
+			table.menuItemId.asc().nullsLast(),
+			table.createdAt.asc().nullsLast(),
 		),
 		foreignKey({
 			columns: [table.menuItemId],

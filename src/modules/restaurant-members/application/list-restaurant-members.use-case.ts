@@ -76,7 +76,7 @@ export const listRestaurantMembersByRoleUseCase = async (
 /**
  * Busca um membro específico de um restaurante
  * Qualquer membro do restaurante pode visualizar outros membros
- * @throws NotFoundError se o membro não existir ou não pertencer ao restaurante
+ * @throws NotFoundError if member doesn't exist or doesn't belong to restaurant
  */
 export const getMemberByIdUseCase = async (
 	memberId: string,

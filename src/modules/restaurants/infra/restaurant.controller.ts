@@ -1,6 +1,5 @@
 import Elysia, { t } from "elysia";
 import { authPlugin } from "@/modules/shared/infra/auth.middleware";
-import { errorHandler } from "@/modules/shared/infra/error-handler.middleware";
 import { getActiveRestaurant } from "@/modules/shared/infra/restaurant.helper";
 import {
 	deleteRestaurantFromClerkUseCase,
@@ -12,15 +11,14 @@ import { RestaurantEntity } from "../domain/restaurant.entity";
 /**
  * Restaurant Controller - MVP Version
  *
- * Rotas essenciais para o MVP:
- * - GET /restaurants/me - Retorna restaurante ativo (obtido via orgId do contexto de auth)
- * - PATCH /restaurants/me - Atualizar restaurante ativo (obtido via orgId do contexto de auth)
- * - DELETE /restaurants/me - Deletar restaurante ativo (somente admin via Clerk SDK)
+ * Essential routes for MVP:
+ * - GET /restaurants/me - Returns active restaurant (obtained via orgId from auth context)
+ * - PATCH /restaurants/me - Update active restaurant (obtained via orgId from auth context)
+ * - DELETE /restaurants/me - Delete active restaurant (admin only via Clerk SDK)
  */
 export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 	.use(authPlugin)
-	.use(errorHandler)
-	// ✅ MVP - Rota essencial: Obter restaurante ativo do usuário autenticado
+	// ✅ MVP - Essential route: Get active restaurant
 	.get(
 		"/me",
 		async ({ auth }) => {
@@ -43,7 +41,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurants"],
+				tags: ["Restaurant"],
 				summary: "Get active restaurant",
 				description:
 					"Returns the currently active restaurant (obtained from orgId in authentication context). User must have an active organization selected.",
@@ -51,7 +49,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Atualizar restaurante do usuário autenticado
+	// ✅ MVP - Essential route: Update authenticated user's restaurant
 	.patch(
 		"/me",
 		async ({ auth, body }) => {
@@ -80,7 +78,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurants"],
+				tags: ["Restaurant"],
 				summary: "Update active restaurant",
 				description:
 					"Updates the currently active restaurant (obtained from orgId in authentication context). User must have an active organization selected and appropriate permissions. Admins have full access. Members need 'restaurants.update' permission. Supports updating both Clerk fields (name, slug - synchronized via Clerk API and webhook) and application-specific fields (email, phone, address, etc. - updated directly in database).",
@@ -108,7 +106,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 			},
 		},
 	)
-	// ✅ MVP - Rota essencial: Deletar restaurante ativo (somente admin)
+	// ✅ MVP - Essential route: Delete active restaurant (admin only)
 	.delete(
 		"/me",
 		async ({ auth }) => {
@@ -142,7 +140,7 @@ export const RestaurantController = new Elysia({ prefix: "/restaurants" })
 				}),
 			},
 			detail: {
-				tags: ["Restaurants"],
+				tags: ["Restaurant"],
 				summary: "Delete current restaurant",
 				description:
 					"Deletes the currently active restaurant (organization) via Clerk SDK. Only organization admins can delete the restaurant. The webhook will automatically remove all associated data from the database including members, menus, orders, etc.",

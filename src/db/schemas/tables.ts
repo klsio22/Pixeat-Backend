@@ -36,8 +36,8 @@ export const tables = pgTable(
 		index("idx_tables_restaurant_status")
 			.using(
 				"btree",
-				table.restaurantId.asc().nullsLast().op("uuid_ops"),
-				table.status.asc().nullsLast().op("text_ops"),
+				table.restaurantId.asc().nullsLast(),
+				table.status.asc().nullsLast(),
 			)
 			.where(sql`(is_active = true)`),
 		foreignKey({
